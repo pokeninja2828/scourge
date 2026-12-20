@@ -184,7 +184,7 @@ func home(message: String):
 	btn(line,"Town services",open.bind("Town Hall"),true,true)
 	btn(line,"Field guide",guide,false,true)
 	btn(line,"Characters",profiles,false,true)
-	text(menu,message if message else "The ward is holding. Choose a region or visit town.",14,MINT)
+	btn(menu,"Walk through Stonehaven",g.town,true,true)
 
 func guide():
 	page()

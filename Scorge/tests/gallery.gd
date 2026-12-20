@@ -11,7 +11,7 @@ func run():
 	await snap("start")
 	game.lodge.create(1)
 	await snap("create")
-	game.record.fresh("Aydin",1,0,false)
+	game.record.fresh("Rowan",1,0,false)
 	game.save_path="user://gallery-preview.cfg"
 	game.sync_in()
 	game.town()

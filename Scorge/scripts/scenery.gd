@@ -187,6 +187,11 @@ func build(root: Node3D,tiles: Dictionary,walls: Dictionary,index: int):
 		model.name = "Inlays" if tool==fire else "Masonry"
 		model.mesh = tool.commit()
 		model.material_override = material
+		if tool==stone:
+			var patina:=ShaderMaterial.new()
+			patina.shader=preload("res://art/stone.gdshader")
+			patina.set_shader_parameter("zone",zone)
+			model.material_override=patina
 		root.add_child(model)
 	for point in lamps:
 		var lamp := OmniLight3D.new()

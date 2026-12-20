@@ -214,6 +214,37 @@ func run():
 	g.archive_memorial()
 	assert(not FileAccess.file_exists(g.path_for(2)))
 	print("PASS shrine, cache, rescue state, pet equipment, lethal combat quit, memorial archive")
+	g.select_slot(0)
+	g.d.returns=[]
+	assert(g.haven.live and g.haven.houses.size()==9)
+	g.pos=Vector2(-6,-2.3)
+	g.haven.tick(.02)
+	g.haven.talk()
+	assert(g.lodge.tab=="Forge")
+	g.lodge.close()
+	g.haven.map()
+	assert(g.lodge.tab=="World map")
+	g.enter(0)
+	assert(g.enemies.any(func(e):return e.get("skin",-1)==0))
+	assert(g.wilds.supplies.size()>0)
+	var supply=g.wilds.supplies[0]
+	var coins=g.d.cash
+	g.wilds.smash(supply.pos,.35)
+	assert(g.d.cash>coins and g.shrine_used.has(supply.key))
+	g.pos=g.pact.pos
+	g.interact()
+	assert(g.frozen)
+	g.seal()
+	var rank=g.enemies[0].rank
+	g.extract()
+	g.enter(0)
+	assert(g.pact.state=="sealed" and g.enemies[0].rank==rank)
+	assert(g.wilds.supplies.all(func(box):return box.key!=supply.key))
+	for enemy in g.enemies.duplicate():g.hit(enemy,1000)
+	assert(g.pact.state=="paid" and g.loot.any(func(l):return l.data.get("quality")==3))
+	g.select_slot(0)
+	assert(g.pact.state=="paid")
+	print("PASS settlement interaction, portal, new creatures, breakables, pact extraction and reward")
 	await process_frame
 	g.queue_free()
 	await create_timer(.4).timeout

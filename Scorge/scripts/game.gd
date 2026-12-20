@@ -59,9 +59,11 @@ const Lodge=preload("res://scripts/lodge.gd")
 var record:=R.new()
 var lodge:=Lodge.new()
 var d:Dictionary
+var wilds:=preload("res://scripts/wilds.gd").new()
+var haven:=preload("res://scripts/haven.gd").new()
 var slot:=0
 var save_path:=""
-var save_prefix:="user://world-"
+var save_prefix:="user://haven-world-"
 var floor_seed:int
 var depths:Array
 var cap:Array
@@ -71,10 +73,12 @@ var shots:=[]
 var hazards:=[]
 var sites:=[]
 var shrine_used:={}
+var pact:={}
+var altar:Sprite3D
 var combat:=0.0
 var drink:=0.0
 var mana_bar:ProgressBar
-var belt:Label
+var belt:Control
 var objectives:Label
 var last_cell:=Vector2i(-1,-1)
 var combo:=0
@@ -102,10 +106,20 @@ func _ready():
 	sun.shadow_enabled = true
 	add_child(sun)
 	lodge.attach(self)
+	import_worlds()
 	lodge.profiles()
 
 func path_for(i:int)->String:
 	return save_prefix+"%d.cfg"%i
+
+func import_worlds():
+	if save_prefix!="user://haven-world-":return
+	for i in 3:
+		var target:=path_for(i)
+		if FileAccess.file_exists(target) or FileAccess.file_exists(target+".bak") or FileAccess.file_exists(target+".archived"):continue
+		var old:=R.new()
+		if old.load_slot("user://world-%d.cfg"%i):
+			old.store(target)
 
 func legacy()->bool:
 	return FileAccess.file_exists("user://stonehaven.cfg")
@@ -141,7 +155,7 @@ func sync_in():
 
 func checkpoint()->bool:
 	if active:
-		var state:={"region":region,"seed":floor_seed,"seen":seen.duplicate(),"mobs":[],"drops":[],"camp":warp.visible,"escaped":d.snapshot.get("escaped",false),"drink":drink,"used":shrine_used.duplicate()}
+		var state:={"region":region,"seed":floor_seed,"seen":seen.duplicate(),"mobs":[],"drops":[],"camp":warp.visible,"escaped":d.snapshot.get("escaped",false),"drink":drink,"used":shrine_used.duplicate(),"pact":pact.duplicate()}
 		for e in enemies:
 			var data:Dictionary=e.duplicate()
 			for key in ["body","shade","tag"]:data.erase(key)
@@ -162,9 +176,10 @@ func town(message:=""):
 		d.cash=0
 	record.heal()
 	sync_in()
-	lodge.home(message if checkpoint() else "Save failed. Check free disk space.")
+	haven.build(self,message if checkpoint() else "Save failed. Check free disk space.")
 
 func clear_scene():
+	haven.clear()
 	lodge.overlay=null
 	lodge.tab=""
 	shots.clear()
@@ -174,6 +189,8 @@ func clear_scene():
 	hazards.clear()
 	sites.clear()
 	shrine_used.clear()
+	pact={}
+	altar=null
 	for root in [ui,dungeon]:
 		for child in root.get_children():
 			root.remove_child(child)
@@ -314,6 +331,7 @@ func enter(index:int,restoring:=false):
 	lantern(Layout.EXIT,GOLD)
 	faces=[Art.hero(d.job,0),Art.hero(d.job,1),Art.hero(d.job,2)]
 	player=actor(pos,faces[0])
+	player.render_priority=7
 	hero_shade = Art.shadow(player)
 	var light := OmniLight3D.new()
 	light.light_color = Color("ffe1af")
@@ -335,8 +353,18 @@ func enter(index:int,restoring:=false):
 		for n in 10:
 			var location:Vector2=candidates.pop_at(rng.randi_range(0,candidates.size()-1))
 			hazards.append(location)
-			var trap:=block(xyz(location,.034),Vector3(.83,.05,.83),Color(["f06535","edb054","5fd9ff","a4e141","ad6be4"][index]),true)
-			trap.rotation.y=PI/4
+			var hazard_color:=Color(["f06535","edb054","5fd9ff","a4e141","ad6be4"][index])
+			var glyph:=TorusMesh.new()
+			glyph.inner_radius=.43
+			glyph.outer_radius=.49
+			glyph.rings=12
+			glyph.ring_segments=5
+			var trap:=block(xyz(location,.053),Vector3.ONE,hazard_color,true)
+			trap.mesh=glyph
+			for k in 5:
+				var pt:=location+Vector2.RIGHT.rotated(TAU*k/5)*.21
+				var tooth:=block(xyz(pt,.095),Vector3(.09,.21,.09),hazard_color,true)
+				tooth.rotation.z=.38
 	if restoring:shrine_used=d.snapshot.get("used",{}).duplicate()
 	if not boss:
 		for kind in 3:
@@ -352,13 +380,25 @@ func enter(index:int,restoring:=false):
 	if d.ambush:
 		for h in d.rivals:
 			if h.role=="Hunter" and enemies.all(func(e):return e.id!=h.id):make_enemy(Vector2(7,6),h)
+	if not boss:
+		pact=d.snapshot.get("pact",{}).duplicate()
+		if not pact:
+			var point:=Vector2(Layout.START)+Vector2(1.55,-1.55)
+			pact={"pos":point,"state":"offer","element":R.ELEMS[absi(floor_seed)%R.ELEMS.size()]}
+		if pact.state=="offer":
+			altar=actor(pact.pos,Art.house(8),.86)
+			Art.shadow(altar)
+			tag(altar,GOLD).text="Bargain"
+	wilds.place(self,walls)
 	if warp.visible:make_ward()
 	for a in d.members:add_pet(a)
 	var hud := panel(Vector2(22,20),295)
 	hud.get_parent().mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label(hud,d.name+"   /   "+R.CLASSES[d.job].to_upper(),14,GOLD)
-	mana_bar=meter(hud,Color("748eed"),100)
+	var badge=lodge.row(hud)
+	lodge.icon(badge,faces[0],43)
+	label(badge,d.name+"   /   "+R.CLASSES[d.job].to_upper(),14,GOLD)
 	hp_bar = meter(hud,Color("d65854"),110)
+	mana_bar=meter(hud,Color("748eed"),100)
 	stamina_bar = meter(hud,Color("69c6ad"),100)
 	health = label(hud,"",15)
 	floor_label = label(hud,"",15,GOLD)
@@ -372,20 +412,22 @@ func enter(index:int,restoring:=false):
 	hint = label(ui,"",17)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	hint.offset_top = -52
-	hint.offset_bottom = -24
-	note = label(ui,"",19,MINT)
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.offset_top=-104
+	hint.offset_bottom=-76
+	note=label(ui,"",19,MINT)
+	note.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	note.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	note.offset_top = 35
-	note.offset_bottom = 68
-	hint.offset_top=-79
-	hint.offset_bottom=-53
-	belt=label(ui,"",16,GOLD)
-	belt.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	belt.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	belt.offset_top=-44
-	belt.offset_bottom=-12
+	note.offset_top=35
+	note.offset_bottom=68
+	belt=preload("res://scripts/hotbar.gd").new()
+	belt.game=self
+	belt.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	ui.add_child(belt)
+	belt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	belt.offset_left=-333
+	belt.offset_right=333
+	belt.offset_top=-68
+	belt.offset_bottom=-14
 	var quest_box:=panel(Vector2(minimap.position.x-48,199),214)
 	objectives=label(quest_box,"",14)
 	ignore_mouse(hud.get_parent())
@@ -432,14 +474,10 @@ func landmark(kind:int,at:Vector2):
 	var base:=block(xyz(at,.12),Vector3(1.1,.24,1.1),Color("65515a"))
 	var parts:=[]
 	match kind:
-		0:
-			parts.append(block(xyz(at,.58),Vector3(.48,.86,.48),Color("a29a98")))
-			parts.append(block(xyz(at,1.28),Vector3(.2,.78,.2),MINT,true))
-			parts.append(block(xyz(at,1.35),Vector3(.68,.2,.2),MINT,true))
-		1:
-			parts.append(block(xyz(at,.44),Vector3(.92,.58,.65),Color("934f36")))
-			parts.append(block(xyz(at,.56),Vector3(.96,.085,.69),GOLD,true))
-			parts.append(block(xyz(at,.55),Vector3(.16,.23,.74),GOLD,true))
+		0,1:
+			var site:=actor(at,Art.prop(8 if kind==0 else 7),1.23)
+			Art.shadow(site)
+			parts.append(site)
 		2:
 			var npc:=actor(at,Art.hero(absi(floor_seed)%3,0),.8)
 			npc.modulate=Color("bad8ff")
@@ -472,6 +510,11 @@ func visit(site:Dictionary):
 	checkpoint()
 
 func make_ward():
+	var tent:=actor(Vector2(Layout.CAMP)+Vector2(-1.6,-1.25),Art.prop(7),1.35)
+	Art.shadow(tent)
+	var keeper:=actor(Vector2(Layout.CAMP)+Vector2(1.22,-1.2),Art.hero(1,0),.72)
+	tag(keeper,GOLD).text="Quartermaster"
+	Art.shadow(keeper)
 	for i in 12:
 		var p:=Vector2(Layout.CAMP)+Vector2.RIGHT.rotated(TAU*i/12)*2.15
 		block(xyz(p,.05),Vector3(.13,.11,.13),MINT,true)
@@ -487,18 +530,25 @@ func populate(candidates:Array):
 		return
 	warp.visible=depth==1 or randf()<.25+.2*d.misses[region]
 	d.misses[region]=0 if warp.visible else d.misses[region]+1
-	for n in mini(18,6+depth):
-		make_enemy(Vector2(7,7) if n==0 else Vector2(candidates.pop_at(rng.randi_range(0,candidates.size()-1))))
+	for n in mini(27,11+depth):
+		var at:=Vector2(candidates.pop_at(rng.randi_range(0,candidates.size()-1)))
+		if n==0:at=Vector2(7,7)
+		elif n==1:at=Vector2(3,3)
+		var skin:int=[-1,region,5+((n+region)%4),region][n%4]
+		make_enemy(at,{},false,skin)
 	var guards:=record.rivals(ruler.region if ruler else region,"Guard")
 	if (depth==2 or randf()<.34) and (not record.rings("Warding ring") or randf()<.2):
 		make_enemy(Vector2(candidates.pick_random()),guards.pick_random() if guards and randf()<.3 else hunters.pick_random())
 
-func make_enemy(at:Vector2,h:={},guardian:=false):
+const BESTIARY=["Glimmerbat","Sunspitter","Rimewing","Sporecap","Grave wisp","Bronze scarab","Thorn archer","Cinder witch","Razorback"]
+func make_enemy(at:Vector2,h:={},guardian:=false,skin:=-1):
 	var rank:int=maxi(depths[region],h.get("strength",0))
 	var life:int=(160 if guardian else 68 if h else 30)+rank*(13 if guardian else 6)
 	if h.get("title","")=="Mad":life+=20
-	spawn({"pos":at,"hp":life,"max":life,"wind":0.0,"rest":0.0,"scale":1.75 if guardian else 1.22 if h else .91,
-		"guardian":guardian,"id":h.get("id",0),"rank":rank,"name":h.get("name",GUARDIANS[region] if guardian else R.MOB[region]),
+	if skin in [0,2,4,6,7]:life=roundi(life*.74)
+	if skin in [5,8]:life=roundi(life*1.32)
+	spawn({"skin":skin,"pos":at,"hp":life,"max":life,"wind":0.0,"rest":0.0,"scale":1.75 if guardian else 1.22 if h else .91,
+		"guardian":guardian,"id":h.get("id",0),"rank":rank,"name":h.get("name",GUARDIANS[region] if guardian else R.MOB[region] if skin<0 else BESTIARY[skin]),
 		"fire":0.0,"ice":0.0,"stun":0.0,"flash":0.0,"met":false,"flee":0.0,"tested":false,"pulse":3.0})
 
 func tag(body:Node3D,tint:Color)->Label3D:
@@ -518,6 +568,7 @@ func spawn(e:Dictionary):
 		e.scale+=.065*rival.stage if not e.has("crowned") else 0.0
 		e.crowned=true
 	var tex:=Art.guardian(region) if e.guardian and not e.id else Art.guardian(5) if e.id else Art.sprite(region+1)
+	if not e.id and e.get("skin",-1)>=0:tex=Art.monster(e.skin)
 	e.body=actor(e.pos,tex,e.scale)
 	e.shade=Art.shadow(e.body)
 	if rival:
@@ -567,17 +618,17 @@ func refresh():
 	for a in d.members:floor_label.text+="\n%s   %d HP"%[a.name,a.hp]
 	objectives.text=""
 	for q in d.quests:objectives.text+=R.TASKS[q.kind]+"  %d/%d\n"%[q.done,q.target]
-	if d.get("rescue",false):objectives.text+="Rescue   •   Clear floor"
+	if d.get("rescue",false):objectives.text+="Rescue   •   Clear floor\n"
+	if pact.get("state")=="sealed":objectives.text+="Pact   •   %d left"%enemies.size()
 	objectives.get_parent().get_parent().visible=not objectives.text.is_empty()
-	belt.text="1  Life ×%d      2  Mana ×%d      3  Stamina ×%d      4  Smoke ×%d      5  Bind ×%d      6  Food ×%d"%d.items
-	if drink>0:belt.text+="    %.1fs"%drink
+	belt.queue_redraw()
 	if pos.distance_to(Vector2(Layout.CAMP))<1.8 and warp.visible:
 		hint.text = "[E]  Observe the warp crystal"
 	elif pos.distance_to(Vector2(Layout.EXIT))<1.8:
 		hint.text = "[E]  Descend" if not boss or enemies.is_empty() else "Defeat the guardian to unseal these stairs"
 	else:
 		var site:=nearby()
-		hint.text="[E]  "+SITE_NAMES[site.kind] if site else "Click / hold   Attack      Space   Dodge      I   Pack      P   Party      Esc   Pause"
+		hint.text="[E]   Hear the bargain" if at_altar() else "[E]  "+SITE_NAMES[site.kind] if site else "Click / hold   Attack      Space   Dodge      I   Pack      P   Party      Esc   Pause"
 	minimap.queue_redraw()
 
 func update_camera(dt: float):
@@ -657,6 +708,7 @@ func strike(heavy:bool):
 		bolt.rotation.y=atan2(aim.x,aim.y)
 		shots.append({"node":bolt,"pos":pos,"dir":aim,"time":.85,"heavy":heavy,"power":power,"elem":w.elem,"crit":crit,"hit":[]})
 		return
+	wilds.smash(pos,2.4 if heavy else 1.97,true)
 	slash.position=xyz(pos,.58)
 	swing_angle=atan2(aim.x,aim.y)
 	slash.scale=Vector3.ONE*(1.36 if heavy else 1.0)
@@ -673,6 +725,7 @@ func fly(dt:float):
 		s.time-=dt
 		s.pos+=s.dir*dt*(14 if d.job==1 else 10)
 		s.node.position=xyz(s.pos,.72)
+		wilds.smash(s.pos,.61)
 		if s.time>0 and tiles.has(Vector2i(s.pos.round())):
 			for e in enemies.duplicate():
 				if s.hit.has(e) or e.pos.distance_to(s.pos)>.62*e.scale:continue
@@ -708,8 +761,10 @@ func hit(e:Dictionary,power:int,elem:="",heavy:=false,crit:=false):
 		e.wind=0.0
 		e.rest=.45
 	e.hp-=power
+	wilds.burst(e.pos,Color(R.COLORS.get(elem,"ffca82")))
 	e.flash=.13
 	popup(e.pos,str(power)+("!" if crit else ""),GOLD if crit else Color.WHITE)
+	combat=3.0
 	if e.hp<=0:remove_enemy(e,false)
 
 func drop(at:Vector2,data:Dictionary):
@@ -768,7 +823,9 @@ func remove_enemy(e:Dictionary,bound:bool):
 		warp.visible=true
 		make_ward()
 		say("The seal breaks. Return to the crystal or descend.")
-	elif enemies.is_empty():say("Floor cleared! Descend to claim progress.")
+	elif enemies.is_empty():
+		if pact.get("state")=="sealed":pay_pact(e.pos)
+		else:say("Floor cleared! Descend to claim progress.")
 
 func offer_bind():
 	if record.ring_count()>=5:return say("Free a ring slot first.")
@@ -787,7 +844,7 @@ func bind_pet(e:Dictionary,chance:float):
 	lodge.close()
 	if randf()<chance:
 		var life:int=55+d.level*5+int(e.guardian)*40
-		var a:={"id":record.serial(),"zone":region,"name":e.name,"title":record.find_hunter(e.id).get("title",R.PERSONALITY.pick_random()),"hp":life,"max":life,"loyalty":50,"training":0,"trait":"","cmd":"Follow","art":5 if e.id else region if e.guardian else -1}
+		var a:={"id":record.serial(),"zone":region,"name":e.name,"title":record.find_hunter(e.id).get("title",R.PERSONALITY.pick_random()),"hp":life,"max":life,"loyalty":50,"training":0,"trait":"","cmd":"Follow","skin":e.get("skin",-1),"art":5 if e.id else region if e.guardian else -1}
 		d.members.append(a)
 		add_pet(a)
 		audio.cue("bind")
@@ -798,7 +855,7 @@ func bind_pet(e:Dictionary,chance:float):
 	checkpoint()
 
 func add_pet(a:Dictionary):
-	var body:=actor(pos,Art.guardian(a.art) if a.art>=0 else Art.sprite(a.zone+1),.73)
+	var body:=actor(pos,Art.pet(a),.73)
 	Art.shadow(body)
 	tag(body,MINT).text="◆"
 	pets[a.id]={"body":body,"pos":pos,"rest":0.0}
@@ -839,6 +896,9 @@ func companions(dt:float):
 		p.body.flip_h=(goal-p.pos).rotated(yaw).x<0
 
 func _physics_process(dt: float):
+	if haven.live and not frozen:
+		haven.tick(dt)
+		return
 	if not active or frozen:
 		return
 	clock += dt
@@ -858,6 +918,7 @@ func _physics_process(dt: float):
 	warp.rotation.y += dt*1.7
 	warp.position.y = 1.62+sin(clock*3)*.10
 	update_camera(dt)
+	wilds.tick()
 	var direction := Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W))).normalized().rotated(-yaw)
 	var sprint := Input.is_key_pressed(KEY_SHIFT) and stamina>2 and direction.length()>0
 	stamina=clampf(stamina+(-18 if sprint else 12+3*record.perk("Breath"))*dt,0,cap[2])
@@ -950,18 +1011,27 @@ func update_attacks(dt:float):
 		t.tween_callback(node.queue_free)
 		if enemies.has(attack.source) and invulnerable<=0 and pos.distance_to(attack.pos)<attack.radius:
 			if region==2:d.slow=2
-			hurt(12+attack.source.rank,attack.source)
+			hurt((12 if attack.source.guardian else 5)+attack.source.rank,attack.source)
 			if not active:return
 
 func think(e:Dictionary,dt:float):
 	var delta:Vector2=pos-e.pos
+	var skin:int=e.get("skin",-1) if not e.id else -1
 	var dist:=delta.length()
 	var h:=record.find_hunter(e.id)
 	var ward:=warp.visible and pos.distance_to(Vector2(Layout.CAMP))<2.1
 	e.body.visible=clear_path(pos,e.pos)
 	var sight:bool=e.body.visible and not ward and dist<(30 if e.guardian else 8 if h else 5)
+	if depths[region]==1 and pos.distance_to(Vector2(Layout.START))<.4 and combat<=0 and e.hp==e.max:sight=false
 	if sight:
 		combat=3
+		if skin in [1,3,4,6,7] and e.stun<=0 and dist>1.2:
+			e.pulse-=dt*1.55
+			if e.pulse<=0:
+				e.pulse=4.2
+				e.rest=.75
+				warn_zone(pos,1.35 if skin in [3,7] else .85,.87,e)
+				if skin==7:warn_zone(pos+aim*1.7,.82,1.25,e)
 		if e.guardian and e.stun<=0:
 			e.pulse-=dt
 			if e.pulse<=0:
@@ -985,7 +1055,7 @@ func think(e:Dictionary,dt:float):
 		if ceili(e.fire)<tick:
 			hit(e,4)
 			if e.hp<=0:return
-	e.tag.text=(h.role+"  " if h else "")+(e.name+"   " if h or e.guardian else "")+("%d HP"%e.hp if e.hp<e.max or h or e.guardian else "")
+	e.tag.text=("◆  " if pact.get("state")=="sealed" else "")+(h.role+"  " if h else "")+(e.name+"   " if h or e.guardian else "")+("%d HP"%e.hp if e.hp<e.max or h or e.guardian else "")
 	e.body.modulate=Color(2,2,2) if e.flash>0 else Color("60bdff") if e.ice>0 else Color("ff8161") if e.fire>0 else Color.WHITE
 	if e.stun>0:
 		e.body.modulate=Color("ac94e5")
@@ -999,6 +1069,9 @@ func think(e:Dictionary,dt:float):
 			e.body.queue_free()
 			enemies.erase(e)
 			d.snapshot["escaped"]=true
+			if pact.get("state")=="sealed":
+				pact.state="lost"
+				say("The hunter escaped. Pact broken.")
 			return
 	elif e.wind>0:
 		e.wind-=dt
@@ -1022,12 +1095,19 @@ func think(e:Dictionary,dt:float):
 			if sight and dist<reach and invulnerable<=0:hurt(damage,e)
 	elif sight and e.rest<=0:
 		if dist<(2.0 if e.guardian else 1.19):e.wind=.57
+		elif skin in [1,3,4,6,7] and dist<4.5:
+			var kite:Vector2=delta.normalized().orthogonal()*.81
+			if dist<2.7:kite-=delta.normalized()
+			e.pos=move(e.pos,kite*dt)
+		elif skin==8 and dist>2.3:
+			e.pos=move(e.pos,delta.normalized()*dt*4.2)
 		else:
-			var next:=move(e.pos,delta.normalized()*dt*(2.45 if h or e.guardian else 1.7)*(.4 if e.ice>0 else 1.0))
+			var next:=move(e.pos,delta.normalized()*dt*(2.45 if h or e.guardian or skin in [0,2] else 1.05 if skin==5 else 1.7)*(.4 if e.ice>0 else 1.0))
 			if next.distance_to(pos)>.65:e.pos=next
-	e.body.position=xyz(e.pos,.74*e.scale+sin(clock*5+e.pos.x)*.032)
+	var lift:float=.38+.14*sin(clock*6) if skin in [0,2,4] else .04*sin(clock*6+e.pos.x)
+	e.body.position=xyz(e.pos,.74*e.scale+lift)
 	e.shade.position.y=(.032-e.body.position.y)/e.scale
-	e.body.flip_h=delta.rotated(yaw).x<0
+	e.body.flip_h=(delta.rotated(yaw).x<0)!=(skin==8)
 
 func hurt(amount:int,e:Dictionary):
 	var damage:=maxi(1,amount-record.armor())
@@ -1081,6 +1161,10 @@ func archive_confirm():
 func archive_memorial():
 	var path:="user://memorial-%d-%d.cfg"%[slot,Time.get_unix_time_from_system()]
 	if d.dead and record.store(path):
+		var marker:=FileAccess.open(save_path+".archived",FileAccess.WRITE)
+		if marker:
+			marker.store_string(path)
+			marker.close()
 		for suffix in [".bak",".tmp",""]:
 			if FileAccess.file_exists(save_path+suffix):DirAccess.remove_absolute(save_path+suffix)
 		lodge.profiles()
@@ -1171,7 +1255,40 @@ func extract():
 		record.log_event("Extracted from "+REGIONS[region]+" F"+str(depths[region]))
 		town("Extracted safely. Your floor and perks are preserved.")
 
+func at_altar()->bool:
+	return pact.get("state")=="offer" and pos.distance_to(pact.pos)<1.22
+
+func bargain():
+	var box=lodge.frame("The violet gate")
+	lodge.text(box,"A voice from the other side offers a quality 3 "+pact.element+" crystal.",19,GOLD)
+	lodge.text(box,"Every remaining enemy gains 35% health and hits harder. Defeat or bind them all.")
+	lodge.text(box,"A fleeing hunter or leaving by the stairs breaks the pact. Camp extraction preserves it.")
+	lodge.btn(box,"Seal the bargain   /   %d foes"%enemies.size(),seal,true).disabled=enemies.is_empty() or d.snapshot.get("escaped",false)
+	lodge.btn(box,"Leave the gate alone",lodge.close)
+
+func seal():
+	if not enemies or pact.get("state")!="offer":return
+	pact.state="sealed"
+	altar.queue_free()
+	for e in enemies:
+		e.hp+=ceili(e.max*.35)
+		e.max+=ceili(e.max*.35)
+		e.rank+=3
+	lodge.close()
+	audio.cue("alert")
+	say("Pact sealed. Defeat or bind every foe.")
+	checkpoint()
+
+func pay_pact(at:Vector2):
+	pact.state="paid"
+	drop(at,{"elem":pact.element,"quality":3,"id":record.serial()})
+	record.log_event("Kept the pact in "+REGIONS[region]+" and earned a "+pact.element+" crystal.")
+	say("Pact fulfilled. Collect your crystal.")
+	audio.cue("gain")
+	checkpoint()
+
 func interact():
+	if at_altar():return bargain()
 	if pos.distance_to(Vector2(Layout.CAMP))<1.8 and warp.visible:
 		camp_open=true
 		var box=lodge.frame("The warp crystal")
@@ -1223,6 +1340,7 @@ func supply(i:int):
 
 func _unhandled_input(event: InputEvent):
 	if not active:
+		if haven.live and not frozen:return haven.input(event)
 		if lodge.tab and not d.pending and event.is_action_pressed("ui_cancel"):lodge.close()
 		return
 	if event.is_action_pressed("ui_cancel"):

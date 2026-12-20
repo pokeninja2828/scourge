@@ -63,3 +63,17 @@ static func cell(sheet:Texture2D,index:int) -> Texture2D:
 	atlas.region=Rect2((index%3)*width,floori(index/3.0)*width,width,width)
 	atlas.filter_clip=true
 	return atlas
+
+static func prop(index:int)->Texture2D:
+	return cell(preload("res://art/props.png"),index)
+
+static func house(index:int)->Texture2D:
+	return cell(preload("res://art/houses.png"),index)
+
+static func monster(index:int)->Texture2D:
+	return cell(preload("res://art/creatures.png"),index)
+
+static func pet(a:Dictionary)->Texture2D:
+	if a.art>=0:return guardian(a.art)
+	if a.get("skin",-1)>=0:return monster(a.skin)
+	return sprite(a.zone+1)
