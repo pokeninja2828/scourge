@@ -1,0 +1,687 @@
+extends RefCounted
+const R = preload("res://scripts/record.gd")
+const Art = preload("res://scripts/art.gd")
+const GOLD = Color("efc388")
+const MINT = Color("83e1ce")
+const PALE = Color("dbd9df")
+const MUTED = Color("acaec4")
+const RED = Color("ff927e")
+var g
+var r
+var d: Dictionary
+var overlay: Control
+var stack: VBoxContainer
+var status: Label
+var scroll: ScrollContainer
+var tab := ""
+var field: LineEdit
+var job := 0
+var kind := 0
+var hard := false
+var draft := "Wanderer"
+var choice := 0
+var scroll_y := 0
+var selected := -1
+var outfitting:=-1
+var help_text := ""
+const TABS = ["Pack","Skills","Party","Quests","Forge","Storage","Trade","Farm","Town Hall","Chronicle"]
+const SUPPLY = ["Health","Mana","Stamina","Smoke bomb","Domination","Food"]
+const MATERIAL = ["wood","ore","herbs","parts"]
+
+func attach(game):
+	g=game
+	r=g.record
+	d=r.d
+
+func text(p: Node, words: String, size:=16, color:=PALE) -> Label:
+	return g.label(p,words,size,color)
+
+func row(p: Node) -> HBoxContainer:
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation",8)
+	p.add_child(line)
+	return line
+
+func gap(p: Node):
+	var space := Control.new()
+	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.add_child(space)
+
+func icon(p: Node, texture: Texture2D, size: int):
+	var img := TextureRect.new()
+	img.texture=texture
+	img.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	img.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	img.custom_minimum_size=Vector2(size,size)
+	img.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	p.add_child(img)
+	return img
+
+func btn(p: Node, title: String, fn: Callable, highlight:=false, wide:=false, height:=37) -> Button:
+	var b := Button.new()
+	b.text=title
+	b.custom_minimum_size.y=height
+	b.focus_mode=Control.FOCUS_NONE
+	if wide:b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	b.add_theme_font_size_override("font_size",15)
+	b.add_theme_color_override("font_color",Color("211921") if highlight else PALE)
+	b.add_theme_color_override("font_hover_color",Color.WHITE)
+	for state in ["normal","hover","pressed"]:
+		var box := StyleBoxFlat.new()
+		box.bg_color = (Color("edc083") if highlight else Color("232536")) if state=="normal" else Color("574134")
+		box.border_color = GOLD if state!="normal" or highlight else Color("474354")
+		box.set_border_width_all(1)
+		box.set_content_margin_all(7)
+		box.set_corner_radius_all(3)
+		b.add_theme_stylebox_override(state,box)
+	b.pressed.connect(fn)
+	p.add_child(b)
+	return b
+
+func backdrop():
+	var art := TextureRect.new()
+	art.texture=preload("res://art/stonehaven.png")
+	art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	g.ui.add_child(art)
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+func page():
+	g.active=false
+	g.clear_scene()
+	backdrop()
+	tab=""
+
+func profiles():
+	g.save_path=""
+	g.audio.scene(0)
+	page()
+	var menu = g.panel(Vector2(54,66),490)
+	text(menu,"S T O N E H A V E N     /     THE LAST REFUGE",13,GOLD)
+	text(menu,"SCORGE",62)
+	text(menu,"Choose a character",21)
+	for i in 3:
+		var save := R.new()
+		if save.load_slot(g.path_for(i)):
+			var entry = row(menu)
+			icon(entry,Art.hero(save.d.job,0),70)
+			var state := "Memorial" if save.d.dead else ("Resume" if save.d.snapshot else "Stonehaven")
+			btn(entry,"%s   /   %s   •   Lv %d\n%s   ·   %s"%[save.d.name,R.CLASSES[save.d.job],save.d.level,state,"Hardcore" if save.d.hard else "Regular"],g.select_slot.bind(i),false,true,69)
+		elif i==0 and g.legacy():
+			btn(menu,"Import 0.2 warrior   /   Create a copy",g.select_slot.bind(i),false,true,62)
+		else:
+			btn(menu,"+    New character    /    Slot %d"%(i+1),create.bind(i),false,true,62)
+	text(menu,"Each slot has an independent world and history.",14,MUTED)
+	btn(menu,"Field guide",guide)
+
+func create(index: int):
+	if is_instance_valid(field):draft=field.text
+	page()
+	var box = g.panel(Vector2(55,42),550)
+	text(box,"CREATE A CHARACTER    /    %02d"%(index+1),14,GOLD)
+	var card := row(box)
+	icon(card,Art.hero(job,0),139)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	card.add_child(col)
+	text(col,R.CLASSES[job],32)
+	text(col,["Close combat  •  Cleaving sword","Ranged  •  Piercing arrows","Magic  •  Explosive spells"][job],15,MINT)
+	field=LineEdit.new()
+	field.max_length=18
+	field.text=draft
+	field.placeholder_text="Character name"
+	field.custom_minimum_size.y=42
+	col.add_child(field)
+	for group in 3:
+		text(box,["Class","Species","Mode"][group],16,GOLD)
+		var options := row(box)
+		var names: Array = [R.CLASSES,R.PEOPLE,["Regular","Hardcore"]][group]
+		for i in names.size():
+			btn(options,names[i],set_option.bind(index,group,i),[job,kind,int(hard)][group]==i,true,42)
+		if group==1:text(box,["Balanced, with more stamina","High health and physical strength","Larger mana pool and fast casting"][kind],15,MUTED)
+	text(box,"One life. Death leaves a memorial." if hard else "Skills, town and bank survive death.",15,RED if hard else MINT)
+	var actions := row(box)
+	btn(actions,"Back",profiles,false,true)
+	btn(actions,"Enter Stonehaven",begin.bind(index),true,true,48)
+
+func set_option(index: int,group: int,value: int):
+	if group==0:job=value
+	if group==1:kind=value
+	if group==2:hard=value==1
+	create(index)
+
+func begin(index: int):
+	g.slot=index
+	g.save_path=g.path_for(index)
+	r.fresh(field.text.strip_edges() if field.text.strip_edges() else "Wanderer",job,kind,hard)
+	d=r.d
+	g.sync_in()
+	g.town("Welcome home. Try the Caverns first.")
+
+func home(message: String):
+	page()
+	d=r.d
+	var menu = g.panel(Vector2(44,34),492)
+	text(menu,"S T O N E H A V E N     /     THE LAST REFUGE",13,GOLD)
+	var top := row(menu)
+	icon(top,Art.hero(d.job,0),84)
+	var stat := VBoxContainer.new()
+	top.add_child(stat)
+	text(stat,d.name+"   /   Lv "+str(d.level),24)
+	text(stat,R.PEOPLE[d.kind]+" "+R.CLASSES[d.job]+("   •   HARDCORE" if d.hard else ""),15,GOLD)
+	text(stat,"%d carried   •   %d banked   •   %d skill points"%[d.cash,d.bank,d.points],15,MINT)
+	text(menu,"Where will you descend?",22)
+	for i in 5:
+		var entry := row(menu)
+		icon(entry,Art.sprite(i+1),47)
+		var owner_data:Dictionary=r.ruler(i)
+		var owner: String = "   /   "+owner_data.name if owner_data else ""
+		btn(entry,"%s   ·   Floor %d%s"%[g.REGIONS[i],d.depths[i],owner],g.enter.bind(i),false,true,46)
+	var line := row(menu)
+	for name in ["Pack","Skills","Party","Quests"]:
+		btn(line,name,open.bind(name),false,true)
+	line=row(menu)
+	btn(line,"Town services",open.bind("Town Hall"),true,true)
+	btn(line,"Field guide",guide,false,true)
+	btn(line,"Characters",profiles,false,true)
+	text(menu,message if message else "The ward is holding. Choose a region or visit town.",14,MINT)
+
+func guide():
+	page()
+	var col = g.panel(Vector2(50,45),630)
+	text(col,"Field guide",37,GOLD)
+	for info in [
+		"An unknown sorcerer fused five worlds. Stonehaven endures.",
+		"Move with WASD, sprint with Shift, dodge toward aim with Space.",
+		"Aim at the ground. Click to strike, hold and release to charge.",
+		"Keep the cursor near an edge to rotate. Scroll to zoom.",
+		"1 Health   2 Mana   3 Stamina   4 Smoke   5 Bind   6 Food",
+		"Weaken enemies, then press 5 nearby. Each attempt costs a ring.",
+		"I Pack   C Skills   P Party   Q Quests   Esc Pause",
+		"Gold stairs descend. Clear all foes to build your perk meter.",
+		"E at a mint crystal opens camp. Extract to keep your gear.",
+		"Every tenth floor has a guardian. Defeat or bind it to leave.",
+		"Store gear before returning. Restore the bank to protect gold.",
+		"Death resets all depths. A hunter may steal your weapon.",
+		"Esc → Save & quit resumes at the entrance. Combat costs 5% HP."
+	]:
+		text(col,info,16)
+	btn(col,"Return",profiles if not d or d.dead or not g.save_path else g.town,true)
+
+func close():
+	if is_instance_valid(overlay):
+		g.ui.remove_child(overlay)
+		overlay.queue_free()
+	overlay=null
+	tab=""
+	g.frozen=false
+	g.holding=false
+	g.camp_open=false
+	if g.active:
+		g.refresh()
+	else:
+		g.town()
+
+func frame(heading: String, allow_exit:=true):
+	if is_instance_valid(overlay):
+		g.ui.remove_child(overlay)
+		overlay.queue_free()
+	g.frozen=true
+	g.holding=false
+	overlay=ColorRect.new()
+	overlay.color=Color("060711c5")
+	g.ui.add_child(overlay)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	overlay.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var inner = g.panel(Vector2.ZERO,920)
+	inner.get_parent().reparent(center,false)
+	var top := row(inner)
+	text(top,heading,27,GOLD)
+	gap(top)
+	text(top,"%d gold   /   %d banked"%[d.cash,d.bank],15)
+	if allow_exit:btn(top,"Close   ×",close)
+	return inner
+
+func open(which: String, message:="", keep:=false):
+	var previous := scroll.scroll_vertical if keep and is_instance_valid(scroll) and tab==which else 0
+	tab=which
+	var inner = frame(which)
+	var tabs := row(inner)
+	for t in TABS:
+		if g.active and t in ["Farm","Town Hall","Chronicle"]:continue
+		if g.active and not g.camp_open and t in ["Forge","Storage","Trade"]:continue
+		btn(tabs,t,open.bind(t),t==which,true)
+	status=text(inner,message if message else "%s   /   %s   •   Lv %d   •   %d skill points   •   %d / %d slots"%[d.name,R.CLASSES[d.job],d.level,d.points,r.used(),r.capacity()],15,MINT)
+	scroll=ScrollContainer.new()
+	scroll.custom_minimum_size=Vector2(875,405)
+	inner.add_child(scroll)
+	stack=VBoxContainer.new()
+	stack.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	stack.add_theme_constant_override("separation",7)
+	scroll.add_child(stack)
+	match which:
+		"Pack":inventory()
+		"Skills":skills()
+		"Party","Farm":party(which=="Farm")
+		"Quests":quests()
+		"Storage":storage()
+		"Town Hall":buildings()
+		"Forge":smith()
+		"Trade":trade()
+		"Chronicle":chronicle()
+	scroll.set_deferred("scroll_vertical",previous)
+	var foot := row(inner)
+	if g.camp_open:btn(foot,"Extract to Stonehaven",g.extract,true,true,43)
+	btn(foot,"Return to expedition" if g.active else "Return to town",close,false,true,43)
+
+func refresh(message := ""):
+	if not g.active and d.town.has("Bank"):
+		d.bank+=d.cash
+		d.cash=0
+	g.sync_in()
+	g.checkpoint()
+	open(tab,message,true)
+
+func section(title: String):
+	text(stack,title,19,GOLD)
+
+func entry(title: String, desc := "") -> HBoxContainer:
+	var line := row(stack)
+	var area := VBoxContainer.new()
+	area.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	line.add_child(area)
+	text(area,title,16)
+	if desc:text(area,desc,13,MUTED)
+	return line
+
+func info(it: Dictionary) -> String:
+	var desc: String = R.CLASSES[it.job] if it.slot==0 else R.SLOTS[it.slot]
+	desc+="   •   %d power   •   F%d"%[r.value(it),it.depth]
+	if it.traits:desc+="   •   "+", ".join(it.traits)
+	if it.unique:desc+="   •   Undying +%d HP"%(it.unique*8)
+	return desc
+
+func inventory():
+	section("Equipped   /   %d attack    %d armor    %d of 5 rings"%[r.damage(),r.armor(),r.ring_count()])
+	for it in d.gear:
+		var line := entry(r.name_of(it),info(it))
+		if it.slot:btn(line,"Remove",swap.bind(it,false))
+	section("Backpack")
+	if d.bag:btn(stack,"Sort by slot and power",sort_gear)
+	if not d.bag:text(stack,"Gear appears here when you collect it.",15,MUTED)
+	for it in d.bag:
+		var other: Dictionary=r.equipped(it.slot)
+		var diff: int = r.value(it)-r.value(other)
+		var line := entry(r.name_of(it),info(it)+"   •   %+d"%diff)
+		btn(line,"Unlock" if it.locked else "Lock",lock.bind(it))
+		btn(line,"Equip",swap.bind(it,true))
+	section("Supplies   /   "+resources())
+	for k in 6:
+		var line := entry("%s  × %d"%[SUPPLY[k],d.items[k]])
+		if k!=4:btn(line,"Craft   •   3 G + 1 "+("parts" if k==3 else "herb")+"   /   %d%%"%min(100,65+8*r.skill("Alchemy")),craft.bind(k))
+	section("Crystals")
+	for gem in d.crystals:text(stack,gem.elem+"   /   Quality "+str(gem.quality),15)
+
+func sort_gear():
+	d.bag.sort_custom(func(a,b):return a.slot<b.slot if a.slot!=b.slot else r.value(a)>r.value(b))
+	refresh()
+
+func resources() -> String:
+	return "%d wood   %d ore   %d herbs   %d parts"%d.mats
+
+func lock(it):
+	it.locked=not it.locked
+	refresh()
+
+func swap(it,wear: bool):
+	if wear:
+		if it.slot==0 and it.job!=d.job:return refresh("This requires a "+R.CLASSES[it.job]+".")
+		if it.slot==4 and r.ring_count()>=5:return refresh("Free a ring slot first.")
+		d.bag.erase(it)
+		var old: Dictionary = r.equipped(it.slot)
+		if old and it.slot!=4:
+			d.gear.erase(old)
+			d.bag.append(old)
+		d.gear.append(it)
+	else:
+		if r.used()>=r.capacity():return refresh("Pack full.")
+		d.gear.erase(it)
+		d.bag.append(it)
+	refresh()
+
+func craft(k):
+	var m := 3 if k==3 else 2
+	if r.used()>=r.capacity() and d.items[k]%6==0:return refresh("Pack full.")
+	if d.mats[m]<1 or not r.pay(3):return refresh("You lack ingredients or gold.")
+	d.mats[m]-=1
+	if randf()<.65+.08*r.skill("Alchemy"):
+		d.items[k]+=1
+		refresh("Crafted "+SUPPLY[k]+".")
+	else:refresh("Crafting failed. Materials and gold spent.")
+
+func reset_blessing(key):
+	var price:int=10+d.total*2+15*d.get("resets",0)
+	if not r.pay(price):return refresh("Not enough gold.")
+	d.resets=d.get("resets",0)+1
+	var ranks:int=d.perks[key]
+	d.perks.erase(key)
+	d.pending={"picks":[],"left":ranks}
+	g.roll_perks()
+	g.checkpoint()
+	g.show_perks()
+
+func skills():
+	section("Life level %d   •   XP %d / %d   •   %d attributes available"%[d.level,d.xp,r.need(),d.unspent])
+	var line := row(stack)
+	for k in 3:
+		btn(line,"+ %s  %d"%[["Health","Mana","Stamina"][k],r.limits()[k]],allocate.bind(k),false,true).disabled=d.unspent==0
+	section("Perks   •   %d / %d full clears to next choice"%[d.clears,r.threshold()])
+	for key in d.perks:
+		var perk_line:=entry("%s   /   Rank %d"%[key,d.perks[key]],R.PERKS[key])
+		btn(perk_line,"Reset   %d G"%(10+d.total*2+15*d.get("resets",0)),reset_blessing.bind(key))
+	section("Permanent skills   •   %d / 40 XP"%d.sxp)
+	var can: bool = not g.active or g.camp_open
+	if not can:text(stack,"Spend skill points in Stonehaven or a camp.",14,MINT)
+	for key in R.SKILLS:
+		var need: String = R.SKILLS[key][1]
+		line=entry(r.skill_key(key)+"   "+str(r.skill(key)),R.SKILLS[key][0]+("   /   Requires "+need if need else ""))
+		btn(line,"Learn   •   %d SP"%(1+r.skill(key)),train.bind(key)).disabled=not can or d.points<=r.skill(key) or (need!="" and not r.skill(need))
+	if d.spent and can:btn(stack,"Undo latest rank   /   %s   •   %d G"%[d.spent.back()[0],10*d.spent.size()],refund)
+
+func allocate(k):
+	if d.unspent>0:
+		d.unspent-=1
+		d.stats[k]+=1
+		d[["hp","mp","sp"][k]]+=8
+	refresh()
+
+func train(key):
+	r.learn(key)
+	refresh()
+
+func refund():
+	if not r.pay(10*d.spent.size()):return refresh("Not enough gold.")
+	var rank: Array=d.spent.pop_back()
+	d.skills[rank[0]]-=1
+	d.points+=rank[1]
+	refresh()
+
+func party(at_farm):
+	if at_farm and not d.town.has("Farm"):return section("Restore the farm at Town Hall first.")
+	section("Bound companions   /   %d of 5 shared slots"%r.ring_count())
+	if not d.members:text(stack,"Weaken a creature and press 5 near it. Failed attempts destroy the ring.",16)
+	for a in d.members:
+		var line := entry(a.name+"   /   "+a.title,"%d / %d HP    Loyalty %d    %s"%[a.hp,a.max,a.loyalty,a.trait])
+		btn(line,"Feed",feed.bind(a))
+		btn(line,"Gear",outfit.bind(a))
+		if at_farm:btn(line,"Deposit",transfer_pet.bind(a,true))
+		else:
+			for cmd in ["Follow","Attack","Defend","Find","Retreat","Ranged"]:
+				btn(line,cmd,order.bind(a,cmd),a.cmd==cmd)
+		if outfitting==a.id:
+			for key in ["weapon","ring"]:
+				if a.get(key,{}):btn(stack,"Remove "+r.name_of(a[key]),pet_swap.bind(a,key,{}))
+				else:text(stack,"Empty "+key+" slot",15,MUTED)
+			for it in d.bag:
+				if it.slot in [0,4]:
+					btn(stack,"Give "+r.name_of(it),pet_swap.bind(a,"ring" if it.slot==4 else "weapon",it))
+	if at_farm:
+		section("Farm   /   %d of %d"%[d.farm.size(),8+2*d.town.Farm])
+		btn(stack,"Collect %d gold"%d.farm_gold,collect)
+		for a in d.farm:
+			var line := entry(a.name+"  /  "+a.title,g.REGIONS[a.zone]+"    +%d training"%a.training)
+			btn(line,"Train  15 G",pet_train.bind(a))
+			btn(line,"Recruit",transfer_pet.bind(a,false))
+
+func outfit(a):
+	outfitting=-1 if outfitting==a.id else a.id
+	refresh("Weapons add attack. Rings reduce incoming damage. Equipment travels with the creature.")
+
+func pet_swap(a,key,it):
+	if not it and r.used()>=r.capacity():return refresh("Pack full.")
+	if it:d.bag.erase(it)
+	if a.get(key,{}):d.bag.append(a[key])
+	a[key]=it
+	refresh()
+
+func order(a,cmd):
+	if a.cmd!=cmd:
+		if (a.title=="Mad" and cmd=="Retreat") or (a.title=="Coward" and cmd=="Attack"):
+			a.loyalty=maxi(0,a.loyalty-8)
+		else:a.loyalty=mini(100,a.loyalty+1)
+	a.cmd=cmd
+	refresh()
+
+func feed(a):
+	if not d.items[5]:return refresh("You need food.")
+	d.items[5]-=1
+	a.hp=mini(a.hp+40,a.max)
+	a.loyalty=mini(100,a.loyalty+5)
+	refresh()
+
+func collect():
+	d.cash+=d.farm_gold
+	d.farm_gold=0
+	refresh()
+
+func pet_train(a):
+	if not r.pay(15):return refresh("Not enough gold.")
+	a.training+=1
+	refresh()
+
+func transfer_pet(a,store):
+	if store:
+		if d.farm.size()>=8+2*d.town.Farm:return refresh("Farm full.")
+		d.members.erase(a)
+		d.farm.append(a)
+		a.hp=a.max
+	else:
+		if r.ring_count()>=5:return refresh("Free a ring slot first.")
+		d.farm.erase(a)
+		d.members.append(a)
+	refresh()
+
+func claim():
+	d.cash+=d.milestones*50
+	d.points+=d.milestones*2
+	d.milestones=0
+	refresh("Milestone rewards collected.")
+
+func quests():
+	if not g.active and d.get("milestones",0):btn(stack,"Achievement board   •   Collect %d G and %d skill points"%[50*d.milestones,2*d.milestones],claim,true)
+	section("Contracts   /   %d of 3   •   Reputation %d"%[d.quests.size(),d.reputation])
+	for q in d.quests:
+		var line := entry("%s   %d / %d"%[R.TASKS[q.kind],q.done,q.target],"%d gold and 25 skill XP"%q.reward)
+		btn(line,"Claim" if q.done>=q.target else "Abandon",resolve.bind(q)).disabled=g.active and q.done>=q.target
+	if g.active:return
+	section("Available in Stonehaven")
+	for q in d.offers:
+		var line := entry(R.TASKS[q.kind]+"   × "+str(q.target),str(q.reward)+" gold")
+		btn(line,"Accept",accept.bind(q)).disabled=d.quests.size()>=3
+	btn(stack,"Refresh contracts   /   6 G",roll_quests)
+
+func roll_quests():
+	if r.pay(6):r.offers()
+	refresh()
+
+func accept(q):
+	d.quests.append(q)
+	d.offers.erase(q)
+	refresh()
+
+func resolve(q):
+	if q.done>=q.target:
+		d.cash+=q.reward
+		d.reputation+=1
+		r.gain(0,25)
+	d.quests.erase(q)
+	r.offers()
+	refresh()
+
+func storage():
+	section("Protected stash   /   %d of %d"%[d.stash.size(),r.capacity(true)])
+	for it in d.stash:btn(entry(r.name_of(it),info(it)),"Take",transfer.bind(it,false))
+	section("Carried   /   remove equipped items or swap weapons first")
+	for it in d.bag:btn(entry(r.name_of(it),info(it)),"Store",transfer.bind(it,true))
+	for i in 4:
+		var line := entry("%s   •   %d carried   /   %d safe"%[MATERIAL[i],d.mats[i],d.safe[i]])
+		btn(line,"Store all",move_mats.bind(i,true))
+		btn(line,"Take all",move_mats.bind(i,false))
+
+func transfer(it,store):
+	if store and d.stash.size()<r.capacity(true):
+		d.bag.erase(it)
+		d.stash.append(it)
+	elif not store and r.used()<r.capacity():
+		d.stash.erase(it)
+		d.bag.append(it)
+	else:return refresh("No free space.")
+	refresh()
+
+func move_mats(k,store):
+	if store:
+		d.safe[k]+=d.mats[k]
+		d.mats[k]=0
+	else:
+		d.mats[k]+=d.safe[k]
+		d.safe[k]=0
+	refresh()
+
+func buildings():
+	section("Training yard   /   Switch class   •   Bring a weapon or pay 10 G for a starter")
+	var choices:=row(stack)
+	for job_id in 3:
+		btn(choices,R.CLASSES[job_id],change_job.bind(job_id),job_id==d.job,true).disabled=job_id==d.job
+	section("Rebuild Stonehaven   /   "+resources())
+	for i in 5:
+		var key: String = R.HOUSES[i]
+		var level: int = d.town.get(key,0)
+		var line := entry(key+("    Rank "+str(level) if level else ""),["Protect all gold on arrival","Purchase and sell goods","Safe keeping, training and floor rewards","Read the world chronicle","Unlock the cloak stylist"][i])
+		if not level or key in ["Merchant","Farm"]:btn(line,"%d G   •   %d wood   •   %d ore"%[(20+5*i)*(level+1),2+level,1+level],build.bind(i))
+		else:text(line,"Open",15,MINT)
+	if d.town.has("Tavern"):
+		var line := entry("Stylist   /   equipment finish")
+		for j in 4:btn(line,["Original","Ruby","Jade","Azure"][j],tint.bind(j),d.tint==j)
+
+func change_job(id:int):
+	var old:Dictionary=r.equipped(0)
+	var next:Dictionary={}
+	for it in d.bag:
+		if it.slot==0 and it.job==id:
+			next=it
+			break
+	if not next:
+		if r.used()>=r.capacity():return refresh("Make space for your current weapon first.")
+		if not r.pay(10):return refresh("Bring a matching weapon or pay 10 gold for a starter.")
+		d.job=id
+		next=r.item(1,0,true)
+	else:d.bag.erase(next)
+	d.job=id
+	d.gear.erase(old)
+	d.bag.append(old)
+	d.gear.append(next)
+	refresh("Equipped "+r.name_of(next))
+
+func tint(j):
+	d.tint=j
+	refresh()
+
+func build(i):
+	var key: String=R.HOUSES[i]
+	var n: int=d.town.get(key,0)+1
+	if d.mats[0]<1+n or d.mats[1]<n or not r.pay((20+5*i)*n):return refresh("Need more carried wood, ore or gold.")
+	d.town[key]=n
+	d.mats[0]-=1+n
+	d.mats[1]-=n
+	if key=="Bank":
+		d.bank+=d.cash
+		d.cash=0
+	r.log_event("Restored "+key+" in Stonehaven.")
+	refresh(key+" restored.")
+
+func smith():
+	section("Blacksmith   /   choose a piece")
+	for it in d.gear+d.bag:
+		var line := entry(r.name_of(it),info(it))
+		btn(line,"Inspect",inspect_item.bind(it),selected==it.id)
+		if selected!=it.id:continue
+		line=row(stack)
+		btn(line,"Strengthen   %d G"%(12+it.rank*8),alter.bind(it,"strength"))
+		btn(line,"Reforge   %d G"%(10+it.rolls*7),alter.bind(it,"title"))
+		if it.slot==0:
+			btn(line,"Hone speed   %d G"%(12+it.rank*8),alter.bind(it,"speed"))
+			if it.elem:btn(line,"Remove crystal   8 G",alter.bind(it,"remove"))
+		if d.bag.has(it) and not it.locked:btn(line,"Salvage",alter.bind(it,"salvage"))
+		if it.slot==0:
+			text(stack,"Forging history   •   "+(" | ".join(it.history) if it.history else "No attempts"),14,MUTED).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+			for gem in d.crystals:
+				btn(stack,"%s   Q%d   •   %d%% success   •   18 G"%[gem.elem,gem.quality,roundi(100*r.forge_rate(it,gem))],socket.bind(it,gem))
+
+func inspect_item(it):
+	selected=it.id if selected!=it.id else -1
+	refresh()
+
+func socket(it,gem):
+	refresh(r.forge(it,gem,randf()))
+
+func alter(it,what):
+	match what:
+		"strength","speed":
+			if not r.pay(12+it.rank*8):return refresh("Not enough gold.")
+			it.rank+=1
+			if what=="speed":it.speed+=1
+			else:it.bonus+=3 if it.slot==0 else 1
+		"title":
+			if not r.pay(10+it.rolls*7):return refresh("Not enough gold.")
+			if it.title=="Cursed":it.traits=[]
+			it.title=R.TITLES.pick_random()
+			it.rolls+=1
+		"remove":
+			if not r.pay(8):return refresh("Not enough gold.")
+			it.history.append("Removed "+it.elem)
+			it.elem=""
+			it.attempts+=1
+		"salvage":
+			d.bag.erase(it)
+			d.mats[1]+=2
+			d.cash+=4+it.rank
+			if it.unique:d.crystals.append({"elem":R.ELEMS.pick_random(),"quality":3,"id":r.serial()})
+	refresh("Equipment service complete.")
+
+func trade():
+	if not g.camp_open and not d.town.has("Merchant"):return section("Restore the merchant at Town Hall or visit a camp.")
+	section("Supplies")
+	for k in 6:
+		var cost := maxi(3,[10,8,8,12,28,6][k]+d.level-d.town.get("Merchant",0))
+		btn(entry(SUPPLY[k]+"   × "+str(d.items[k])),"Buy   %d G"%cost,purchase.bind(k,cost))
+	section("Equipment")
+	for it in d.bag:
+		if not it.locked:btn(entry(r.name_of(it),info(it)),"Sell  %d G"%(it.depth+6),sell.bind(it))
+	for it in d.buyback:btn(entry(r.name_of(it)),"Buy back   %d G"%(it.depth+9),buyback.bind(it))
+
+func purchase(k,cost):
+	if r.used()>=r.capacity() and d.items[k]%6==0:return refresh("Pack full.")
+	if not r.pay(cost):return refresh("Not enough gold.")
+	d.items[k]+=1
+	refresh()
+
+func sell(it):
+	d.cash+=it.depth+6
+	d.bag.erase(it)
+	d.buyback.append(it)
+	refresh()
+
+func buyback(it):
+	if r.used()<r.capacity() and r.pay(it.depth+9):
+		d.buyback.erase(it)
+		d.bag.append(it)
+	refresh()
+
+func chronicle():
+	section("Rivals across the five realms")
+	for h in d.rivals:entry("%s   •   %s the %s"%[h.role,h.name,h.title],"%s   •   Strength %d   •   %d memories   •   %d stolen items"%[g.REGIONS[h.region],h.strength,h.memory.size(),h.stolen.size()])
+	section("Library")
+	if not d.town.has("Library"):return text(stack,"Restore the Library to unlock the chronicle.",15)
+	for l in d.history:text(stack,l,15,MUTED)

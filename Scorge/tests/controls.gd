@@ -1,0 +1,74 @@
+extends SceneTree
+
+func _initialize():
+	run.call_deferred()
+
+func press_key(code):
+	for state in [true,false]:
+		var event:=InputEventKey.new()
+		event.keycode=code
+		event.pressed=state
+		root.push_input(event,true)
+	await process_frame
+
+func click(at:Vector2):
+	var motion:=InputEventMouseMotion.new()
+	motion.position=at
+	root.push_input(motion,true)
+	for state in [true,false]:
+		var event:=InputEventMouseButton.new()
+		event.position=at
+		event.button_index=MOUSE_BUTTON_LEFT
+		event.pressed=state
+		root.push_input(event,true)
+	await process_frame
+
+func button(g,caption):
+	await process_frame
+	await process_frame
+	for node in g.ui.find_children("*","Button",true,false):
+		if node.text.contains(caption) and node.is_visible_in_tree():
+			await click(node.get_global_rect().get_center())
+			return
+	assert(false,"Missing button "+caption)
+
+func run():
+	var g=load("res://scenes/Stonehaven.tscn").instantiate()
+	g.save_prefix="user://test-control-%d-"%Time.get_ticks_usec()
+	root.add_child(g)
+	assert(not FileAccess.file_exists(g.path_for(2)),"Run with isolated user directory")
+	await button(g,"Slot 3")
+	await button(g,"Mage")
+	await button(g,"Elf")
+	await button(g,"Enter Stonehaven")
+	assert(g.d.job==2 and g.d.kind==2)
+	await button(g,"Caverns")
+	assert(g.active)
+	await press_key(KEY_I)
+	assert(g.frozen and g.lodge.tab=="Pack")
+	await press_key(KEY_ESCAPE)
+	assert(not g.frozen)
+	g.set_physics_process(false)
+	g.aim=Vector2.RIGHT
+	await click(Vector2(835,361))
+	assert(g.shots.size()==1)
+	await press_key(KEY_SPACE)
+	assert(g.dodge>0)
+	g.pos=Vector2(Layout.CAMP)
+	g.interact()
+	await button(g,"Return to Stonehaven")
+	assert(not g.active)
+	await button(g,"Caverns")
+	await press_key(KEY_ESCAPE)
+	await button(g,"Save and quit")
+	assert(not g.active)
+	await button(g,"Field guide")
+	await button(g,"Return")
+	await button(g,"Resume")
+	assert(g.active)
+	print("PASS real mouse and keyboard events, menus, spell, dodge, camp, quit, guide and resume")
+	g.queue_free()
+	await create_timer(.5).timeout
+	quit()
+
+const Layout=preload("res://scripts/layout.gd")

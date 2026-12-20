@@ -1,28 +1,51 @@
-# Scorge • Godot starter
+# Scorge 0.3 • Expedition preview
 
-1. Extract the entire ZIP to a writable folder, such as Documents/Godot.
-2. Open the standard Godot 4.8 editor. In Project Manager, choose Import and select the extracted Scorge/project.godot file.
-3. Open the project and wait for the illustration to finish importing. Press F5 (Run Project). On some laptops use Fn + F5 or click the play triangle in the top right.
-4. Pick Caverns. The white dot on the map marks you, and the white line points in the direction W will take you. Reach the green crystal and press E to extract. Gold stairs advance a floor. The crystal unlocks after the guardian falls on every tenth floor.
+## Play on PC
 
-## Controls
+1. Extract the whole archive into a new folder. Keep your 0.2 project if you want to compare builds.
+2. Open Godot 4.8 Standard. Choose Import, then the new Scorge/project.godot.
+3. Wait for the art import to finish. Press F5, Fn + F5 or the play triangle in the top right. The menu and levels are built at runtime.
+4. Pick a character slot. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
+5. Try Regular mode first. Take a contract in Quests, then enter the Caverns. The field guide is available in town and on the character screen.
 
-- WASD moves relative to the camera. Hold Shift to sprint.
-- Aim at the ground near a monster's feet. Click to swing, or hold for a third of a second and release for a heavy strike.
-- Space dodges toward the cursor. Press 1 to heal.
-- Move the pointer near either side of the window to turn continuously. Scroll to zoom.
-- E interacts. Esc pauses or resumes. F8 in the editor stops play.
+## First expedition
 
-## Preview rules
+Move relative to the camera using WASD. Hold Shift to sprint. Aim near an enemy's feet. Click for basic attacks or hold for a third of a second and release for a heavy attack. The warrior cleaves, a ranger's charged arrows pierce and a mage's charged bolt explodes. Space dodges toward the cursor. Dodge out of orange rings before the attack lands. Move the pointer to either horizontal edge to turn continuously and scroll to zoom.
 
-This is a separate native GDScript starter with a single warrior. The browser edition and browser saves remain separate. A successful extraction saves banked gold, the five regional floor numbers and the current sword bonus. Clearing every enemy before descending grants +2 sword damage. A completed boss extraction also advances the depth. Death resets floor numbers and sword bonuses but keeps banked gold. Closing the game mid-expedition returns to the previous hub save. No in-floor saves yet.
+| Key | Action |
+| --- | --- |
+| 1 / 2 / 3 | Restore health, mana or stamina |
+| 4 | Stun nearby foes with smoke |
+| 5 | Attempt to bind a nearby creature |
+| 6 | Eat food |
+| I / C | Pack and crafting / stats, skills and perks |
+| P / Q | Party orders, feeding and equipment / quests |
+| E | Interact with a nearby landmark, stairs or crystal |
+| Esc | Close a menu or pause for sound options and Save and quit |
 
-This preview uses one central crystal per floor, a bank available from the start, and a simple full-clear bonus for early testing. The full skill, inventory, companion, town, boss hierarchy, character creation, perk and quest systems still need porting. Regions share a guardian battle pattern. Graphics and controls need playtesting on Windows.
+The white line on the minimap shows the direction W takes you. Red dots warn of nearby enemies. Blue dots indicate discovered shrines, abandoned camps or survivors. Clear the floor and descend to rescue a survivor. Walk over dropped equipment or crystals. Gold and materials from kills go directly to you.
 
-Open scenes/Stonehaven.tscn to inspect the main scene. The game builds the menu and dungeon during play, so press F5 to see them. Scripts live in scripts/. No external addons, C# or Blender setup required.
+The **mint diamond** in the central room marks an active camp. Stand inside the ward and press E for camp services or extraction. Each region has a guaranteed first-floor camp for this preview. Subsequent ordinary floors have increasing odds after each miss. Extraction preserves the current floor. Return to that region at its entrance or start another one.
 
-## Visual update 0.2
+The **gold stairs** in the far corner advance the floor. You can skip most fights, but clearing all foes builds your perk meter on descent. Choose one of three blessings after 1, 2, 4, 8 and 16 additional full clears, then every 20. Five blessings can be ranked repeatedly. Every tenth floor has a guardian or an Overlord. Defeat or bind it and use either exit to advance.
 
-This edition uses the same Stonehaven save location as the starter. Close the previous game before launching. Extract to a separate folder to keep the earlier project files. The game title remains Scorge.
+## Keep what matters
 
-The six sprites in art/wardens.png use one pose per character with left/right mirroring. Bosses have an enlarged regional silhouette with gold markers. Detailed walk cycles, eight-direction poses, equipment layers and individual boss artwork remain future work. Static scenery uses batched 3D meshes with separate surfaces for stone and glowing details. The minimap now reads the live game state.
+- Restore the bank first at Town Hall for 20 gold, 2 wood and 1 ore. Bring materials in your pack. Until then, carried gold remains at risk. Town storage protects spare gear and materials. Each character has an independent stash and world.
+- Swap classes at the training yard in Town Hall with a matching weapon or 10 gold. Permanent skills can be purchased in town and at active camps. Spend life-level points on health, mana or stamina.
+- Use the Forge tab to improve equipment, reroll titles and install crystals. Failure costs gold and the new crystal. Existing sockets survive. The history and chance appear under Inspect.
+- Weaken a creature before pressing 5. Smoke and frost improve the odds. A failed attempt destroys the ring. Companions and stat rings share five slots. Use Party to assign orders and gear. Farm residents are protected and work as floors are completed.
+- Watch the Chronicle for rival promotions. A hunter that kills you can take your weapon. Defeating its holder can recover it. Get close to pick it up before leaving.
+- Regular death resets levels, perks, carried belongings, active quests and floor progress. Skills, stored equipment, town upgrades, farm residents, rivals and banked gold survive. Hardcore death closes the character permanently. You can archive its memorial to free the slot.
+
+## Saves and testing
+
+Use Esc, then Save and quit before stopping Godot. F8 is a hard stop. Floor starts and many menu actions create checkpoints. A normal resume returns you to the entrance and preserves floor state. Quitting in combat deducts 5% of maximum HP and can kill you. Repeated combat quits in Hardcore can attract hunters. A crash can lose progress since the last checkpoint.
+
+Saves live in the Scorge-Godot-Preview user folder. On Windows look under %APPDATA%/Scorge-Godot-Preview. Keep a backup before experimenting. The new files are world-0.cfg to world-2.cfg with rotating backups. The old stonehaven.cfg is read only for import. Browser progress is separate.
+
+## Current scope
+
+This is a playable development build. It uses generated directional class sprites with mirrored profiles, movement bob, attack effects and orbiting equipment lights. Full eight-direction animation, species-specific body customization and visible armor layers are future work. Town uses menus. Rescues, rival memories, conquest, companion loyalty, item balance and class skills are early versions. Some planned systems, including advanced mutations, NPC caravans, elaborate dialogue and remappable controls, remain unfinished. The initial music is synthesized in Godot.
+
+The included tests use temporary names. Run in an isolated Godot user directory after import. Use godot --headless --path Scorge -s res://tests/check.gd and repeat with controls.gd. gallery.gd requires a graphical display. These checks exercise systems and render staged scenes. Full Windows hardware, audio balance and long-run difficulty testing remain open.

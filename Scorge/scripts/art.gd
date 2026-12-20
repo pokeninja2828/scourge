@@ -47,3 +47,19 @@ static func slash_mesh() -> MeshInstance3D:
 	mesh.material_override = mat
 	mesh.visible = false
 	return mesh
+
+const HEROES = preload("res://art/heroes.png")
+const GUARDIANS = preload("res://art/guardians.png")
+static func hero(job:int, face:int) -> Texture2D:
+	return cell(HEROES,job*3+face)
+
+static func guardian(index:int) -> Texture2D:
+	return cell(GUARDIANS,index)
+
+static func cell(sheet:Texture2D,index:int) -> Texture2D:
+	var atlas := AtlasTexture.new()
+	var width := sheet.get_width()/3.0
+	atlas.atlas=sheet
+	atlas.region=Rect2((index%3)*width,floori(index/3.0)*width,width,width)
+	atlas.filter_clip=true
+	return atlas
