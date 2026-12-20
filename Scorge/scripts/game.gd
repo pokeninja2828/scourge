@@ -6,6 +6,7 @@ const Art = preload("res://scripts/art.gd")
 const MapView = preload("res://scripts/map.gd")
 const Actor = preload("res://scenes/Actor.tscn")
 const REGIONS = ["Caverns","Desert","Frostlands","Forest","Undead Settlement"]
+const Beast=preload("res://scripts/beast.gd")
 const GUARDIANS = ["Hollow Sentinel","Sand Colossus","Pale Behemoth","Ancient Briar","Forgotten King"]
 const COLORS = ["595571","96704e","587d91","47694e","70555f"]
 const GOLD = Color("edc989")
@@ -72,7 +73,7 @@ var wilds:=preload("res://scripts/wilds.gd").new()
 var haven:=preload("res://scripts/haven.gd").new()
 var slot:=0
 var save_path:=""
-var save_prefix:="user://scorge05-"
+var save_prefix:="user://scorge06-"
 var floor_seed:int
 var layout_version:=5
 var depths:Array
@@ -122,11 +123,16 @@ func path_for(i:int)->String:
 	return save_prefix+"%d.cfg"%i
 
 func import_worlds():
-	if save_prefix!="user://scorge05-":return
+	if save_prefix!="user://scorge06-":return
 	for i in 3:
 		var target:=path_for(i)
 		if FileAccess.file_exists(target) or FileAccess.file_exists(target+".bak") or FileAccess.file_exists(target+".archived"):continue
 		var old:=R.new()
+		var prior:="user://scorge05-%d.cfg"%i
+		if FileAccess.file_exists(prior+".archived") and not FileAccess.file_exists(prior):continue
+		if old.load_slot(prior):
+			old.store(target)
+			continue
 		if FileAccess.file_exists("user://haven-world-%d.cfg.archived"%i) and not FileAccess.file_exists("user://haven-world-%d.cfg"%i):continue
 		if old.load_slot("user://haven-world-%d.cfg"%i) or old.load_slot("user://world-%d.cfg"%i):
 			old.store(target)
@@ -475,6 +481,7 @@ func rejoin(a:Dictionary,accept:bool):
 		record.log_event(a.name+" found their way back to you.")
 	else:
 		var h:=record.hunter(region,depths[region],a.name)
+		inherit_beast(h,a)
 		if h:make_enemy(Vector2(7,6),h)
 		record.log_event(a.name+" turned against you.")
 	if frozen:lodge.close()
@@ -582,20 +589,37 @@ func spawn(e:Dictionary):
 	if rival:
 		e.scale+=.065*rival.stage if not e.has("crowned") else 0.0
 		e.crowned=true
-	var tex:=Art.guardian(region) if e.guardian and not e.id else Art.guardian(5) if e.id else Art.sprite(region+1)
-	if not e.id and e.get("skin",-1)>=0:tex=Art.monster(e.skin)
-	e.body=actor(e.pos,tex,e.scale)
-	e.shade=Art.shadow(e.body)
-	if rival:
-		var color:=Color("ffce5a") if rival.role=="Overlord" else Color("b9edff") if rival.role=="Guard" else Color("ff6239")
-		for j in (5 if rival.role=="Overlord" else 2 if rival.role=="Guard" else 1):
-			var jewel:=block(Vector3.ZERO,Vector3(.085,.13,.085),color,true)
-			jewel.reparent(e.body,false)
-			jewel.position=Vector3((j-2)*.12 if rival.role=="Overlord" else -.14+j*.28, .93,0)
-			jewel.rotation.z=PI/4
-	e.tag=tag(e.body,GOLD if e.id or e.guardian else Color("ff9282"))
+	e.look=Beast.identity(rival,region,rival.id) if rival else Beast.identity(e,region,hash([floor_seed,e.pos,enemies.size()]),e.guardian)
+	dress_enemy(e,rival)
 	e.body.visible=false
 	enemies.append(e)
+
+func dress_enemy(e:Dictionary,rival:Dictionary):
+	var model:=Beast.new()
+	dungeon.add_child(model)
+	model.scale=Vector3.ONE*e.scale
+	model.build(e.look,rival.get("role",""))
+	if rival and rival.stolen:model.trophy(rival.stolen.back())
+	model.last=e.pos
+	model.animate(0,e.pos,pos-e.pos)
+	e.body=model
+	e.tag=tag(model,GOLD if e.id or e.guardian else Color("ff9282"))
+	e.tag.position.y=2.25 if rival or e.guardian else 1.91
+
+func inherit_beast(h:Dictionary,source:Dictionary):
+	if not h:return
+	if not source.has("look"):Beast.identity(source,source.zone,source.id,source.get("art",-1) in range(5))
+	h.look=source.look.duplicate(true)
+	h.stage=h.look.stage
+
+func pet_model(a:Dictionary,at:Vector2,factor:float)->Beast:
+	var body:=Beast.new()
+	dungeon.add_child(body)
+	body.scale=Vector3.ONE*factor
+	body.build(Beast.identity(a,a.zone,a.id,a.get("art",-1) in range(5)),"",true)
+	body.last=at
+	body.animate(0,at,Vector2.DOWN)
+	return body
 
 func say(message: String):
 	note.text = message
@@ -857,7 +881,13 @@ func remove_enemy(e:Dictionary,bound:bool):
 				if avenger:
 					other.id=avenger.id
 					other.name=avenger.name
-					other.body.texture=Art.guardian(5)
+					inherit_beast(avenger,other)
+					other.look=avenger.look
+					var shown:bool=other.body.visible
+					other.body.queue_free()
+					other.scale=1.22
+					dress_enemy(other,avenger)
+					other.body.visible=shown
 					other.hp+=30
 					other.max+=30
 					say(avenger.name+" swears vengeance!")
@@ -902,6 +932,7 @@ func bind_pet(e:Dictionary,chance:float):
 	if randf()<chance:
 		var life:int=55+d.level*5+int(e.guardian)*40
 		var a:={"id":record.serial(),"zone":region,"name":e.name,"title":record.find_hunter(e.id).get("title",R.PERSONALITY.pick_random()),"hp":life,"max":life,"loyalty":50,"training":0,"trait":"","cmd":"Follow","skin":e.get("skin",-1),"art":5 if e.id else region if e.guardian else -1}
+		a.look=e.look.duplicate(true)
 		d.members.append(a)
 		add_pet(a)
 		audio.cue("bind")
@@ -912,9 +943,10 @@ func bind_pet(e:Dictionary,chance:float):
 	checkpoint()
 
 func add_pet(a:Dictionary):
-	var body:=actor(pos,Art.pet(a),.73)
-	Art.shadow(body)
-	tag(body,MINT).text="◆"
+	var body:=pet_model(a,pos,.73)
+	var mark:=tag(body,MINT)
+	mark.position.y=2.2
+	mark.text="◆"
 	pets[a.id]={"body":body,"pos":pos,"rest":0.0,"pieces":[]}
 	pet_gear(a)
 
@@ -929,7 +961,7 @@ func pet_gear(a:Dictionary):
 		model.equip(a[key])
 		var part:=model.finish(pet.body)
 		part.scale=Vector3.ONE*.075
-		part.position=Vector3(.68,-.14,.3) if key=="weapon" else Vector3(-.49,.31,.38)
+		part.position=Vector3(.68,.59,.3) if key=="weapon" else Vector3(-.49,.95,.38)
 		part.rotation.z=-.65 if key=="weapon" else 0.
 		pet.pieces.append(part)
 
@@ -942,6 +974,7 @@ func companions(dt:float):
 			d.members.erase(a)
 			var betrayer:=record.hunter(region,depths[region],a.name)
 			if betrayer:
+				inherit_beast(betrayer,a)
 				betrayer.betrayed=true
 				make_enemy(p.pos,betrayer)
 			record.log_event(a.name+" betrayed you and crushed the ring.")
@@ -965,9 +998,7 @@ func companions(dt:float):
 			if p.pos.distance_to(goal)<1:loot[0].pos=pos
 		p.pos=move(p.pos,p.pos.move_toward(goal,dt*4.6)-p.pos)
 		if p.pos.distance_to(pos)>8:p.pos=pos
-		p.body.position=xyz(p.pos,.58+sin(clock*7)*.04)
-		p.body.flip_h=(goal-p.pos).rotated(yaw).x<0
-		for part in p.pieces:part.rotation.y=yaw
+		p.body.animate(dt,p.pos,(target.pos if target else goal)-p.pos,0.,p.rest)
 
 func _physics_process(dt: float):
 	if haven.live and not frozen:
@@ -1142,6 +1173,8 @@ func think(e:Dictionary,dt:float):
 		e.flee-=dt
 		if e.flee<=0:
 			h.memory.append("Escaped")
+			Beast.grow(h.look,1)
+			h.stage=h.look.stage
 			h.strength+=1
 			e.body.queue_free()
 			enemies.erase(e)
@@ -1167,6 +1200,7 @@ func think(e:Dictionary,dt:float):
 						record.log_event(a.name+" fell in battle.")
 						if randf()<.22:
 								var revenant:=record.hunter(region,e.rank,a.name)
+								inherit_beast(revenant,a)
 								if revenant:revenant.memory.append("Once fought at your side.")
 						say(a.name+" has fallen.")
 			if sight and dist<reach and invulnerable<=0:hurt(damage,e)
@@ -1181,10 +1215,7 @@ func think(e:Dictionary,dt:float):
 		else:
 			var next:=move(e.pos,delta.normalized()*dt*(2.45 if h or e.guardian or skin in [0,2] else 1.05 if skin==5 else 1.7)*(.4 if e.ice>0 else 1.0))
 			if next.distance_to(pos)>.65:e.pos=next
-	var lift:float=.38+.14*sin(clock*6) if skin in [0,2,4] else .04*sin(clock*6+e.pos.x)
-	e.body.position=xyz(e.pos,.74*e.scale+lift)
-	e.shade.position.y=(.032-e.body.position.y)/e.scale
-	e.body.flip_h=(delta.rotated(yaw).x<0)!=(skin==8)
+	e.body.animate(dt,e.pos,-delta if e.flee>0 else delta,e.wind,e.rest,e.flash)
 
 func hurt(amount:int,e:Dictionary):
 	var damage:=maxi(1,amount-record.armor())
@@ -1200,8 +1231,11 @@ func fall(e:={}):
 	var cause:String=e.get("name","The depths")
 	if e:
 		var h:=record.find_hunter(e.id)
-		if h:record.promotion(h)
-		else:record.hunter(region,e.rank+1,cause)
+		if h:
+			record.promotion(h)
+			Beast.grow(h.look,0 if h.resist.has("Frost") else 2 if h.resist.has("Darkness") else h.look.seed%3,h.stage-h.look.stage)
+		else:
+			inherit_beast(record.hunter(region,e.rank+1,cause),e)
 	audio.cue("fall")
 	d.deaths+=1
 	d.shelved={}

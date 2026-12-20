@@ -7,7 +7,7 @@ static func sprite(index: int) -> Texture2D:
 	atlas.filter_clip = true
 	return atlas
 
-static func shadow(body: Sprite3D) -> MeshInstance3D:
+static func shadow(body: Node3D) -> MeshInstance3D:
 	var shade := MeshInstance3D.new()
 	var circle := CylinderMesh.new()
 	circle.top_radius = .53

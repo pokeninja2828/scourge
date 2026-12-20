@@ -35,3 +35,7 @@ Original production game assets for Scorge. A perfectly square transparent PNG s
 ## 0.5 • Articulated figures
 
 scripts/figure.gd constructs the base bodies, faces, hair, cloth, joint animation and occupational details. scripts/gear.gd builds 13 equippable models from vertex-colored geometry. scripts/wardrobe.gd renders the same models into the UI. The original hero sheet remains for legacy sprite uses. No external 3D model import or add-on is required.
+
+## 0.6
+
+Original procedural voxel meshes in scripts/beast.gd and scripts/house.gd use the shared SurfaceTool builder. The model seed controls local geometry and colors independently of the floor RNG. Positive Z is forward. Each limb is built in local model coordinates. Add mutation meshes at the torso and keep the base seed stable. The three paths use stage 0 for the base and 1 through 4 for visible development. Run tests/specimens.gd with a graphical display for two field guide sheets in user://.

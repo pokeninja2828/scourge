@@ -72,12 +72,10 @@ func build(game,message):
 		tree.flip_h=i%2
 	for i in 9:
 		var where:Vector2=SPOTS[i]
-		var size:float=[2.15,2.68,2.1,1.92,2.1,2.1,2.15,1.53,1.26][i]
-		var model=g.actor(where,Art.house(i),size)
-		model.position.y=.85*size
-		var shade=Art.shadow(model)
-		shade.scale=Vector3(1.45,1,1)
-		shade.position.y=-.837
+		var model=preload("res://scripts/house.gd").new()
+		g.dungeon.add_child(model)
+		model.position=g.xyz(where)
+		model.build(i)
 		var npc=g.make_figure(where+OFFSET[i],resident(i),i)
 		npc.scale=Vector3.ONE*.86
 		var nameplate=g.tag(npc.label_anchor,g.GOLD)
@@ -102,8 +100,7 @@ func build(game,message):
 		person.scale=Vector3.ONE*.71
 		walkers.append(person)
 	for a in g.d.farm.slice(0,3):
-		var pet=g.actor(Vector2.ZERO,Art.pet(a),.61)
-		Art.shadow(pet)
+		var pet=g.pet_model(a,Vector2.ZERO,.61)
 		walkers.append(pet)
 	for i in 52:
 		var spark=g.block(Vector3.ZERO,Vector3.ONE*.031,Color("ffd276") if i%3 else g.MINT,true)
@@ -153,7 +150,7 @@ func resident(i:int)->Dictionary:
 func refresh():
 	for i in 9:
 		var unlocked:bool=not KEYS[i] or g.d.town.has(KEYS[i])
-		houses[i][0].modulate=Color.WHITE if unlocked else Color("65607b")
+		houses[i][0].restore(unlocked)
 		houses[i][2].modulate=g.GOLD if unlocked else Color("b7a6c1")
 	banner.text="%s   •   Level %d\n%d gold   /   %d banked"%[g.d.name,g.d.level,g.d.cash,g.d.bank]
 
@@ -164,12 +161,12 @@ func town_motion(dt:float):
 		var bit=motes[i]
 		var t:=fmod(time*(.34 if i>=24 else 1.25)+i*.618,1.)
 		if i>=24:
-			var origin:=Vector3(-6.8,3.67,-4) if i%2 else Vector3(6.18,3.81,4)
+			var origin:=Vector3(-6.8,3.22,-4) if i%2 or not g.d.town.has("Tavern") else Vector3(6.18,3.22,4)
 			bit.position=origin+Vector3(.87*t+.11*sin(time*4+i),1.93*t,.04*i-.99)
 			bit.scale=Vector3.ONE*(.28+1.36*t)
 			bit.transparency=.43+.57*t
 		else:
-			var origin:=Vector3(-5.3,.74,-1.91) if i<12 else Vector3(0,.68,-.85)
+			var origin:=Vector3(-6.86,.48,-2.45) if i<12 else Vector3(0,.68,-.85)
 			bit.position=origin+Vector3(.51*sin(i*2.71+time)*t,(1.15 if i<12 else 1.9)*t,.31*cos(time+2*i))
 			bit.scale=Vector3.ONE*(1-t)
 	for i in birds.size():
@@ -189,7 +186,10 @@ func tick(dt:float):
 	next=next.clamp(Vector2(-11,-5.9),Vector2(11,6.2))
 	for p in SPOTS:
 		var dif:Vector2=next-p
-		if dif.length()<.83:next=p+dif.normalized()*.83
+		var edge:=Vector2(.83,.83) if p==SPOTS[8] else Vector2(1.42,1.08)
+		if absf(dif.x)<edge.x and absf(dif.y)<edge.y:
+			if edge.x-absf(dif.x)<edge.y-absf(dif.y):next.x=p.x+signf(dif.x)*edge.x
+			else:next.y=p.y+signf(dif.y)*edge.y
 	g.pos=next
 	view=view.lerp(next-Vector2(0,1.85),minf(1,dt*8))
 	g.camera.position=g.xyz(view)+Vector3(0,14,12)
@@ -202,7 +202,7 @@ func tick(dt:float):
 		var dis:=minf(next.distance_to(SPOTS[i]),next.distance_to(SPOTS[i]+OFFSET[i]))
 		var toward:Vector2=next-(SPOTS[i]+OFFSET[i])
 		houses[i][1].animate(dt,Vector2.ZERO,toward if toward.length()<2.7 else Vector2.DOWN)
-		if i==8:houses[i][0].position.y=1.10+.07*sin(time*2)
+		houses[i][0].tick(time)
 		if dis<distance:
 			near=i
 			distance=dis
@@ -215,8 +215,7 @@ func tick(dt:float):
 			walkers[i].position=g.xyz(where)
 			walkers[i].animate(dt,v,v)
 			continue
-		walkers[i].position=g.xyz(where,.52+.047*absf(sin(phase*22)))
-		walkers[i].flip_h=cos(phase)<0
+		walkers[i].animate(dt,where,Vector2(.85*cos(phase),-sin(phase)))
 	for token in tokens:
 		var seed_pos:Vector3=token[1]
 		token[0].position=seed_pos+Vector3(.3*sin(seed_pos.y+time),fmod(time*.45+seed_pos.y,3)-seed_pos.y,0)

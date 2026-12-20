@@ -1,0 +1,324 @@
+extends Node3D
+const Kit=preload("res://scripts/gear.gd")
+const Art=preload("res://scripts/art.gd")
+const NAMES=["Glimmerbat","Sunspitter","Rimewing","Sporecap","Grave wisp","Bronze scarab","Thorn archer","Cinder witch","Razorback","Shard brute","Dune stalker","Rime wolf","Briar elder","Crypt knight","Hollow Sentinel","Sand Colossus","Pale Behemoth","Ancient Briar","Forgotten King"]
+const COATS=["8351ba","d87832","599cca","b94743","51509c","b96c27","488552","812e52","884637","5c657f","c78e4b","95bdcf","765032","516080","514281","b27239","c1d4e8","4b6738","5e4368"]
+const TRIM=["ff83c5","ffe66e","aefcff","ffe6a4","52ffd3","55eacd","c4ef64","ff8431","f9c991","9f80ff","ffbf43","64edff","90d64f","72edc0","de84ff","57efcf","55dcff","f7a040","ff6369"]
+const MARKS=["Raked brow","Brass hoop","War paint","Broken horn","Blind eye","Twin tusks","Red wrap","Crest"]
+const PATHS=["Spines","Pinions","Tendrils"]
+const INK="231c31"
+const BONE="fff0cb"
+const GOLD="f4b54f"
+var torso:Node3D
+var head:Node3D
+var limbs:=[]
+var wings:=[]
+var tails:=[]
+var tint:StandardMaterial3D
+var modulate:=Color.WHITE:
+	set(value):
+		if modulate!=value:
+			modulate=value
+			tint.albedo_color=value
+var kind:int
+var time:=0.
+var stride:=0.
+var pace:=0.
+var air:=false
+var height:=0.
+var last:Vector2
+var coat:String
+var mid:String
+var dark:String
+var trim:String
+var size_y:float
+var mask:int
+var side:int
+var rng:=RandomNumberGenerator.new()
+
+# Only immutable appearance inputs are saved. No shared world RNG is consumed.
+static func identity(data:Dictionary,zone:int,token:int,guardian:=false)->Dictionary:
+	if not data.has("look"):
+		var species:int=data.get("skin",-1)
+		if species<0:species=9+zone
+		if guardian:species=14+zone
+		if data.get("role","") and not guardian:species=[zone,9+zone,5+token%4][token%3]
+		data.look={"kind":species,"seed":token,"path":-1,"stage":0}
+	var look:Dictionary=data.look
+	if data.get("stage",0)>look.stage:
+		grow(look,look.seed%3,data.stage-look.stage)
+	return look
+
+static func grow(look:Dictionary,branch:int,amount:=1):
+	if look.path<0:look.path=branch
+	look.stage=mini(4,look.stage+amount)
+
+static func describe(data:Dictionary)->String:
+	if not data.has("look"):return ""
+	var l:Dictionary=data.look
+	return NAMES[l.kind]+" · "+MARKS[l.seed%8]+(" · "+PATHS[l.path]+" "+str(l.stage) if l.stage else "")
+
+func piece(k:RefCounted,parent:Node3D,at:=Vector3.ZERO)->MeshInstance3D:
+	var m=k.finish(parent,"",at)
+	m.material_override=tint
+	return m
+
+func build(l:Dictionary,role:="",ally:=false):
+	kind=l.kind
+	rng.seed=l.seed
+	time=rng.randf_range(0,6)
+	mask=l.seed%8
+	side=1 if l.seed%16<8 else -1
+	tint=Kit.material.duplicate() if Kit.material else StandardMaterial3D.new()
+	tint.vertex_color_use_as_albedo=true
+	tint.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	var base:=Color(COATS[kind])
+	coat=Color.from_hsv(fposmod(base.h+rng.randf_range(-.043,.043),1),base.s,clampf(base.v*rng.randf_range(.83,1.12),0,1)).to_html(false)
+	dark=Color(coat).lerp(Color(INK),.53).to_html(false)
+	mid=Color(coat).lightened(.26).to_html(false)
+	trim=TRIM[kind]
+	air=kind in [0,2,4]
+	var quad:=kind in [1,5,8,10,11]
+	var bulk:=kind in [9,14,15,16,17]
+	var rig:=Node3D.new()
+	add_child(rig)
+	size_y=rng.randf_range(.94,1.07)*.076
+	rig.scale=Vector3(.076*rng.randf_range(.9,1.11),size_y,.076)
+	height=12 if air else 6 if quad else 7 if kind==3 else 10
+	var w:=12 if bulk else 9 if quad else 7
+	var depth:=13 if quad else 6
+	var k:=Kit.new()
+	k.box(0,0,0,w,7,depth,coat)
+	k.box(0,1,0,w+.4,4,depth+.4,mid if quad else coat)
+	k.box(0,-2.7,0,w-.3,2,depth+.1,dark)
+	for j in rng.randi_range(2,5):
+		k.box(rng.randf_range(-w*.36,w*.36),3.55,rng.randf_range(-depth*.35,depth*.35),1.6,.25,1.5,mid if j%2 else dark)
+	if kind in [6,7,13,18]:
+		k.box(0,-3,0,9,3,7,dark)
+		k.box(0,-1,0,8,1.6,6.6,"704136")
+		k.box(0,-1,3.5,2,2,.6,GOLD)
+		k.box(0,0,-4,10,12,1.3,"a82e41" if kind!=6 else dark,0,.18)
+	if kind==5:
+		for s in [-1,1]:
+			k.box(s*2.7,3,0,5.1,3,12,coat,s*-.23)
+			k.box(s*2.7,4.59,0,1,.4,8,GOLD,s*-.23)
+		k.box(0,4,0,.7,1.5,12,INK)
+	if kind in [8,11,16]:
+		for j in 5:k.box(0,4,-j*2+4 if quad else -j*.9,3,4-j*.45,2,dark if kind==8 else BONE,0,-.45)
+	if kind==10:
+		for j in 4:k.box(0,3,j*3-5,10,2.4,2.6,dark if j%2 else mid)
+	if kind==4:
+		for j in 4:k.box(0,-4-j*1.4,-j,6-j,2,5-j,trim if j==3 else coat)
+	if bulk:
+		k.box(0,0,3.3,4,4,1,dark,.785)
+		k.box(0,0,4,2.7,2.7,1,trim,.785)
+	if role or ally:
+		k.box(0,2,0,w+1.5,2,depth+1,"259e91" if ally else "ab263f")
+		k.box(0,2,depth*.5+1,2.5,2.5,1,GOLD,.785)
+	torso=piece(k,rig,Vector3.UP*height)
+	var top:=3 if quad or air else 5
+	head=face(Vector3(0,top,7 if quad else 3 if air else 1.6),role)
+	for s in [-1,1]:
+		if not air:
+			for j in (3 if kind in [5,10] else 2 if quad else 1):
+				var leg:=Kit.new()
+				var length:=height-2
+				leg.box(0,-length*.5,0,3,length,3,dark)
+				leg.box(0,-length+1,.6,3.7,2.3,4.3,coat)
+				for x in [-1,1]:leg.box(x,-length+.55,2.7,.85,1,1,BONE)
+				var foot:=piece(leg,torso,Vector3(s*(w*.5 if quad else w*.29),-2,(j-1)*4 if kind in [5,10] else -4+j*8 if quad else 0))
+				limbs.append([foot,s*(-1 if j%2 else 1),false])
+		if not quad and kind not in [0,2,4]:arm(s,w,bulk,role)
+		if kind in [0,2]:wing(s,0)
+		if l.stage and l.path==1:wing(s,l.stage)
+		if l.stage and l.path==2:
+			for j in ceili(l.stage*.5):tendril(s,j,l.stage)
+	if quad and kind!=5:tail()
+	if l.stage and l.path==0:
+		var spines:=Kit.new()
+		for j in l.stage:
+			for s in [-1,1]:
+				var x:float=s*(4.7+j*1.35)
+				spines.box(x,7,-2-j,2.3,9+j,2,dark,-s*.41)
+				spines.box(x+s*2.15,12+j*.8,-2-j,1.85,4+j,1.55,trim,-s*.41)
+		piece(spines,torso)
+	Art.shadow(self).position.y=.035
+
+func face(at:Vector3,role:String)->Node3D:
+	var k:=Kit.new()
+	var skull:=kind in [4,13,18]
+	var fur:=BONE if skull else coat
+	k.box(0,0,0,9,7,7,fur)
+	k.box(0,-2.6,1,7,2.5,6,dark if skull else mid)
+	k.box(0,3,0,8,1.5,6,mid if not skull else BONE)
+	if kind in [1,8,11,16]:
+		k.box(0,-1.66,4.4,5.2,3.1,4,mid)
+		k.box(0,-1.1,6.5,3.6,1.75,1,INK)
+		for s in [-1,1]:
+			k.box(s,-.95,7,.65,.6,.3,dark)
+			if kind!=11 or mask==5:k.box(s*3,-1,5.6,1.2,5 if mask==5 else 3,1,BONE,-s*.28)
+			if kind==11:
+				k.box(s*4,-1,2,2.4,5,4,BONE,-s*.47)
+				k.box(s*4,4.4,-1,2,2,2,INK,-s*.48)
+	if kind==2:k.box(0,-1,4.8,3,2,4,GOLD,0,.27)
+	if kind==3:
+		k.box(0,4,0,15,3,12,"ffdfa3")
+		k.box(0,5,0,16,2,13,coat)
+		k.box(0,7,0,12,3,10,coat)
+		k.box(0,8.5,0,7,1.5,6,mid)
+		for j in 7:k.box(rng.randf_range(-5,5),8.57,rng.randf_range(-4,4),2,.5,2,BONE)
+	if kind in [6,7]:
+		k.box(0,3,0,11,2.5,9,dark)
+		for j in 4:k.box(j*.78,4+j*1.3,-j*.7,9-1.8*j,2,8-j*1.5,coat,-.25)
+		if kind==7:k.box(0,3,0,15,1.2,12,INK)
+	if kind in [13,14,15,18]:
+		k.box(0,3,0,10,3,8,dark)
+		k.box(0,2,4,10,1,1,GOLD)
+		k.box(0,0,4,1,5,1,GOLD)
+		for s in [-1,1]:k.box(s*4,0,1,2,7,7,coat)
+	if kind==17:
+		for s in [-1,1]:
+			for j in 3:k.box(s*(5+j*2),5+j,-2,5,4,5,mid if j%2 else coat,-s*.67)
+	if kind in [12,17]:
+		for j in 5:k.box(j*1.7-3.4,-3,3.5,1.8,rng.randf_range(4,8),2,dark if j%2 else coat)
+	if kind==5:
+		k.box(0,5,3,1.7,7,2,GOLD,0,-.42)
+		for s in [-1,1]:k.box(s*1.25,8,2,1.4,3,2,GOLD,-s*.55)
+	if kind==1:
+		for s in [-1,1]:
+			for j in 4:k.box(s*(5.5+.8*sin(j)),j*2-2,-1,4,3,2,trim if j%2 else coat,s*j*.3)
+	if kind==15:
+		for j in 3:k.box(0,4+j,0,13-j*2,1.6,9-j,GOLD if j!=1 else dark)
+	if kind==16:
+		for s in [-1,1]:k.box(s*4,-3,4,1.8,7,2,BONE,-s*.18)
+	if kind==14:k.box(0,6,0,4,4,3,trim,.785)
+	for s in [-1,1]:
+		if kind in [0,8,11]:
+			k.box(s*4,4,-1,3,6,3,dark,-s*.48)
+			k.box(s*4,4,.6,1.5,4,.4,trim,-s*.48)
+		if kind in [1,2,4]:
+			for j in 3:k.box(s*(5+j*.5),1+j,-j*1.8,2,2,5,trim if j==2 else mid,-s*.4,-.6)
+		if kind in [9,10,12,14,15,16,17] or mask==3:
+			var broken:bool=mask==3 and s==side
+			k.box(s*4.7,3,-1,2.5,4,2.5,dark,-s*.61)
+			if not broken:
+				k.box(s*6,6,-1,1.7,4,1.7,trim if kind in [9,14] else BONE,-s*.14)
+				if kind in [12,17]:k.box(s*7,7,-1,2,3,2,trim,-s*.92)
+		k.box(s*2.35,.1,3.62,3.2,2.5,.7,INK,s*.12)
+		k.box(s*2.2,.35,4.06,1.55,1.65,.4,"b4afb5" if mask==4 and side==s else trim)
+		k.box(s*2.48,1.48,4,3.9,.84,.6,dark,s*.24)
+		if mask==5 or kind==0:k.box(s*2,-2.6,4.4,1,2.5,1,BONE,-s*.18)
+		if mask==2:
+			for j in 2:k.box(s*(2+j*1.3),-1.8,4.1,.68,2,.45,trim,-s*.3)
+	match mask:
+		0,4:
+			for j in (2 if mask==0 else 1):k.box(side*(2+j),.35,4.39,.54,5.5,.32,"c34442",side*.37)
+		1:
+			for s in [-1,1]:
+				k.box(side*5.6+s*.88,-1,4.2,.54,2.4,1,GOLD)
+				k.box(side*5.6,-1+s,4.2,2,.55,1,GOLD)
+		6:k.box(0,2.25,0,10,1.5,9,"c4373e")
+		7:
+			for j in 4:k.box(0,4,-j*1.7+2,2,5-j*.75,1.8,trim,0,-.32)
+	if role=="Overlord" or kind==18:
+		var y:=10 if kind==3 else 5
+		k.box(0,y,0,10,1.5,9,GOLD)
+		for j in 5:k.box(j*2-4,y+1.5,4,1.4,5 if j%2==0 else 3,1,GOLD)
+		k.box(0,y,4.8,1.8,1.8,.5,"ff394d",.785)
+	elif role:
+		k.box(0,2,4.7,1.7,1.7,.6,"b9edff" if role=="Guard" else "ff542b",.785)
+	return piece(k,torso,at)
+
+func arm(s:int,w:int,bulk:bool,role:String):
+	var k:=Kit.new()
+	var width:=4.8 if bulk else 3.
+	k.box(0,-2,0,width,7,width,coat)
+	k.box(0,-5,1,width+.4,3,width+.6,dark)
+	k.box(0,.3,0,width+1,3,width+1,mid if not role else GOLD)
+	if bulk or kind==12:
+		for j in 3:k.box(j-1,-6,3,1,3,1,BONE,0,-.44)
+		k.box(0,2,0,2,5,2,trim,-s*.5)
+	if s==1:
+		match kind:
+			6:
+				for sign_y in [-1,1]:k.box(0,-4+sign_y*3,4,1.1,7,1,"ba7940",0,-sign_y*.55)
+				k.box(0,-4,2.25,.24,12,.24,BONE)
+			7,12,17:
+				k.box(0,-2,4,1.1,15,1.1,"5a362e")
+				k.box(0,6,4,3,3,3,trim,.785)
+			13,18:
+				k.box(0,-2,4,5,1,1,GOLD)
+				k.box(0,3,4,2.5,9,1,"b6c6df")
+				k.box(0,3,4.6,.7,8,.3,trim)
+	elif kind in [13,15,18]:
+		k.box(0,-3,4,6,9,1.8,GOLD)
+		k.box(0,-3,5,5,8,1,dark)
+		k.box(0,-3,5.7,3,3,1,trim,.785)
+	var joint:=piece(k,torso,Vector3(s*(w*.5+1.5),2,0))
+	limbs.append([joint,-s,true])
+
+func wing(s:int,stage:int):
+	var k:=Kit.new()
+	var n:=4+stage
+	for j in n:
+		var x:=s*(j*2+1)
+		var length:=9-j*.7
+		k.box(x,j*(.66+stage*.14),-length*.5,2.3,1.2,length,coat if not stage else dark)
+		k.box(x,j*(.66+stage*.14),.2,2.3,1.6,1.8,mid if not stage else trim)
+		k.box(x,j*(.66+stage*.14),-length,1.8,1,2+j%2,trim if kind==2 or stage else mid)
+	wings.append([piece(k,torso,Vector3(s*3,2+stage,-3 if stage else 2)),s])
+
+func tendril(s:int,j:int,stage:int):
+	var parent:=torso
+	for i in 3+stage:
+		var k:=Kit.new()
+		k.box(0,1,0,1.7,2.6,1.7,trim if i==2+stage else dark if i%2 else mid)
+		parent=piece(k,parent,Vector3(s*(5+j*2),4,-2) if not i else Vector3.UP*2)
+		tails.append([parent,s,i,j])
+
+func tail():
+	var k:=Kit.new()
+	for j in 5:
+		k.box(0,j*.9,-j*1.6,3 if kind==11 else 1.8,2.3,2.5,BONE if j==4 else coat,0,.4)
+	if kind==10:
+		k.box(0,6,-6,3,4,3,dark)
+		k.box(0,8,-4,1.5,1.5,5,trim,0,-.35)
+	tails.append([piece(k,torso,Vector3(0,1,-6)),0,0,0])
+
+func animate(dt:float,at:Vector2,direction:Vector2,wind:=0.,rest:=0.,flash:=0.):
+	var speed:=at.distance_to(last)/maxf(dt,.001)
+	position=Vector3(at.x,0,at.y)
+	last=at
+	if not visible:return
+	time+=dt
+	pace=move_toward(pace,clampf(speed*.6,0,1),dt*10)
+	stride+=dt*(5+pace*8)
+	if direction.length_squared()>.001:
+		rotation.y=lerp_angle(rotation.y,atan2(direction.x,direction.y),1-exp(-dt*14))
+	var strike:=clampf((rest-.76)*4,0,1)
+	var charge:=minf(wind*3,1.)
+	torso.position.y=height+(.26*sin(time*3)+absf(sin(stride))*.83*pace if not air else 1.4*sin(time*5))-charge
+	torso.position.z=strike*3-charge
+	torso.rotation.x=.3*strike-.2*charge-flash*2
+	head.rotation.y=.13*sin(time*2)*(1-pace)
+	head.rotation.x=.055*sin(time*3)-.19*charge
+	for pair in limbs:
+		pair[0].rotation.x=sin(stride)*pace*.61*pair[1]-(charge*.7+strike*1.4 if pair[2] else 0.)
+	for pair in wings:pair[0].rotation.z=pair[1]*sin(time*(12 if air else 5))*.67
+	for pair in tails:
+		if not pair[1]:pair[0].rotation.y=.36*sin(time*5)
+		else:pair[0].rotation.z=pair[1]*(-1.12-pair[3]*.49 if pair[2]==0 else .23+.22*sin(time*3+pair[2]+pair[3]*2))
+
+func trophy(item:Dictionary):
+	var kit:=Kit.new()
+	kit.equip(item)
+	var gear:=kit.finish(torso)
+	gear.scale=Vector3.ONE*.78
+	gear.position=Vector3(-7,0,1)
+	gear.rotation.z=.61
+
+var display:=false
+func _process(dt:float):
+	if display:
+		animate(dt,Vector2.ZERO,Vector2.ZERO)
+		rotation.y+=dt*.61

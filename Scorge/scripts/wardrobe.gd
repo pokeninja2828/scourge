@@ -140,7 +140,14 @@ func slot(l,parent,entry:Dictionary,caption:="",size:=60):
 			art=symbol(l.overlay,entry.data)
 			if entry.data.locked:count="L"
 			elif entry.data.rank:count="+%d"%entry.data.rank
-		"ally":art=Art.pet(entry.data)
+		"ally":
+			var a:Dictionary=entry.data
+			var v:=studio(l.overlay,Vector2i(64,64),Vector3.UP*.9,2.45,false)
+			var critter=l.g.Beast.new()
+			v.add_child(critter)
+			critter.build(l.g.Beast.identity(a,a.zone,a.id,a.get("art",-1) in range(5)),"",true)
+			critter.rotation.y=-.4
+			art=v.get_texture()
 		"crystal":count="Q%d"%entry.data.quality
 		"supply":count="×%d"%entry.count
 	if art:

@@ -1,14 +1,21 @@
-# Scorge 0.5 • Character and equipment preview
+# Scorge 0.6 • Creatures and Stonehaven
 
 ## Play on PC
 
 1. Extract the whole archive into a new folder. Keep your earlier project if you want to compare builds.
 2. Open Godot 4.8 Standard. Choose Import, then the new Scorge/project.godot.
 3. Wait for the art import to finish. Press F5, Fn + F5 or the play triangle in the top right. The menu and levels are built at runtime.
-4. Pick a character slot. On the same computer version 0.5 copies existing 0.4 worlds into unused slots, with 0.3 as a fallback. Resume returns you to the expedition. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
+4. Pick a character slot. On the same computer version 0.6 copies existing 0.5 worlds into unused slots, with 0.4 and 0.3 as fallbacks. Resume returns you to the expedition. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
 5. Try Regular mode first. Use WASD to walk through Stonehaven. Approach a shopkeeper and press E, or press Esc for the town menu. Take a contract with Q. Use M or the central portal to choose the Caverns. The field guide is available in town and on the character screen.
 
-## New in 0.5
+## New in 0.6
+
+- Each of 14 wild species and five guardians has an animated 3D model. Color, proportions, side and markings follow an individual through reloads, taming, betrayal, promotion and return encounters. Old saves receive a look on first use.
+- Open Party with P and click View. Use View at the Farm or in the Chronicle for a rotating close-up of a resident or rival. A promoted hunter can carry the last weapon it stole.
+- Mutation growth follows one permanent visual path up to stage four. An escape can start pinions, a promotion after exposure to frost favors spines, and darkness favors tendrils. Otherwise the creature's seed decides. Every third paid training session at the Farm adds a stage. These are preview triggers. The extra parts do not grant flight, special attacks or new collision shapes.
+- All eight service buildings and the central gate use modular models. Restoring a service removes boards and lights the windows. The town map is still for departure. Live returns require the extraction crystal.
+
+## Character and equipment controls
 
 - Human, orc and elf share an articulated 3D base. Choose a haircut, hair color and skin tone during creation. The stylist in Town Hall can change these once the tavern opens.
 - Press I to open or close the Pack. Rotate your character with the arrows. Select an item, then use Try on to preview or Equip to apply it. Armor visibility leaves its stats intact. Click a worn piece to remove it. A weapon must be replaced with one your class can use. The five ring boxes also show your bound allies.
@@ -59,10 +66,10 @@ The **gold stairs** in the far corner advance the floor. You can skip most fight
 
 Use Esc, then Save and quit before stopping Godot. F8 is a hard stop. Floor starts and many menu actions create checkpoints. A normal resume returns you to the entrance and preserves floor state. Quitting in combat deducts 5% of maximum HP and can kill you. Repeated combat quits in Hardcore can attract hunters. A crash can lose progress since the last checkpoint.
 
-Saves live in the Scorge-Godot-Preview user folder. On Windows look under %APPDATA%/Scorge-Godot-Preview. Keep a backup before experimenting. The new files are scorge05-0.cfg to scorge05-2.cfg with rotating backups. The old stonehaven.cfg is read only for import. Browser progress is separate.
+Saves live in the Scorge-Godot-Preview user folder. On Windows look under %APPDATA%/Scorge-Godot-Preview. Keep a backup before experimenting. The new files are scorge06-0.cfg to scorge06-2.cfg with rotating backups. The old stonehaven.cfg is read only for import. Browser progress is separate.
 
 ## Current scope
 
-This is a playable development build. Character geometry and joint animation are generated in Godot. Most enemies and buildings still use sprite artwork. The new procedural poses can clip in some combinations. Slot grids cover the Pack and stash. Specialists such as the forge still use lists. Balance, extended sessions, audio mix and performance on Windows need playtesting.
+This is a playable development build. Character geometry and joint animation are generated in Godot. Monsters and settlement buildings use modular meshes. Trees and scenery props still use sprite artwork. The new procedural poses can clip in some combinations. Slot grids cover the Pack and stash. Specialists such as the forge still use lists. Balance, extended sessions, audio mix and performance on Windows need playtesting.
 
-The included tests use temporary names. Run after import with an isolated Godot user directory. Use godot --headless --path Scorge -s res://tests/check.gd and repeat with controls.gd and outfit.gd. The gallery.gd test requires a graphical display and stages equipment and actors for inspection.
+The included tests use temporary names. Run after import with an isolated Godot user directory. Use godot --headless --path Scorge -s res://tests/check.gd and repeat with controls.gd, outfit.gd and beasts.gd. The gallery.gd test requires a graphical display and stages equipment and actors for inspection.

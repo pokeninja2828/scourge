@@ -430,6 +430,7 @@ func party(at_farm):
 	if not d.members:text(stack,"Weaken a creature and press 5 near it. Failed attempts destroy the ring.",16)
 	for a in d.members:
 		var line := entry(a.name+"   /   "+a.title,"%d / %d HP    Loyalty %d    %s"%[a.hp,a.max,a.loyalty,a.trait])
+		btn(line,"View",inspect_beast.bind(a))
 		btn(line,"Feed",feed.bind(a))
 		btn(line,"Gear",outfit.bind(a))
 		if at_farm:btn(line,"Deposit",transfer_pet.bind(a,true))
@@ -447,7 +448,8 @@ func party(at_farm):
 		section("Farm   /   %d of %d"%[d.farm.size(),8+2*d.town.Farm])
 		btn(stack,"Collect %d gold"%d.farm_gold,collect)
 		for a in d.farm:
-			var line := entry(a.name+"  /  "+a.title,g.REGIONS[a.zone]+"    +%d training"%a.training)
+			var line := entry(a.name+"  /  "+a.title,g.Beast.describe(a)+"    +%d training"%a.training)
+			btn(line,"View",inspect_beast.bind(a))
 			btn(line,"Train  15 G",pet_train.bind(a))
 			btn(line,"Recruit",transfer_pet.bind(a,false))
 
@@ -485,6 +487,8 @@ func collect():
 func pet_train(a):
 	if not r.pay(15):return refresh("Not enough gold.")
 	a.training+=1
+	var look=g.Beast.identity(a,a.zone,a.id,a.get("art",-1) in range(5))
+	if a.training%3==0:g.Beast.grow(look,look.seed%3)
 	refresh()
 
 func transfer_pet(a,store):
@@ -703,7 +707,40 @@ func buyback(it):
 
 func chronicle():
 	section("Rivals across the five realms")
-	for h in d.rivals:entry("%s   •   %s the %s"%[h.role,h.name,h.title],"%s   •   Strength %d   •   %d memories   •   %d stolen items"%[g.REGIONS[h.region],h.strength,h.memory.size(),h.stolen.size()])
+	for h in d.rivals:
+		g.Beast.identity(h,h.region,h.id)
+		var line:=entry("%s   •   %s the %s"%[h.role,h.name,h.title],"%s   •   Strength %d   •   %d memories   •   %d stolen items"%[g.REGIONS[h.region],h.strength,h.memory.size(),h.stolen.size()]+"   "+g.Beast.describe(h))
+		btn(line,"View",inspect_beast.bind(h))
 	section("Library")
 	if not d.town.has("Library"):return text(stack,"Restore the Library to unlock the chronicle.",15)
 	for l in d.history:text(stack,l,15,MUTED)
+
+func inspect_beast(a:Dictionary):
+	var ally:bool=not a.has("role")
+	var look=g.Beast.identity(a,a.get("zone",a.get("region",0)),a.id,a.get("art",-1) in range(5))
+	var panel=frame(a.name+"   /   "+a.title)
+	var line=row(panel)
+	var image=icon(line,null,360)
+	var view=Wardrobe.studio(image,Vector2i(360,360),Vector3.UP*1.04,3.1,true)
+	var model=g.Beast.new()
+	view.add_child(model)
+	model.build(look,a.get("role",""),ally)
+	model.display=true
+	model.rotation.y=-.48
+	image.texture=view.get_texture()
+	var stats=wardrobe.card(line,420)
+	text(stats,g.Beast.NAMES[look.kind],25,GOLD)
+	text(stats,a.get("role","Companion")+"   •   "+g.Beast.MARKS[look.seed%8],18,MINT)
+	if look.stage:
+		text(stats,g.Beast.PATHS[look.path]+"   /   Stage %d of 4"%look.stage,18)
+	else:text(stats,"No mutation yet")
+	if ally:
+		text(stats,"Loyalty %d   •   Training %d"%[a.loyalty,a.training])
+		if a.get("weapon",{}):model.trophy(a.weapon)
+	else:
+		text(stats,"Strength %d   •   Encounters logged %d"%[a.strength,a.memory.size()])
+		if a.stolen:
+			model.trophy(a.stolen.back())
+			text(stats,"Carrying "+a.stolen.back().name)
+		if a.memory:text(stats,a.memory.back(),15,MUTED)
+	btn(panel,"Back to "+tab,open.bind(tab),true,true)
