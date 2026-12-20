@@ -85,7 +85,7 @@ func dress(d:Dictionary,npc:=-1):
 	var bands:=[]
 	for it in d.gear:
 		if it.slot==4:bands.append(it)
-		elif not it.slot or not d.get("hide",false):wear[it.slot]=it
+		elif it.slot>=5 or not it.slot or not d.get("hide",false):wear[it.slot]=it
 	base=joint(self)
 	base.scale=Vector3.ONE*.074
 	hip=joint(base,Vector3(0,7.8,0))
@@ -184,6 +184,14 @@ func dress(d:Dictionary,npc:=-1):
 	for slot in wear:
 		var it:Dictionary=wear[slot]
 		equipped_names.append(it.name)
+		if slot>=5:
+			k=Kit.new()
+			k.equip(it)
+			var mount:Node3D=head if slot==5 else spine
+			var height:float=[3.86,2.42*chest_height,-2.82*chest_height][slot-5]
+			var ornament=k.finish(mount,"",Vector3.UP*height)
+			if slot!=5:ornament.scale.x=chest_width
+			continue
 		var targets:Array=[[weapon],[head],[spine],knees][slot]
 		if slot==0:style=it.name
 		for target in targets:

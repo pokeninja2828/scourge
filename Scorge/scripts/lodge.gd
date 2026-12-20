@@ -288,7 +288,7 @@ func frame(heading: String, allow_exit:=true):
 func open(which: String, message:="", keep:=false):
 	if g.active:
 		if which in ["Town Hall","Chronicle","Farm"]:return
-		if which in ["Storage","Trade","Forge"] and not (g.camp_open and g.at_crystal()):return
+		if which in ["Storage","Trade","Forge"] and not (g.camp_open and (g.protected(g.pos) or g.at_crystal())):return
 	var previous := scroll.scroll_vertical if keep and is_instance_valid(scroll) and tab==which else 0
 	tab=which
 	var inner = frame(which)
@@ -318,7 +318,7 @@ func open(which: String, message:="", keep:=false):
 		"Chronicle":chronicle()
 	scroll.set_deferred("scroll_vertical",previous)
 	var foot := row(inner)
-	if g.camp_open:btn(foot,"Return to crystal",g.interact,true,true,43)
+	if g.camp_open and g.post_nearby():btn(foot,"Back to conversation",g.interact,true,true,43)
 	btn(foot,"Return to expedition" if g.active else "Return to town",close,false,true,43)
 
 func refresh(message := ""):
@@ -342,6 +342,7 @@ func entry(title: String, desc := "") -> HBoxContainer:
 	return line
 
 func info(it: Dictionary) -> String:
+	if it.slot>=5:return R.SLOTS[it.slot]+"   •   Cosmetic only"
 	var desc: String = R.CLASSES[it.job] if it.slot==0 else R.SLOTS[it.slot]
 	desc+="   •   %d power   •   F%d"%[r.value(it),it.depth]
 	if it.traits:desc+="   •   "+", ".join(it.traits)
@@ -654,6 +655,7 @@ func build(i):
 func smith():
 	section("Blacksmith   /   choose a piece")
 	for it in d.gear+d.bag:
+		if it.slot>=5:continue
 		var line := entry(r.name_of(it),info(it))
 		btn(line,"Inspect",inspect_item.bind(it),selected==it.id)
 		if selected!=it.id:continue
@@ -765,6 +767,9 @@ func inspect_beast(a:Dictionary):
 		text(stats,"Loyalty %d   •   Training %d"%[a.loyalty,a.training])
 		if a.get("weapon",{}):model.trophy(a.weapon)
 	else:
+		var signature:int=r.signature(a)
+		text(stats,"Signature   •   "+R.ARTS[signature],16,GOLD)
+		text(stats,R.TELLS[signature],15,MINT)
 		text(stats,"Strength %d   •   Encounters logged %d"%[a.strength,a.memory.size()])
 		if a.stolen:
 			model.trophy(a.stolen.back())

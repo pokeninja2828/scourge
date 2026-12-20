@@ -84,7 +84,7 @@ func smash(at:Vector2,radius:float,arc:=false):
 		g.d.cash+=coins
 		var item:int=[0,1,2,3,5][random.randi()%5]
 		var words:="+%d G"%coins
-		if g.record.used()<g.record.capacity():
+		if random.randf()<.16 and g.record.used()<g.record.capacity():
 			g.d.items[item]+=1
 			words+="   + "+g.lodge.SUPPLY[item]
 		g.popup(box.pos,words,g.GOLD)

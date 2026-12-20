@@ -5,7 +5,30 @@ const PEOPLE = ["Human","Orc","Elf"]
 const BASIC = ["Shortsword","Yew bow","Ash staff"]
 const OTHER = ["Greatsword","Crossbow","Sun totem"]
 const TITLES = ["Keen","Rugged","Swift","Shoddy","Vicious","Balanced"]
-const SLOTS = ["Weapon","Head","Chest","Legs","Ring"]
+const SLOTS = ["Weapon","Head","Chest","Legs","Ring","Crown","Mantle","Belt"]
+const ORNAMENTS=["Sunspire crown","Moonwing mantle","Ember sash"]
+const ARTS=["Rift Hunt","Rime Cage","Blood Tithe","Thunder Chase"]
+const TELLS=["Sidestep the fault line.","Leave the circle before it freezes.","Dodge the draining pulse.","Keep moving through the echoes."]
+
+func signature(h:Dictionary)->int:
+	if not h.has("art_id"):h.art_id=absi(h.id)%ARTS.size()
+	return h.art_id
+
+func accessory(depth:int,index:int)->Dictionary:
+	var it:=item(depth,1,true)
+	it.slot=5+index
+	it.name=ORNAMENTS[index]
+	it.base=0
+	it.title=""
+	return it
+
+static func reward(roll:float)->String:
+	if roll<.01:return "accessory"
+	if roll<.03:return "crystal"
+	if roll<.10:return "gear"
+	if roll<.18:return "supply"
+	return ""
+
 const ELEMS = ["Fire","Frost","Lightning","Light","Darkness","Heavy","Lightweight"]
 const PERKS = {
 	"Vigor":"+15 maximum health","Fury":"+10% damage","Stride":"+6% movement speed",
@@ -69,6 +92,7 @@ func item(depth: int, slot: int, basic := false, unique := 0) -> Dictionary:
 		"unique":unique,"traits":traits,"attempts":0,"rolls":0,"history":[],"locked":false}
 
 func name_of(it: Dictionary) -> String:
+	if it.slot>=5:return it.name
 	return it.title+" "+(it.elem+" " if it.elem else "")+it.name+(" +%d"%it.rank if it.rank else "")+("  ✦" if it.unique else "")
 
 func equipped(slot: int) -> Dictionary:
@@ -85,7 +109,7 @@ func ring_count() -> int:
 	return total
 
 func value(it: Dictionary) -> int:
-	if it.is_empty(): return 0
+	if it.is_empty() or it.slot>=5:return 0
 	var limit: int = [19,2,3,2,6][it.slot]+(d.level-1)*(2 if it.slot==0 else 1)
 	var v: int = mini(it.base,limit)+it.bonus
 	return maxi(1,v+{"Shoddy":-2,"Keen":2,"Rugged":1,"Vicious":3}.get(it.title,0))
@@ -199,12 +223,22 @@ func hunter(z: int,depth: int,who := "") -> Dictionary:
 		"region":z,"role":"Hunter","strength":depth,"title":PERSONALITY.pick_random(),"memory":[],"stolen":[],"resist":{},"stage":0}
 	var others := rivals(z,"Hunter")
 	if others.size()>=3:
+		# A hunter still on the floor cannot be displaced by an off-screen duel.
+		var present:Array=d.get("snapshot",{}).get("mobs",[]).map(func(e):return e.id)
+		others=others.filter(func(a):return not present.has(a.id))
+		if not others:return {}
 		others.sort_custom(func(a,b):return a.strength<b.strength)
 		if others[0].strength>=depth:
 			log_event(h.name+" fell in a challenge against "+others[0].name+".")
 			return {}
 		log_event(h.name+" defeated "+others[0].name+" in a duel.")
 		d.rivals.erase(others[0])
+	var choices:=[0,1,2,3]
+	for existing in rivals(z,"Hunter"):choices.erase(signature(existing))
+	var last:int=d.get("last_art",-1)
+	if choices.size()>1:choices.erase(last)
+	h.art_id=choices.pick_random()
+	d.last_art=h.art_id
 	d.rivals.append(h)
 	return h
 

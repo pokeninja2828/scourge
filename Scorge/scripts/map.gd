@@ -7,6 +7,10 @@ func _draw():
 	draw_rect(Rect2(0,0,166,166),Color("877654"),false,1)
 	for tile: Vector2i in game.tiles:
 		draw_rect(Rect2(Vector2(tile)*5+Vector2(6,6),Vector2(5,5)),Color("515763") if game.seen.has(tile) else Color("292e38"))
+	if game.camp_room:
+		draw_rect(Rect2(61,61,45,45),Color("72ffdb26"))
+		draw_rect(Rect2(61,61,45,45),Color("78eed3"),false,1.)
+		for post in game.staff:draw_circle(post.pos*5+Vector2(8,8),1.65,Color("fff0bc"))
 	for trap in game.trap_plates:
 		if game.seen.has(Vector2i(trap.cell)):
 			var point:Vector2=trap.cell*5+Vector2(8,8)
@@ -16,7 +20,14 @@ func _draw():
 	for l in game.loot:
 		if game.seen.has(Vector2i(l.pos.round())):draw_circle(l.pos*5+Vector2(8,8),2,Color("ffe27e"))
 	for enemy in game.enemies:
-		if enemy.pos.distance_to(game.pos)<5:
+		if enemy.flee>0:
+			var point:Vector2=enemy.pos*5+Vector2(8,8)
+			var trail:=PackedVector2Array([point])
+			for cell in game.escape_path:trail.append(cell*5+Vector2(8,8))
+			if trail.size()>1:draw_polyline(trail,Color("ffb14a"),1.8)
+			draw_arc(Vector2(133,133),8+2*sin(game.clock*9),0,TAU,20,Color("ffbf56"),2.)
+			draw_circle(point,4.,Color("ff5646"))
+		elif enemy.pos.distance_to(game.pos)<5:
 			draw_circle(enemy.pos*5+Vector2(8,8),2,Color("fa8168"))
 	if game.warp.visible:draw_circle(Vector2(83,83),4,Color("68efcd"))
 	draw_rect(Rect2(130,130,7,7),Color("ffd489"))

@@ -1,14 +1,22 @@
-# Scorge 0.10 • Streets, hunters and traps
+# Scorge 0.11 • Rivals and field camps
 
 ## Play on PC
 
 1. Extract the whole archive into a new folder. Keep your earlier project if you want to compare builds.
 2. Open Godot 4.8 Standard. Choose Import, then the new Scorge/project.godot.
 3. Wait for the art import to finish. Press F5, Fn + F5 or the play triangle in the top right. The menu and levels are built at runtime.
-4. Pick a character slot. On the same computer version 0.10 copies existing 0.9 worlds into unused slots, with 0.8, 0.7, 0.6, 0.5, 0.4 and 0.3 as fallbacks. Resume returns you to the expedition. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
+4. Pick a character slot. On the same computer version 0.11 copies existing 0.10 worlds into unused slots, with 0.9, 0.8, 0.7, 0.6, 0.5, 0.4 and 0.3 as fallbacks. Resume returns you to the expedition. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
 5. Try Regular mode first. Use WASD to walk through Stonehaven. Approach a shopkeeper and press E, or press Esc for the town menu. Take a contract with Q. Use M or the central portal to choose the Caverns. The field guide is available in town and on the character screen.
 
-## New in 0.10
+## New in 0.11
+
+- Each hunter remembers a signature ability. Inspect rivals in the Chronicle to learn their tells. Sidestep Rift Hunt, escape the slowing Rime Cage, avoid healing the hunter with Blood Tithe, and keep moving through Thunder Chase.
+- A fleeing hunter must reach the gold stairs. The minimap traces the route. Stun or intercept them before they get there. An escape breaks a sealed pact and costs the full clear.
+- Camp floors have a large protected room with a smith, a trader, linked storage, a healer and a guard. Speak with E. Healing is available once per camp. Only the central warp crystal extracts you. A defeated guardian unlocks an extraction post.
+- Style slots hold the Sunspire crown, Moonwing mantle and Ember sash. They work with any class, stay visible with armor hidden, and grant no stats. Store them before death to keep them.
+- Each ordinary kill gives one material, with 36% wood, 36% ore, 16% herbs and 12% parts. A separate roll grants at most one bonus, with 7% gear, 2% crystal, 1% cosmetic and 8% supplies. Boss gear, stolen items, rescues and pact rewards are separate. No equipment rarity ranks apply.
+
+## Streets and traps
 
 - Stonehaven now has a street grid. Hold Shift to sprint. Find the Forge northwest of the gate, the Town Hall north and Storage south. Only rescued residents walk the streets. Press E to talk. Up to 24 residents are visible each visit.
 - A survivor appears on about 12% of ordinary floors. Speak to them, clear the floor and descend. Their gift goes into your pack, then storage if the pack is full. If both are full, talk to them in town with an open slot.
@@ -62,7 +70,7 @@
 - Gear models cover the shortsword, greatsword, yew bow, crossbow, ash staff, sun totem, helm, cuirass, greaves and four stat rings. Crystal color, selected titles, upgrades and unique equipment affect the finish. Bound creatures can display their weapon and ring. Domination rings are single-use supplies.
 - Movement steers your body. Hold an attack to face the mouse and release to fire. A click just before the cooldown ends queues the next attack. Scroll to zoom in town and on expeditions.
 - Stonehaven has nine resident roles, moving townsfolk, forge sparks, chimney smoke, birds and shifting lights. New floors have region-specific chambers, routes and arenas. Imported floors keep the previous layout until you advance.
-- During a live expedition, Stonehaven is reachable only by interacting with an active warp crystal. The camp service menu takes you back to the crystal dialogue. Saving, quitting, ordinary menus and stairs do not extract. New characters and regular resurrection still begin in Stonehaven.
+- During a live expedition, Stonehaven is reachable only by interacting with an active warp crystal. Camp services return you to the attendant. Saving, quitting, ordinary menus and stairs do not extract. New characters and regular resurrection still begin in Stonehaven.
 
 ## Exploration
 
@@ -88,7 +96,7 @@ Move relative to the camera using WASD. Hold Shift to sprint. Aim near an enemy'
 
 The white line on the minimap shows the direction W takes you. Red dots warn of nearby enemies. Blue dots indicate discovered shrines, abandoned camps or survivors. Clear the floor and descend to rescue a survivor. Walk over dropped equipment or crystals. Gold and materials from kills go directly to you.
 
-The **mint diamond** in the central room marks an active camp. Stand inside the ward and press E for camp services or extraction. New regions start at 10% camp chance. Each miss adds 5 percentage points up to 40%. The first ordinary floor after a crystal in that region has no camp, then the odds restart at 10%. Clearing a boss always unlocks its crystal. Extraction preserves the current floor. Return to that region at its entrance or start another one.
+The **mint diamond** in the central room marks an active camp. Press E beside an attendant for service or beside the crystal to extract. New regions start at 10% camp chance. Each miss adds 5 percentage points up to 40%. The first ordinary floor after a crystal in that region has no camp, then the odds restart at 10%. Clearing a boss always unlocks its crystal. Extraction preserves the current floor. Return to that region at its entrance or start another one.
 
 The **gold stairs** in the far corner advance the floor. You can skip most fights, but clearing all foes builds your perk meter on descent. Choose one of three blessings after 1, 2, 4, 8 and 16 additional full clears, then every 20. Five blessings can be ranked repeatedly. Every tenth floor has a guardian or an Overlord. Defeat or bind it and use either exit to advance.
 

@@ -60,6 +60,32 @@ func equip(it:Dictionary,animated:=false):
 	elif it.get("title","")=="Shoddy":steel="625a56"
 	var blade:=PALE if not it.get("elem","") else jewel
 	match name_of:
+		"Sunspire crown":
+			for j in 16:
+				var angle:=TAU*j/16.
+				var x:=5.45*sin(angle)
+				var z:=5.45*cos(angle)
+				var tall:=3.3 if j==0 else 2.12 if j%2==0 else .8
+				box(x,0,z,2.2,1.02,2.2,GOLD)
+				box(x,tall*.5,z,.88,tall,.88,EDGE)
+				if j%2==0:box(x,tall,z,1.36,1.36,1.36,"ff9157",PI/4)
+			box(0,.27,6.66,1.64,1.64,.67,"70ffed",PI/4)
+		"Moonwing mantle":
+			for side in [-1,1]:
+				for j in 5:
+					var x:float=side*(4.1+j*.97)
+					box(x,1.+j*.78,-j*.52,1.35,5.7-j*.35,1.3,"53408f",-.61*side)
+					box(x+side*.31,2.52+j*.65,-j*.52,1.,1.72,1.4,"95bfff",-.61*side)
+				box(3.65*side,0,3.81,3.35,1.8,.91,"8262cf",.43*side)
+			box(0,-.44,4.26,2.5,2.5,.86,EDGE,PI/4)
+			box(0,-.44,4.88,1.6,1.6,.44,"7ef4ff",PI/4)
+		"Ember sash":
+			box(0,0,0,10.36,1.7,7.95,"b62043",.12)
+			box(0,.7,0,10.43,.32,8.01,EDGE,.12)
+			for side in [-1,1]:
+				box(-4+side,-2.41,3.72,1.58,5.28,.62,"ef443a",side*.33)
+				box(-4+side*1.63,-4.37,3.72,1.65,.6,.71,GOLD,side*.33)
+			box(-4,-.3,4.2,2.19,2.19,.82,EDGE,PI/4)
 		"Shortsword":
 			# Narrow leaf blade with a swept brass knuckle guard.
 			box(0,0,0,1.15,5,1.18,"5c3540")

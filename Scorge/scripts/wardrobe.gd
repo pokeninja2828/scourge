@@ -50,9 +50,9 @@ static func preview(parent:Control,data:Dictionary,w:int,h:int,turn:float,live:=
 func symbol(parent:Node,it:Dictionary)->Texture2D:
 	var key:=str([it.name,it.get("elem",""),it.get("title",""),it.get("rank",0),it.get("unique",0)])
 	if icons.has(key):return icons[key]
-	var idx:=Kit.ITEMS.find(it.name)
-	var span:float=[18,27,23,23,28,25,16,13,10,10,10,10,10][idx]
-	var dy:float=[4,6,0,0,3,3,2,0,-1,0,0,0,0][idx]
+	var idx:int=Kit.ITEMS.find(it.name) if it.slot<5 else 13+it.slot-5
+	var span:float=[18,27,23,23,28,25,16,13,10,10,10,10,10,17,22,14][idx]
+	var dy:float=[4,6,0,0,3,3,2,0,-1,0,0,0,0,1,2,-1][idx]
 	var v:=studio(parent,Vector2i(58,58),Vector3.ZERO,span,false)
 	var pivot:=Node3D.new()
 	v.add_child(pivot)
@@ -202,6 +202,7 @@ func draw(l):
 		if it.slot==4:equipped.append(gear(l,it,true))
 	for a in d.members:equipped.append({"key":"a"+str(a.id),"title":a.name,"type":"ally","data":a})
 	while equipped.size()<9:equipped.append({})
+	for i in range(5,8):equipped.append(gear(l,r.equipped(i),true))
 	var bag:=[]
 	for it in d.bag:bag.append(gear(l,it,false))
 	for gem in d.crystals:bag.append({"key":"c"+str(gem.id),"type":"crystal","title":gem.elem+" crystal","data":gem})
@@ -223,7 +224,11 @@ func draw(l):
 	for i in [1,2,3,0]:slot(l,side,equipped[i],LABELS[i],51)
 	var stage:=VBoxContainer.new()
 	outfit.add_child(stage)
-	model=preview(stage,d,213,220,angle)
+	model=preview(stage,d,164,220,angle)
+	var cosmetics:=VBoxContainer.new()
+	outfit.add_child(cosmetics)
+	l.text(cosmetics,"STYLE",13,TEAL)
+	for n in 3:slot(l,cosmetics,equipped[9+n],["Head","Back","Waist"][n],49)
 	var controls=l.row(left)
 	l.btn(controls,"◀",rotate.bind(-PI/4),false,true,29)
 	l.btn(controls,"Show armor" if d.get("hide",false) else "Hide armor",toggle.bind(l),false,true,29)
@@ -271,7 +276,7 @@ func describe(l,p,e):
 		"item":
 			var other:Dictionary=l.r.equipped(it.slot)
 			paragraph(l,p,l.info(it))
-			if not e.worn and other:paragraph(l,p,"%+d power vs equipped"%(l.r.value(it)-l.r.value(other)),TEAL)
+			if it.slot<5 and not e.worn and other:paragraph(l,p,"%+d power vs equipped"%(l.r.value(it)-l.r.value(other)),TEAL)
 			if it.slot==0:paragraph(l,p,"Speed upgrades   %d\nSocket   %s"%[it.speed,it.elem if it.elem else "Empty"],MUTED)
 			if e.worn:
 				l.text(p,"Equipped",15,TEAL)
@@ -282,7 +287,7 @@ func describe(l,p,e):
 				var check=l.btn(actions,"Try on",Callable(),false,true)
 				check.pressed.connect(try_on.bind(l,it,check))
 				l.btn(p,"Unlock" if it.locked else "Lock",l.lock.bind(it))
-			if not l.g.active or l.g.camp_open:l.btn(p,"Inspect at forge",forge.bind(l,it))
+			if it.slot<5 and (not l.g.active or l.g.camp_open):l.btn(p,"Inspect at forge",forge.bind(l,it))
 		"ally":
 			paragraph(l,p,"%d / %d HP   •   %s"%[it.hp,it.max,it.cmd])
 			l.btn(p,"Party orders",l.open.bind("Party"),true)
