@@ -1,0 +1,24 @@
+
+> scorge@0.1.0 test
+> node --test tests/model.test.mjs
+
+✔ species and classes independent; Orc Warrior has extra HP not double class strength (1.299976ms)
+✔ five generators have connected floors and traversable spawn/exit, deterministic geometry (43.102233ms)
+✔ boss every tenth floor with independent region checkpoints (0.192374ms)
+✔ perks require 1, 2, 4, 8, 16, then 20 clears (0.255059ms)
+✔ equipment gains follow life level, not current region and stash is not mutated (0.306171ms)
+✔ regular death resets only life state and preserves world and saved wealth (0.33287ms)
+✔ hardcore death is terminal (0.181819ms)
+✔ hunter population capped, stronger rival replaces weaker (0.167413ms)
+✔ hunting boss theft, overlord promotion, liberation (0.759511ms)
+✔ wallet spent before bank; ring and inventory limits (0.269346ms)
+✔ failed forge retains original installed crystal while consuming new crystal and gold (0.207825ms)
+✔ roundtrip serialization keeps persistent IDs, floor state and companion details (0.83593ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 162.364514

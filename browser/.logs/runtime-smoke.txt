@@ -1,0 +1,1 @@
+PASS: offline bundle, title, saved-character load, hub, region entry, simulated frames, movement, actual attack, pause, consumable, save/quit/resume (DOM shim, not real browser)

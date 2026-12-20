@@ -1,0 +1,2 @@
+Scorge: http://localhost:5173
+PASS: served index and main module exact bytes

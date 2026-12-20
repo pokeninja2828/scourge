@@ -1,0 +1,5 @@
+Playwright attempted with installed Node package and /usr/bin/chromium.
+Result: browserType.launch failed. Launcher points to /usr/lib/chromium/chromium (symlink to /opt/codex/browsers/chromium), binary not present.
+Alternative cloud browser: ERR_CONNECTION_REFUSED for http://localhost:5173/.
+Therefore browser end-to-end suite remains UNRUN, not passed.
+Native canvas rendering smoke test PASS.

@@ -1,2 +1,3 @@
-# scourge
-scourge game development
+# Scorge
+
+Browser prototype. See browser/README.md.

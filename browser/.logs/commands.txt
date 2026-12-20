@@ -1,0 +1,7 @@
+node --check game/main.js
+node --check game/world.js
+node --check game/render.js
+npm test
+node tests/render-smoke.mjs
+node build.mjs
+node --check dist/.bundle-check.js
