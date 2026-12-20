@@ -77,6 +77,7 @@ func run():
 	assert(g.shots.size()==1)
 	await press_key(KEY_SPACE)
 	assert(g.dodge>0)
+	g.warp.visible=true # Fixture for crystal interaction
 	g.pos=Vector2(Layout.CAMP)
 	g.interact()
 	await button(g,"Return to Stonehaven")

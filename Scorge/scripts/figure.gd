@@ -33,6 +33,8 @@ var stumble:=0.0
 var last_key:=""
 var rings:=[]
 var equipped_names:=[]
+var cords:=[]
+var arrow:Node3D
 var style:=""
 var preview:=false
 
@@ -159,6 +161,9 @@ func dress(d:Dictionary,npc:=-1):
 		k.box(0,.99,.1,2.91,.72,3.19,"442a30")
 		k.finish(hand,"grip"+skin)
 	weapon=joint(hands[0],Vector3(0,0,1.75))
+	arrow=null
+	cords.clear()
+	attack=0.
 	style=""
 	if npc>=0:
 		k=Kit.new()
@@ -187,8 +192,9 @@ func dress(d:Dictionary,npc:=-1):
 		if slot==0:style=it.name
 		for target in targets:
 			k=Kit.new()
-			k.equip(it)
-			k.finish(target)
+			k.equip(it,true)
+			var part:=k.finish(target)
+			if not slot and style in ["Yew bow","Crossbow"]:bow_parts(part,it)
 	for i in bands.size():
 		k=Kit.new()
 		k.equip(bands[i])
@@ -236,7 +242,7 @@ func profession(i:int,cloth:String):
 func strike(strong:bool,step:int):
 	heavy=strong
 	combo=step
-	duration=.39 if strong else .265
+	duration=(.405 if strong else .348) if style in ["Crossbow","Greatsword","Sun totem"] else .36 if strong else .255
 	attack=duration
 
 func animate(dt:float,velocity:Vector2,facing:Vector2,charge:=0.0,dash:=0.0):
@@ -254,13 +260,13 @@ func animate(dt:float,velocity:Vector2,facing:Vector2,charge:=0.0,dash:=0.0):
 	var breath:=sin(time*2.7)
 	var prep:=minf(1,charge*3)
 	var swing:=sin(PI*attack/duration)
-	var extent:=1.0 if not heavy else 1.28
+	spine.position.z=0.
 	var local:=velocity.rotated(rotation.y).normalized()
 	var roll:=sin(PI*clampf(dash/.22,0,1))
 	hip.position.y=7.84+absf(wave)*.69-roll*3.4
 	hip.rotation.x=.09*stride+.78*roll-.28*stumble
 	spine.position.y=3.73+breath*.14
-	spine.rotation.y=wave*.14+(.78*swing-.42*prep)*(-1 if combo==1 else 1)
+	spine.rotation.y=wave*.14+(.35*swing-.21*prep)*(-1 if combo==1 else 1)
 	spine.rotation.x=.16*swing-.1*prep
 	head.rotation=Vector3(-.14-.03*breath,-.58*spine.rotation.y,.027*wave)
 	eyes.scale.y=.05 if fmod(time,4.3)>4.16 else 1.0
@@ -271,28 +277,71 @@ func animate(dt:float,velocity:Vector2,facing:Vector2,charge:=0.0,dash:=0.0):
 		legs[i].rotation.z=step*local.x*.54
 		knees[i].rotation.x=maxf(0,.67*cos(phase+PI*i)*stride)+.11*stride+.78*roll
 		arms[i].rotation=Vector3(-.21+step*local.y*.54,0,(-1 if not i else 1)*.16)
-	# Hold the grip in front. Counter-rotate the wrist as the shoulder rises.
+	# The swing starts on release. Set the grip in torso space, then solve
+	# the wrist against the moving shoulder so a raised bow still aims ahead.
 	var hand:Node3D=arms[0]
-	var active:=maxf(swing,prep)
-	hand.rotation.z=-.33
-	if mode==0:
-		var sweep:=1.0-2.0*attack/duration
-		var side:float=-1.0 if combo==1 else 1.0
-		hand.rotation.x=-.31+wave*.18-1.11*swing-.63*prep
-		hand.rotation.z=-.39-.51*prep+.33*swing
-		hand.rotation.y=side*sweep*1.07*swing
-		weapon.rotation=Vector3(.53-hand.rotation.x+1.06*swing*extent-.92*prep,0,.52+.81*prep-side*sweep*swing)
-		if style=="Greatsword":arms[1].rotation=Vector3(-.51-.83*active,0,-.69*active)
-		if role<0:hand.rotation.z+=.05*wave
-	elif mode==1:
-		hand.rotation.x=-.39-1.16*active
-		hand.rotation.z=-.33+.59*active
-		arms[1].rotation=Vector3(-.26-.88*active,0,-.13-.85*active)
-		weapon.rotation=Vector3(-hand.rotation.x,1.25*(1-active),PI*.5 if style=="Crossbow" else .39)
-	else:
-		hand.rotation.x=-.42-.52*prep-.88*swing
-		hand.rotation.z=-.45+.23*swing
-		weapon.rotation=Vector3(-hand.rotation.x-.24*prep+1.1*swing,0,.66-.2*swing)
+	var progress:=1.-attack/duration
+	var release:=1.-smoothstep(.0,.38,progress)
+	var recover:=1.-smoothstep(.43,1.,progress)
+	var impact:=sin(PI*smoothstep(0.,.78,progress))
+	var force:=1. if not heavy else 1.28
+	var load_pose:=maxf(prep,release*(1. if heavy else .54))
+	var side:float=-1. if combo==1 else 1.
+	var pose:=Vector3(.48,0,.46)
+	hand.rotation=Vector3(-.35+wave*.18,0,-.33)
+	match style:
+		"Shortsword":
+			var thrust:=combo==2 and not heavy
+			var cut:=(smoothstep(0.,.56,progress)*2.-1.)*recover if attack else 0.
+			spine.rotation.y+=side*cut*.43
+			hand.rotation.x-=1.26*impact+.41*load_pose
+			hand.rotation.z+=.46*impact-.32*load_pose
+			pose.x+=1.03*impact-.75*load_pose
+			pose.y=side*cut*1.15 if not thrust else .21*impact
+			pose.z+=.58*load_pose-.33*impact
+			if thrust:spine.position.z=1.34*impact
+		"Greatsword":
+			var chop:=heavy or combo==2
+			var cut:=smoothstep(.04,.64,progress)*recover
+			hand.rotation.x-=1.62*load_pose+1.16*impact
+			hand.rotation.z+=.74*maxf(load_pose,impact)
+			spine.rotation.x+=.23*impact-.08*load_pose
+			pose.x+=1.23*impact-1.03*load_pose
+			pose.z=.81-.78*maxf(impact,load_pose)
+			if not chop:pose.y=side*(1.07*cut-load_pose*1.93)
+			arms[1].rotation=Vector3(-.55-1.32*maxf(load_pose,impact),0,-.94*maxf(load_pose,impact))
+		"Yew bow":
+			var brace:=maxf(prep,recover)
+			spine.rotation.y=wave*.12+.27*brace
+			hand.rotation.x=-.48-1.09*brace
+			hand.rotation.z=-.32+.49*brace
+			arms[1].rotation=Vector3(-.32-.88*brace+.63*impact,0,-1.05*brace+.46*impact)
+			pose=Vector3(-.21*impact,-.68*(1-brace)-.27*brace,.43*(1-brace)+.13*brace)
+			draw_string(load_pose,progress)
+		"Crossbow":
+			var kick:=sin(PI*clampf(progress*3.,0.,1.))*force
+			var reset:=sin(PI*smoothstep(.24,1.,progress))
+			hand.rotation=Vector3(-1.21-.36*prep+.22*kick+.48*reset,0,.35)
+			arms[1].rotation=Vector3(-1.37+.87*reset,0,-.66)
+			spine.rotation.x-=.18*kick
+			spine.rotation.y*=.22
+			pose=Vector3(.25*(1.-prep-recover)-.21*kick+.51*reset,-.17*(1.-prep-recover)+.27*reset,.28*(1.-prep-recover)+.45*reset)
+			draw_string(1.-reset,progress)
+		"Ash staff":
+			hand.rotation.z-=.18*load_pose
+			hand.rotation.x-=.71*load_pose+1.17*impact
+			hand.rotation.z-=.49*load_pose-.54*impact
+			pose=Vector3(-.17-.22*load_pose+1.41*impact,.28*impact,.47+.33*load_pose-.39*impact)
+			arms[1].rotation.x-=1.43*maxf(prep,impact)
+			spine.rotation.x+=.23*impact
+		"Sun totem":
+			var lift:=maxf(load_pose,impact*.78)
+			hand.rotation.x-=1.8*lift
+			hand.rotation.z+=.69*lift
+			arms[1].rotation=Vector3(-.3-1.36*lift,0,-.78*lift)
+			spine.rotation.y=wave*.1
+			pose=Vector3(-.14*prep+.66*impact,0,.36*(1-lift)+TAU*smoothstep(.02,.91,progress))
+	if role<0:weapon.basis=hand.basis.inverse()*Basis.from_euler(pose)
 	if drink>0:arms[1].rotation=Vector3(-2.25,0,-.47)*sin(drink/.62*PI)
 	if role>=0:
 		arms[0].rotation.x-=maxf(0,sin(time*1.35)-.74)*7.2
@@ -308,3 +357,24 @@ func animate(dt:float,velocity:Vector2,facing:Vector2,charge:=0.0,dash:=0.0):
 
 func _process(dt:float):
 	if preview:animate(dt,Vector2.ZERO,Vector2.ZERO)
+
+func bow_parts(root:Node3D,it:Dictionary):
+	var k:=Kit.new()
+	k.missile(style,Kit.gem(it))
+	arrow=k.finish(root)
+	for s in [-1,1]:
+		k=Kit.new()
+		k.box(0,0,0,.21,1,.21,LINEN)
+		cords.append(k.finish(root))
+
+func draw_string(pull:float,progress:float):
+	if not arrow:return
+	var cross:=style=="Crossbow"
+	var center:=Vector3(0,.4 if cross else 0.,(.9 if cross else -1.9)-pull*4.2)
+	for j in 2:
+		var tip:=Vector3(7.6*(j*2-1),.4,.9) if cross else Vector3(0,9.6*(j*2-1),-1.9)
+		var line:Node3D=cords[j]
+		line.position=(tip+center)*.5
+		line.basis=Basis(Quaternion(Vector3.UP,center.direction_to(tip))).scaled_local(Vector3(1,tip.distance_to(center),1))
+	arrow.visible=attack<=0 or progress>.79
+	arrow.position.z=center.z+2.7

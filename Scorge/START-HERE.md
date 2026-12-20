@@ -1,18 +1,25 @@
-# Scorge 0.6 • Creatures and Stonehaven
+# Scorge 0.7 • Weapons and battle scars
 
 ## Play on PC
 
 1. Extract the whole archive into a new folder. Keep your earlier project if you want to compare builds.
 2. Open Godot 4.8 Standard. Choose Import, then the new Scorge/project.godot.
 3. Wait for the art import to finish. Press F5, Fn + F5 or the play triangle in the top right. The menu and levels are built at runtime.
-4. Pick a character slot. On the same computer version 0.6 copies existing 0.5 worlds into unused slots, with 0.4 and 0.3 as fallbacks. Resume returns you to the expedition. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
+4. Pick a character slot. On the same computer version 0.7 copies existing 0.6 worlds into unused slots, with 0.5, 0.4 and 0.3 as fallbacks. Resume returns you to the expedition. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
 5. Try Regular mode first. Use WASD to walk through Stonehaven. Approach a shopkeeper and press E, or press Esc for the town menu. Take a contract with Q. Use M or the central portal to choose the Caverns. The field guide is available in town and on the character screen.
 
-## New in 0.6
+## New in 0.7
+
+- The shortsword alternates slashes and finishes with a thrust. The greatsword follows a heavier arc with overhead chops. Hold the bow to draw the string, or fire a crossbow and watch the recoil and reload. The staff channels a spinning shard. The totem casts a sun wheel. Hold for at least 0.32 seconds to release a heavy attack.
+- Each stage of spines reduces damage by 6%, pinions increase pursuit speed by 9%, and tendrils extend melee reach by 0.27 tiles. These effects follow the creature into your party. Inspect the creature with View.
+- Bosses that survive at 30% HP or less get one 5% injury roll per encounter. A clouded eye or splinted jaw stays with that individual and leaves its stats intact. New markings and jointed jaws, feelers and mandibles vary by species.
+- Camp crystals are scarce. The ledger near the entrance offers an optional forging crystal challenge. It cannot extract you.
+
+## Creatures and Stonehaven
 
 - Each of 14 wild species and five guardians has an animated 3D model. Color, proportions, side and markings follow an individual through reloads, taming, betrayal, promotion and return encounters. Old saves receive a look on first use.
 - Open Party with P and click View. Use View at the Farm or in the Chronicle for a rotating close-up of a resident or rival. A promoted hunter can carry the last weapon it stole.
-- Mutation growth follows one permanent visual path up to stage four. An escape can start pinions, a promotion after exposure to frost favors spines, and darkness favors tendrils. Otherwise the creature's seed decides. Every third paid training session at the Farm adds a stage. These are preview triggers. The extra parts do not grant flight, special attacks or new collision shapes.
+- Mutation growth follows one permanent visual path up to stage four. An escape can start pinions, a promotion after exposure to frost favors spines, and darkness favors tendrils. Otherwise the creature's seed decides. Every third paid training session at the Farm adds a stage. These triggers are provisional. See combat effects above.
 - All eight service buildings and the central gate use modular models. Restoring a service removes boards and lights the windows. The town map is still for departure. Live returns require the extraction crystal.
 
 ## Character and equipment controls
@@ -28,7 +35,7 @@
 ## Exploration
 
 - Stonehaven is now a walkable settlement. Dim buildings need repairs at Town Hall. Check the farm after depositing a creature. Up to three residents appear outside.
-- Look for the small violet gate near the entrance on ordinary floors. Press E to see its optional bargain. Every remaining enemy gains 35% health and three attack ranks. Clear the floor for a quality 3 crystal. A hunter escaping breaks the deal. Camp extraction preserves it. You can decline or ignore the gate.
+- Look for the violet ledger near the entrance on ordinary floors. Press E to see its optional bargain. Every remaining enemy gains 35% health and three attack ranks. Clear the floor for a quality 3 crystal. A hunter escaping breaks the deal. Camp extraction preserves it. You can decline or ignore the ledger.
 - Strike supply piles for gold and consumables. Archers and casters keep their distance, flying enemies close quickly, and boars rush. Dodge the warning rings. Companions keep their new creature art when bound.
 - The first landing on floor one gives you a moment to get oriented. Moving or attacking starts the fight.
 
@@ -49,7 +56,7 @@ Move relative to the camera using WASD. Hold Shift to sprint. Aim near an enemy'
 
 The white line on the minimap shows the direction W takes you. Red dots warn of nearby enemies. Blue dots indicate discovered shrines, abandoned camps or survivors. Clear the floor and descend to rescue a survivor. Walk over dropped equipment or crystals. Gold and materials from kills go directly to you.
 
-The **mint diamond** in the central room marks an active camp. Stand inside the ward and press E for camp services or extraction. Each region has a guaranteed first-floor camp for this preview. Subsequent ordinary floors have increasing odds after each miss. Extraction preserves the current floor. Return to that region at its entrance or start another one.
+The **mint diamond** in the central room marks an active camp. Stand inside the ward and press E for camp services or extraction. New regions start at 10% camp chance. Each miss adds 5 percentage points up to 40%. The first ordinary floor after a crystal in that region has no camp, then the odds restart at 10%. Clearing a boss always unlocks its crystal. Extraction preserves the current floor. Return to that region at its entrance or start another one.
 
 The **gold stairs** in the far corner advance the floor. You can skip most fights, but clearing all foes builds your perk meter on descent. Choose one of three blessings after 1, 2, 4, 8 and 16 additional full clears, then every 20. Five blessings can be ranked repeatedly. Every tenth floor has a guardian or an Overlord. Defeat or bind it and use either exit to advance.
 
@@ -66,10 +73,10 @@ The **gold stairs** in the far corner advance the floor. You can skip most fight
 
 Use Esc, then Save and quit before stopping Godot. F8 is a hard stop. Floor starts and many menu actions create checkpoints. A normal resume returns you to the entrance and preserves floor state. Quitting in combat deducts 5% of maximum HP and can kill you. Repeated combat quits in Hardcore can attract hunters. A crash can lose progress since the last checkpoint.
 
-Saves live in the Scorge-Godot-Preview user folder. On Windows look under %APPDATA%/Scorge-Godot-Preview. Keep a backup before experimenting. The new files are scorge06-0.cfg to scorge06-2.cfg with rotating backups. The old stonehaven.cfg is read only for import. Browser progress is separate.
+Saves live in the Scorge-Godot-Preview user folder. On Windows look under %APPDATA%/Scorge-Godot-Preview. Keep a backup before experimenting. The new files are scorge07-0.cfg to scorge07-2.cfg with rotating backups. The old stonehaven.cfg is read only for import. Browser progress is separate.
 
 ## Current scope
 
 This is a playable development build. Character geometry and joint animation are generated in Godot. Monsters and settlement buildings use modular meshes. Trees and scenery props still use sprite artwork. The new procedural poses can clip in some combinations. Slot grids cover the Pack and stash. Specialists such as the forge still use lists. Balance, extended sessions, audio mix and performance on Windows need playtesting.
 
-The included tests use temporary names. Run after import with an isolated Godot user directory. Use godot --headless --path Scorge -s res://tests/check.gd and repeat with controls.gd, outfit.gd and beasts.gd. The gallery.gd test requires a graphical display and stages equipment and actors for inspection.
+The included tests use temporary names. Run after import with an isolated Godot user directory. Use godot --headless --path Scorge -s res://tests/check.gd and repeat with controls.gd, outfit.gd beasts.gd and combat.gd. The gallery.gd test requires a graphical display and stages equipment and actors for inspection.

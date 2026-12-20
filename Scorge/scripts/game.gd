@@ -56,6 +56,8 @@ var warp: MeshInstance3D
 var minimap: Control
 var slash: MeshInstance3D
 var swing_time := 0.0
+var swing_side:=1.0
+var swing_duration:=.19
 var swing_angle := 0.0
 
 var hud_portrait:Figure
@@ -73,7 +75,7 @@ var wilds:=preload("res://scripts/wilds.gd").new()
 var haven:=preload("res://scripts/haven.gd").new()
 var slot:=0
 var save_path:=""
-var save_prefix:="user://scorge06-"
+var save_prefix:="user://scorge07-"
 var floor_seed:int
 var layout_version:=5
 var depths:Array
@@ -84,7 +86,7 @@ var hazards:=[]
 var sites:=[]
 var shrine_used:={}
 var pact:={}
-var altar:Sprite3D
+var altar:Node3D
 var combat:=0.0
 var drink:=0.0
 var mana_bar:ProgressBar
@@ -123,11 +125,16 @@ func path_for(i:int)->String:
 	return save_prefix+"%d.cfg"%i
 
 func import_worlds():
-	if save_prefix!="user://scorge06-":return
+	if save_prefix!="user://scorge07-":return
 	for i in 3:
 		var target:=path_for(i)
 		if FileAccess.file_exists(target) or FileAccess.file_exists(target+".bak") or FileAccess.file_exists(target+".archived"):continue
 		var old:=R.new()
+		var latest:="user://scorge06-%d.cfg"%i
+		if FileAccess.file_exists(latest+".archived") and not FileAccess.file_exists(latest):continue
+		if old.load_slot(latest):
+			old.store(target)
+			continue
 		var prior:="user://scorge05-%d.cfg"%i
 		if FileAccess.file_exists(prior+".archived") and not FileAccess.file_exists(prior):continue
 		if old.load_slot(prior):
@@ -346,7 +353,6 @@ func enter(index:int,restoring:=false):
 	lower.scale.y = .60
 	warp.add_child(lower)
 	warp.visible = not boss
-	lantern(Layout.CAMP,MINT)
 	lantern(Layout.EXIT,GOLD)
 	travel=Vector2.ZERO
 	looking=Vector2.DOWN
@@ -407,9 +413,21 @@ func enter(index:int,restoring:=false):
 			var point:=Vector2(Layout.START)+Vector2(1.55,-1.55)
 			pact={"pos":point,"state":"offer","element":R.ELEMS[absi(floor_seed)%R.ELEMS.size()]}
 		if pact.state=="offer":
-			altar=actor(pact.pos,Art.house(8),.86)
-			Art.shadow(altar)
-			tag(altar,GOLD).text="Bargain"
+			# The pact is a ledger, visually distinct from a warp crystal.
+			var book:=Figure.Kit.new()
+			book.box(0,2,0,11,4,9,"514054")
+			book.box(0,5,0,8,5,6,"80566e")
+			book.box(0,8,0,13,1,9,"442348")
+			for s in [-1,1]:
+				book.box(s*3,9,0,6,1.6,8,"ffdc9e",s*.18)
+				for j in 3:book.box(s*3,9.88,j*1.6-1,4,.21,.55,"9d5060",s*.18)
+			book.box(0,9.7,2,1,.4,6,"b44048")
+			altar=book.finish(dungeon,"",xyz(pact.pos))
+			altar.scale=Vector3.ONE*.095
+			var pact_tag:=tag(altar,GOLD)
+			pact_tag.position.y=14
+			pact_tag.pixel_size=.08
+			pact_tag.text="Bargain"
 	wilds.place(self,walls)
 	if warp.visible:make_ward()
 	for a in d.members:add_pet(a)
@@ -532,6 +550,7 @@ func visit(site:Dictionary):
 	checkpoint()
 
 func make_ward():
+	lantern(Layout.CAMP,MINT)
 	var tent:=actor(Vector2(Layout.CAMP)+Vector2(-1.6,-1.25),Art.prop(7),1.35)
 	Art.shadow(tent)
 	var keeper:=actor(Vector2(Layout.CAMP)+Vector2(1.22,-1.2),Art.hero(1,0),.72)
@@ -542,6 +561,10 @@ func make_ward():
 		block(xyz(p,.05),Vector3(.13,.11,.13),MINT,true)
 	block(xyz(Vector2(Layout.CAMP),.35),Vector3(.55,.7,.55),Color("52465b"))
 
+# -1 reserves a single camp-free floor following a crystal in this region.
+static func camp_chance(misses:int)->float:
+	return 0. if misses<0 else minf(.4,.1+.05*misses)
+
 func populate(candidates:Array):
 	var depth:int=depths[region]
 	var hunters:=record.rivals(region,"Hunter")
@@ -550,8 +573,8 @@ func populate(candidates:Array):
 	if boss:
 		make_enemy(Vector2(Layout.CAMP),ruler,true)
 		return
-	warp.visible=depth==1 or randf()<.25+.2*d.misses[region]
-	d.misses[region]=0 if warp.visible else d.misses[region]+1
+	warp.visible=randf()<camp_chance(d.misses[region])
+	d.misses[region]=-1 if warp.visible else d.misses[region]+1
 	for n in mini(27,11+depth):
 		var at:=Vector2(candidates.pop_at(rng.randi_range(0,candidates.size()-1)))
 		if n==0:at=Vector2(7,7)
@@ -758,12 +781,15 @@ func strike(heavy:bool):
 	combo=(combo+1)%3 if chain>0 else 0
 	chain=.85
 	aim_hold=.41
-	player.strike(heavy,combo)
 	var speed:float=1+.06*w.speed+.01*record.rings("Haste ring")+.15*int(w.title=="Swift" or w.elem=="Lightweight")+.1*int(d.job==2 and d.kind==2)
 	cooldown=(.53 if heavy else .32)*(1.25 if w.name in R.OTHER else 1.0)*(1.45 if stamina<8 else 1.0)/speed
+	player.strike(heavy,combo)
+	player.duration=minf(player.duration,cooldown)
+	player.attack=player.duration
 	var crit:=randf()<.06+.03*record.skill("Mastery")
 	var power:=roundi(record.damage()*(2.15 if heavy else 1.35 if combo==2 else 1.0)*(1.7 if crit else 1.0))
 	var color:=Color(R.COLORS[w.elem]) if w.elem else [GOLD,MINT,Color("c599ff")][d.job] as Color
+	if w.name=="Sun totem" and not w.elem:color=Color("ffab3e")
 	w.uses+=1
 	if w.traits.size()<2 and w.uses>20 and randf()<.004*w.uses:
 		var trait_name:String=R.TRAITS.pick_random()
@@ -773,33 +799,63 @@ func strike(heavy:bool):
 			sync_in()
 			say("Weapon acquired "+trait_name)
 	if d.job!=0:
-		var bolt:=block(xyz(pos,.7),Vector3(.08,.08,.65) if d.job==1 else Vector3.ONE*(.34 if heavy else .2),color,true)
+		var bolt:=projectile(w.name,color,heavy)
 		bolt.rotation.y=atan2(aim.x,aim.y)
-		shots.append({"node":bolt,"pos":pos,"dir":aim,"time":.85,"heavy":heavy,"power":power,"elem":w.elem,"crit":crit,"hit":[]})
+		shots.append({"node":bolt,"pos":pos,"dir":aim,"time":.85,"heavy":heavy,"power":power,"elem":w.elem,"crit":crit,"hit":[],"physical":d.job==1})
 		return
 	wilds.smash(pos,2.4 if heavy else 1.97,true)
 	slash.position=xyz(pos,.58)
 	swing_angle=atan2(aim.x,aim.y)
-	slash.scale=Vector3.ONE*(1.36 if heavy else 1.0)
+	swing_side=-1. if combo==1 else 1.
+	swing_duration=.24 if w.name=="Greatsword" else .16
+	slash.rotation=Vector3(0,swing_angle,.27*swing_side if w.name=="Greatsword" else .08*swing_side)
+	slash.scale=Vector3(1.,1.,1.)*(1.36 if heavy else 1.0)
+	if w.name=="Shortsword" and combo==2 and not heavy:slash.scale.x=.45
 	slash.material_override.albedo_color=color
 	slash.visible=true
-	swing_time=.19
+	swing_time=swing_duration
 	for e in enemies.duplicate():
 		var delta:Vector2=e.pos-pos
 		if delta.length()<(2.65 if heavy else 2.06) and delta.normalized().dot(aim)>(-.15 if heavy else .29) and clear_path(pos,e.pos):
 			hit(e,power,w.elem,heavy,crit)
 
+func projectile(style:String,color:Color,strong:bool)->Node3D:
+	var root:=Node3D.new()
+	dungeon.add_child(root)
+	root.position=xyz(pos,.91)
+	var k:=Figure.Kit.new()
+	var tint:=color.to_html(false)
+	match style:
+		"Yew bow","Crossbow":
+			var bolt:=style=="Crossbow"
+			var w:=.105 if bolt else .052
+			k.box(0,0,0,w,w,.66 if bolt else .92,"c4e2dc")
+			k.box(0,0,.38,w*2,w*2,.26,tint)
+			for s in [-1,1]:k.box(.057*s,0,-.32,.076,.13,.21,tint)
+		"Ash staff":
+			k.box(0,0,0,.22,.22,.46,tint,.78)
+			for i in 4:k.box(.15*cos(i*PI/2),.15*sin(i*PI/2),-.19,.065,.065,.41,"eee3ff")
+		_:
+			for j in 8:
+				var a:=j*PI/4
+				k.box(cos(a)*.19,sin(a)*.19,0,.22,.09,.12,tint,a)
+			k.box(0,0,0,.21,.21,.22,"fff8b2",.785)
+	var shape:=k.finish(root)
+	if strong:shape.scale*=1.38
+	return root
+
 func fly(dt:float):
 	for s in shots.duplicate():
 		s.time-=dt
-		s.pos+=s.dir*dt*(14 if d.job==1 else 10)
-		s.node.position=xyz(s.pos,.72)
+		s.pos+=s.dir*dt*(14 if s.physical else 10)
+		s.node.position=xyz(s.pos,.91)
+		if not s.physical:s.node.get_child(0).rotate_z(dt*10.)
 		wilds.smash(s.pos,.61)
 		if s.time>0 and tiles.has(Vector2i(s.pos.round())):
 			for e in enemies.duplicate():
 				if s.hit.has(e) or e.pos.distance_to(s.pos)>.62*e.scale:continue
 				s.hit.append(e)
-				if d.job==2 and s.heavy:
+				if not s.physical and s.heavy:
 					var wave:=block(xyz(s.pos,.2),Vector3(.2,.06,.2),Color("c29bff"),true)
 					var t:=wave.create_tween()
 					t.tween_property(wave,"scale",Vector3(15,1,15),.13)
@@ -807,7 +863,7 @@ func fly(dt:float):
 					for other in enemies.duplicate():
 						if other.pos.distance_to(s.pos)<2.25 and clear_path(other.pos,s.pos):hit(other,s.power,s.elem,true,s.crit)
 				else:hit(e,s.power,s.elem,s.heavy,s.crit)
-				if d.job!=1 or not s.heavy:
+				if not s.physical or not s.heavy:
 					s.time=0
 					break
 			if s.time>0:continue
@@ -829,7 +885,14 @@ func hit(e:Dictionary,power:int,elem:="",heavy:=false,crit:=false):
 	if heavy and not e.guardian:
 		e.wind=0.0
 		e.rest=.45
+	power=Beast.defense(e.look,power)
 	e.hp-=power
+	if (h or e.guardian) and e.hp>0 and e.hp<=.30*e.max and not e.get("checked_wound",false) and Beast.wound(e,randf()):
+		e.body.scar(e.look.scar)
+		var event:String=e.name+" suffered a permanent injury — "+Beast.SCARS[e.look.scar]
+		if h:h.memory.append(event)
+		record.log_event(event)
+		say(event)
 	wilds.burst(e.pos,Color(R.COLORS.get(elem,"ffca82")))
 	e.flash=.13
 	popup(e.pos,str(power)+("!" if crit else ""),GOLD if crit else Color.WHITE)
@@ -907,6 +970,7 @@ func remove_enemy(e:Dictionary,bound:bool):
 	if boss and enemies.is_empty():
 		for attack in warnings:attack.node.queue_free()
 		warnings.clear()
+		d.misses[region]=-1
 		warp.visible=true
 		make_ward()
 		say("The seal breaks. Return to the crystal or descend.")
@@ -990,13 +1054,13 @@ func companions(dt:float):
 		p.rest-=dt
 		if target:
 			if a.cmd!="Ranged":goal=target.pos
-			if p.rest<=0 and p.pos.distance_to(target.pos)<(6.0 if a.cmd=="Ranged" else 1.4):
+			if p.rest<=0 and p.pos.distance_to(target.pos)<(6.0 if a.cmd=="Ranged" else 1.4+Beast.extension(a.look)):
 				hit(target,6+d.level+a.training*2+3*record.skill("Bond")+int(record.value(a.get("weapon",{}))*.4),["Fire","Lightning","Frost","Light","Darkness"][a.zone])
 				p.rest=.96
 		elif a.cmd=="Find" and loot:
 			goal=loot[0].pos
 			if p.pos.distance_to(goal)<1:loot[0].pos=pos
-		p.pos=move(p.pos,p.pos.move_toward(goal,dt*4.6)-p.pos)
+		p.pos=move(p.pos,p.pos.move_toward(goal,dt*4.6*(Beast.pursuit(a.look) if target else 1.))-p.pos)
 		if p.pos.distance_to(pos)>8:p.pos=pos
 		p.body.animate(dt,p.pos,(target.pos if target else goal)-p.pos,0.,p.rest)
 
@@ -1022,7 +1086,8 @@ func _physics_process(dt: float):
 		charge += dt
 	if slash.visible:
 		swing_time -= dt
-		slash.rotation.y = swing_angle+(swing_time-.1)*4
+		slash.rotation.y=swing_angle+swing_side*(.5-swing_time/swing_duration)*1.22
+		slash.position.y=.68+.17*sin(PI*swing_time/swing_duration)
 		if swing_time <= 0:
 			slash.visible = false
 	warp.rotation.y += dt*1.7
@@ -1189,10 +1254,10 @@ func think(e:Dictionary,dt:float):
 		if e.wind<=0:
 			e.rest=1.05
 			var damage:int=(19 if e.guardian else 12 if h else 6)+e.rank
-			var reach:=2.65 if e.guardian else 1.65
+			var reach:=(2.65 if e.guardian else 1.65)+Beast.extension(e.look)
 			for a in d.members.duplicate():
 				if pets[a.id].pos.distance_to(e.pos)<reach:
-					a.hp-=maxi(1,damage-int(record.value(a.get("ring",{}))*.4))
+					a.hp-=Beast.defense(a.look,maxi(1,damage-int(record.value(a.get("ring",{}))*.4)))
 					if a.hp<=0:
 						pets[a.id].body.queue_free()
 						pets.erase(a.id)
@@ -1205,15 +1270,15 @@ func think(e:Dictionary,dt:float):
 						say(a.name+" has fallen.")
 			if sight and dist<reach and invulnerable<=0:hurt(damage,e)
 	elif sight and e.rest<=0:
-		if dist<(2.0 if e.guardian else 1.19):e.wind=.57
+		if dist<(2.0 if e.guardian else 1.19)+Beast.extension(e.look):e.wind=.57
 		elif skin in [1,3,4,6,7] and dist<4.5:
 			var kite:Vector2=delta.normalized().orthogonal()*.81
 			if dist<2.7:kite-=delta.normalized()
 			e.pos=move(e.pos,kite*dt)
 		elif skin==8 and dist>2.3:
-			e.pos=move(e.pos,delta.normalized()*dt*4.2)
+			e.pos=move(e.pos,delta.normalized()*dt*4.2*Beast.pursuit(e.look))
 		else:
-			var next:=move(e.pos,delta.normalized()*dt*(2.45 if h or e.guardian or skin in [0,2] else 1.05 if skin==5 else 1.7)*(.4 if e.ice>0 else 1.0))
+			var next:=move(e.pos,delta.normalized()*dt*Beast.pursuit(e.look)*(2.45 if h or e.guardian or skin in [0,2] else 1.05 if skin==5 else 1.7)*(.4 if e.ice>0 else 1.0))
 			if next.distance_to(pos)>.65:e.pos=next
 	e.body.animate(dt,e.pos,-delta if e.flee>0 else delta,e.wind,e.rest,e.flash)
 
@@ -1383,12 +1448,12 @@ func at_altar()->bool:
 	return pact.get("state")=="offer" and pos.distance_to(pact.pos)<1.22
 
 func bargain():
-	var box=lodge.frame("The violet gate")
-	lodge.text(box,"A voice from the other side offers a quality 3 "+pact.element+" crystal.",19,GOLD)
+	var box=lodge.frame("The violet ledger")
+	lodge.text(box,"A voice from the pages offers a quality 3 "+pact.element+" crystal.",19,GOLD)
 	lodge.text(box,"Every remaining enemy gains 35% health and hits harder. Defeat or bind them all.")
 	lodge.text(box,"A fleeing hunter or leaving by the stairs breaks the pact. Camp extraction preserves it.")
 	lodge.btn(box,"Seal the bargain   /   %d foes"%enemies.size(),seal,true).disabled=enemies.is_empty() or d.snapshot.get("escaped",false)
-	lodge.btn(box,"Leave the gate alone",lodge.close)
+	lodge.btn(box,"Close the ledger",lodge.close)
 
 func seal():
 	if not enemies or pact.get("state")!="offer":return

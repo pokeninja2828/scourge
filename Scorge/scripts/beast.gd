@@ -4,11 +4,13 @@ const Art=preload("res://scripts/art.gd")
 const NAMES=["Glimmerbat","Sunspitter","Rimewing","Sporecap","Grave wisp","Bronze scarab","Thorn archer","Cinder witch","Razorback","Shard brute","Dune stalker","Rime wolf","Briar elder","Crypt knight","Hollow Sentinel","Sand Colossus","Pale Behemoth","Ancient Briar","Forgotten King"]
 const COATS=["8351ba","d87832","599cca","b94743","51509c","b96c27","488552","812e52","884637","5c657f","c78e4b","95bdcf","765032","516080","514281","b27239","c1d4e8","4b6738","5e4368"]
 const TRIM=["ff83c5","ffe66e","aefcff","ffe6a4","52ffd3","55eacd","c4ef64","ff8431","f9c991","9f80ff","ffbf43","64edff","90d64f","72edc0","de84ff","57efcf","55dcff","f7a040","ff6369"]
-const MARKS=["Raked brow","Brass hoop","War paint","Broken horn","Blind eye","Twin tusks","Red wrap","Crest"]
+const MARKS=["Brow stripe","Brass hoop","War paint","Split horn","Silver iris","Twin tusks","Red wrap","Crest"]
 const PATHS=["Spines","Pinions","Tendrils"]
 const INK="231c31"
 const BONE="fff0cb"
 const GOLD="f4b54f"
+var mandible:Node3D
+var feelers:=[]
 var torso:Node3D
 var head:Node3D
 var limbs:=[]
@@ -142,6 +144,8 @@ func build(l:Dictionary,role:="",ally:=false):
 				spines.box(x,7,-2-j,2.3,9+j,2,dark,-s*.41)
 				spines.box(x+s*2.15,12+j*.8,-2-j,1.85,4+j,1.55,trim,-s*.41)
 		piece(spines,torso)
+	anatomy(l.seed)
+	if l.has("scar"):scar(l.scar)
 	Art.shadow(self).position.y=.035
 
 func face(at:Vector3,role:String)->Node3D:
@@ -199,20 +203,22 @@ func face(at:Vector3,role:String)->Node3D:
 		if kind in [1,2,4]:
 			for j in 3:k.box(s*(5+j*.5),1+j,-j*1.8,2,2,5,trim if j==2 else mid,-s*.4,-.6)
 		if kind in [9,10,12,14,15,16,17] or mask==3:
-			var broken:bool=mask==3 and s==side
+			var forked:bool=mask==3 and s==side
 			k.box(s*4.7,3,-1,2.5,4,2.5,dark,-s*.61)
-			if not broken:
+			if forked:
+				for j in [-1,1]:k.box(s*6+j*.89,6,-1,1.16,3.8,1.21,BONE,-j*.42)
+			else:
 				k.box(s*6,6,-1,1.7,4,1.7,trim if kind in [9,14] else BONE,-s*.14)
 				if kind in [12,17]:k.box(s*7,7,-1,2,3,2,trim,-s*.92)
 		k.box(s*2.35,.1,3.62,3.2,2.5,.7,INK,s*.12)
-		k.box(s*2.2,.35,4.06,1.55,1.65,.4,"b4afb5" if mask==4 and side==s else trim)
+		k.box(s*2.2,.35,4.06,1.55,1.65,.4,"eef8ff" if mask==4 and side==s else trim)
 		k.box(s*2.48,1.48,4,3.9,.84,.6,dark,s*.24)
 		if mask==5 or kind==0:k.box(s*2,-2.6,4.4,1,2.5,1,BONE,-s*.18)
 		if mask==2:
 			for j in 2:k.box(s*(2+j*1.3),-1.8,4.1,.68,2,.45,trim,-s*.3)
 	match mask:
 		0,4:
-			for j in (2 if mask==0 else 1):k.box(side*(2+j),.35,4.39,.54,5.5,.32,"c34442",side*.37)
+			for j in (2 if mask==0 else 1):k.box(side*(2+j),.35,4.39,.71,5.5,.32,trim,side*.37)
 		1:
 			for s in [-1,1]:
 				k.box(side*5.6+s*.88,-1,4.2,.54,2.4,1,GOLD)
@@ -300,12 +306,16 @@ func animate(dt:float,at:Vector2,direction:Vector2,wind:=0.,rest:=0.,flash:=0.):
 	torso.position.y=height+(.26*sin(time*3)+absf(sin(stride))*.83*pace if not air else 1.4*sin(time*5))-charge
 	torso.position.z=strike*3-charge
 	torso.rotation.x=.3*strike-.2*charge-flash*2
+	if mandible:mandible.rotation.x=.08+.06*sin(time*3)+charge*.65+strike*.26
+	for f in feelers:f.rotation.x=.23*sin(time*5+f.position.x)
 	head.rotation.y=.13*sin(time*2)*(1-pace)
 	head.rotation.x=.055*sin(time*3)-.19*charge
 	for pair in limbs:
 		pair[0].rotation.x=sin(stride)*pace*.61*pair[1]-(charge*.7+strike*1.4 if pair[2] else 0.)
 	for pair in wings:pair[0].rotation.z=pair[1]*sin(time*(12 if air else 5))*.67
 	for pair in tails:
+		if pair[1] and strike>0:pair[0].rotation.x=strike*.46
+		else:pair[0].rotation.x=0.
 		if not pair[1]:pair[0].rotation.y=.36*sin(time*5)
 		else:pair[0].rotation.z=pair[1]*(-1.12-pair[3]*.49 if pair[2]==0 else .23+.22*sin(time*3+pair[2]+pair[3]*2))
 
@@ -322,3 +332,78 @@ func _process(dt:float):
 	if display:
 		animate(dt,Vector2.ZERO,Vector2.ZERO)
 		rotation.y+=dt*.61
+
+# Per-stage effects are shared by wild, promoted and bound forms.
+static func defense(l:Dictionary,damage:int)->int:
+	return maxi(1,roundi(damage*(1.-.06*l.stage))) if l.path==0 else damage
+
+static func pursuit(l:Dictionary)->float:
+	return 1.+.09*l.stage if l.path==1 else 1.
+
+static func extension(l:Dictionary)->float:
+	return .27*l.stage if l.path==2 else 0.
+
+static func ability(l:Dictionary)->String:
+	if not l.stage:return ""
+	return ["Spine armor   •   %d%% less damage"%(6*l.stage),"Wing rush   •   %d%% faster pursuit"%(9*l.stage),"Tendril lash   •   +%.2f melee reach"%extension(l)][l.path]
+
+const SCARS=["Clouded eye","Splinted jaw"]
+static func wound(e:Dictionary,roll:float)->bool:
+	if not (e.id or e.guardian) or e.hp<=0 or e.hp>e.max*.30:return false
+	if e.get("checked_wound",false) or e.look.has("scar"):return false
+	e.checked_wound=true
+	if roll>=.05:return false
+	e.look.scar=0 if roll<.025 else 1
+	return true
+
+func scar(index:int):
+	var k:=Kit.new()
+	var s:=-side
+	if index==0:
+		k.box(s*2.27,.43,4.46,2.36,1.56,.45,"dbebff")
+		for j in [-1,1]:k.box(s*(2.4+.44*j),.46+j*1.86,4.6,.67,2.25,.48,"952c3e",-.28*s)
+	else:
+		var z:=7.4 if kind in [1,8,11,16] else 4.5
+		k.box(0,-2.65,z,7,1.68,.8,"492e35")
+		for j in [-1,0,1]:k.box(j*2.46,-2.6,z+.48,1.35,2,.5,"dbb16d",j*.22)
+		for j in [-1,1]:k.box(j*3.65,-2.29,z*.5,1.12,1.27,z,"6a4443")
+	piece(k,head)
+
+func anatomy(token:int):
+	var k:=Kit.new()
+	var large:=1.+.11*((token/16)%4)
+	match kind:
+		5,10:
+			# Separate jointed feelers above the mandibles.
+			for s in [-1,1]:
+				var feeler:=Kit.new()
+				feeler.box(s,2,1,.56,5.1,.6,INK,-s*.45,.38)
+				feeler.box(2*s,4.15,2,1.15,1.15,1.15,trim)
+				var tip:=piece(feeler,head,Vector3(3*s,2,2))
+				tip.scale.y=large
+				feelers.append(tip)
+				k.box(s*3,-2,5,1.6,1.5,4,dark)
+				k.box(s*2.2,-2,7,2.5,1,1.5,BONE)
+		0,1,2,8,11,16:
+			var jaw:=Kit.new()
+			var long_face:=kind in [1,8,11,16]
+			jaw.box(0,-.5,1.5,4.6,1.3,3.3,dark)
+			jaw.box(0,.16,1.5,3.8,.36,2.7,"b44b5b")
+			for s in [-1,1]:jaw.box(s*1.85,.38,2.85,.62,1.38,.64,BONE)
+			mandible=piece(jaw,head,Vector3(0,-3.1,3.5 if long_face else 1.1))
+			for s in [-1,1]:
+				for j in 3:k.box(s*(4.35+j*.41),-j*.78,-1-j*.84,2*large,2.5,3.8,mid if j%2 else dark,-s*.44,-.48)
+		3,12,17:
+			for j in 3:
+				var x:=side*(3+j*1.3)
+				k.box(x,3+j,-3,1,4+j,1,BONE,-side*.34)
+				k.box(x+side,5+j*1.5,-3,3,1.8,3,trim if j%2 else mid)
+		4,6,7,13,18:
+			for s in [-1,1]:
+				k.box(s*5,.25,0,2.1,3.4,2.25,dark,-s*.7)
+				k.box(s*6,1.6,0,1.3,2.6*large,1.5,trim,-s*.6)
+		_:
+			for s in [-1,1]:
+				k.box(s*4.45,-1.6,2,2,4*large,3,dark,s*.32)
+				k.box(s*4.45,-1.6,3.6,1.2,3*large,.56,trim,s*.32)
+	piece(k,head)

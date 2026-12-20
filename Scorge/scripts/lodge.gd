@@ -733,7 +733,9 @@ func inspect_beast(a:Dictionary):
 	text(stats,a.get("role","Companion")+"   •   "+g.Beast.MARKS[look.seed%8],18,MINT)
 	if look.stage:
 		text(stats,g.Beast.PATHS[look.path]+"   /   Stage %d of 4"%look.stage,18)
+		text(stats,g.Beast.ability(look),15,MINT)
 	else:text(stats,"No mutation yet")
+	if look.has("scar"):text(stats,"Battle injury   •   "+g.Beast.SCARS[look.scar],16,RED)
 	if ally:
 		text(stats,"Loyalty %d   •   Training %d"%[a.loyalty,a.training])
 		if a.get("weapon",{}):model.trophy(a.weapon)

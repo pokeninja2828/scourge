@@ -49,7 +49,7 @@ static func gem(it:Dictionary)->String:
 	var i:=ITEMS.find(it.name)
 	return JEWELS[i-9] if i>=9 else "5ce7da"
 
-func equip(it:Dictionary):
+func equip(it:Dictionary,animated:=false):
 	var name_of:String=it.name
 	var jewel:=gem(it)
 	var trim:=EDGE if it.get("rank",0)>0 or it.get("unique",0)>0 else GOLD
@@ -60,47 +60,78 @@ func equip(it:Dictionary):
 	elif it.get("title","")=="Shoddy":steel="625a56"
 	var blade:=PALE if not it.get("elem","") else jewel
 	match name_of:
-		"Shortsword","Greatsword":
-			var big:=name_of=="Greatsword"
-			var size:=13 if big else 9
-			var w:=3.4 if big else 2.2
-			box(0,0,0,1.2,5,1.2,WOOD)
-			box(0,-2.6,0,1.6,1.1,1.6,trim)
-			box(0,2.4,0,w+3.5,1.15,1.7,trim)
-			box(0,3+size*.5,0,w,size,1,steel)
-			box(-w*.32,3+size*.5,0,w*.38,size,1.15,blade)
-			box(w*.42,3+size*.5,0,w*.17,size,1.1,"f7ffff")
-			box(0,size+3.55,0,w*.65,1.2,.85,blade)
-			box(0,size+4.4,0,w*.28,.7,.75,blade)
-			box(0,2.6,0,1.5,1.5,1.95,jewel,.785)
-			if big:
-				for s in [-1,1]:box(s*3.1,2.88,0,1,2.25,1.2,trim,-s*.4)
-		"Yew bow","Crossbow":
-			var cross:=name_of=="Crossbow"
-			var length:=5 if cross else 7
-			box(0,0,0,1.28,3.3,1.4,trim)
+		"Shortsword":
+			# Narrow leaf blade with a swept brass knuckle guard.
+			box(0,0,0,1.15,5,1.18,"5c3540")
+			for j in 4:box(0,j-1.6,0,1.27,.26,1.29,trim)
+			box(0,-2.56,0,1.65,1.65,1.47,jewel,.785)
+			box(0,2.25,0,6.2,.96,1.7,trim,-.14)
+			box(-2.34,.08,0,.77,4.8,.86,trim,-.29)
+			box(-1.31,-1.99,0,2.42,.71,.9,trim,-.41)
+			for j in 10:
+				var w:=1.05+.39*sin(j*.36)-maxf(0,j-7)*.37
+				box(0,3+j,0,2*w,1.06,.85,blade)
+				box(0,3+j,.46,.48,1.06,.22,steel)
+				box(w-.12,3+j,0,.28,1.06,.97,"f7ffff")
+			box(0,2.5,0,1.52,1.52,2,jewel,.785)
+		"Greatsword":
+			# A long two-hand grip and notched, single-edge slab.
+			box(0,-.3,0,1.47,8,1.47,INK)
+			for j in 7:box(0,j-3.6,0,1.53,.42,1.53,WOOD,.16)
+			box(0,-4.4,0,2,1.3,2,trim)
+			box(0,3.4,0,8.1,1.36,2.1,steel)
 			for s in [-1,1]:
-				box(0,2.9*s,-.46,1.05,3.7,1.16,WOOD,0,-.27*s)
-				box(0,(length+4)*.5*s,-1.95,.85,length-2.7,1.06,trim,0,-.75*s)
-				box(0,length*s,-3.3,1.15,1.05,1.32,jewel)
-			box(0,0,-3.38,.19,2*length,.19,"faedce")
-			box(0,0,1,.28,.28,9,PALE)
-			box(0,0,5.7,.68,.68,1.4,jewel)
-			if cross:
-				box(0,0,-1,1.4,1.8,10,WOOD)
-				box(0,0,-4,1.7,2.1,2.1,steel)
-		"Ash staff","Sun totem":
-			box(0,1.2,0,1.15,17,1.15,WOOD)
-			box(0,-6.9,0,1.5,1.6,1.5,trim)
-			box(0,8.5,0,2.2,2,2.2,trim)
-			if name_of=="Sun totem":
-				for i in 8:
-					var a:=TAU*i/8
-					box(sin(a)*2.6,11+cos(a)*2.6,0,1.25,2,1.2,EDGE,-a)
-				box(0,11,0,3,3,2.6,"ff823e",.785)
-			else:
-				for s in [-1,1]:box(2*s,10,0,1.05,4.2,1.6,trim,-.48*s)
-			box(0,11.3,0,2.3,2.3,2.8,jewel,.785)
+				box(3.9*s,4.1,0,1.23,3.05,1.44,trim,-s*.54)
+			box(0,10,0,4.8,12,1.5,steel)
+			box(-2.32,10,0,.85,12,1.56,blade)
+			box(.45,10,0,1.3,12,1.58,INK)
+			for j in 5:
+				box(.45,5.7+j*2.1,0,.85,.85,1.68,jewel,.785)
+				box(2.39,5+j*2.27,0,.86,1.35,1.53,trim if not j else steel,-.36)
+				box(-.5*j,16+j*.62,0,4.95-j,.7,1.42,blade)
+			box(0,3.4,0,2.84,2.84,2.28,trim,.785)
+			box(0,3.4,0,1.74,1.74,2.36,jewel,.785)
+		"Yew bow":
+			box(0,0,0,1.22,4,1.39,WOOD)
+			for s in [-1,1]:
+				box(0,s*2,0,1.52,1.1,1.62,trim)
+				box(0,s*3.9,.26,1.19,3.5,1.26,"ab6339",0,.14*s)
+				box(0,s*6.8,-.72,1.07,4.2,1.08,WOOD,0,-.72*s)
+				box(0,s*8.7,-2.06,.94,1.84,1,trim,0,.24*s)
+				box(0,s*9.6,-1.9,1.15,1,1.23,jewel)
+				for i in 2:box(0,s*(3.5+1.5*i),1.29,.74,2.6,.74,"95bd79",0,s*.61)
+		"Crossbow":
+			# Horizontal prod and metal bolt rail. Local +Z is downrange.
+			box(0,0,0,2.4,1.9,13,WOOD)
+			box(0,-.56,-5.5,2.91,2.5,4.28,"663744",0,-.18)
+			box(0,-1.6,0,1.46,2.6,1.5,INK,0,.23)
+			box(0,.98,1,1.13,.47,10,steel)
+			for s in [-1,1]:
+				box(s*3,0,4,6.2,1.38,1.62,steel)
+				for j in 4:box(s*(5.4+j*.73),0,3.54-j*.88,1,1.31,1.45,trim if j==3 else steel)
+				box(s*1.25,.86,-2,.45,1,2.3,trim)
+				box(s*1.13,0,6.7,.45,.65,2.9,IRON)
+			box(0,0,8,2.6,.64,.6,IRON)
+			box(0,1.2,4,1.5,1.5,1.5,jewel,.785)
+		"Ash staff":
+			box(0,.3,0,1.19,17.4,1.25,"6f4942")
+			box(0,-8.1,0,1.7,1.9,1.8,steel)
+			for j in 5:box(0,j-2,0,1.42,.54,1.41,trim,.19)
+			for s in [-1,1]:
+				box(1.61*s,8,0,1.36,5.23,1.51,WOOD,-s*.68)
+				box(3.1*s,11.1,0,1.12,4.1,1.4,trim,s*.18)
+				box(2.44*s,13.2,0,.84,2.2,1,blade,s*.53)
+			box(0,11.46,0,3.24,3.24,3.24,jewel,.785,.42)
+			box(-.52,12.25,1.62,.92,1.3,.5,"fcfffa",.61)
+		"Sun totem":
+			box(0,0,0,1.65,12,1.63,INK)
+			for j in 4:box(0,j*2.45-5,0,2.16,.84,2.16,GOLD)
+			for i in 12:
+				var a:=TAU*i/12
+				box(sin(a)*3.25,8+cos(a)*3.25,0,1.91,1.12,1.6,trim,-a)
+				box(sin(a)*4.67,8+cos(a)*4.67,0,1.04,2.72 if i%2==0 else 1.18,1.17,EDGE if i%2==0 else "ec7732",-a)
+			box(0,8,0,3.33,3.33,2.71,"ff823e",.785)
+			box(0,8,0,2.27,2.27,2.87,jewel,.785)
 		"Helm":
 			box(0,3.1,0,11,4.5,9.9,steel)
 			box(0,5.6,0,8.8,1.1,8.2,PALE)
@@ -135,3 +166,15 @@ func equip(it:Dictionary):
 			box(0,2.78,0,2.13,2.13,1.98,jewel,.785 if index<2 else 0.0)
 			for s in [-1,1]:
 				if index>0:box(s*1.98,1.96,0,.89,1+index*.55,1.65,trim,-s*.58)
+
+	if not animated and name_of in ["Yew bow","Crossbow"]:
+		if name_of=="Yew bow":box(0,0,-1.9,.22,19.2,.22,"faedce")
+		else:box(0,.41,.9,15.4,.24,.22,"faedce")
+		missile(name_of,jewel)
+
+func missile(style:String,jewel:String):
+	var y:=1.54 if style=="Crossbow" else 0.
+	var x:=0. if y else .85
+	box(x,y,2.25,.4,.4,10,PALE)
+	box(x,y,7.19,.89,.87,1.74,jewel)
+	for s in [-1,1]:box(x+s*.41,y,-2,.48,1.08,2.17,GOLD)

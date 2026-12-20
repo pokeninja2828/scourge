@@ -61,6 +61,7 @@ func run():
 	l.home("")
 	l.open("Town Hall")
 	assert(game.active and not game.haven.live and not game.frozen)
+	game.warp.visible=true # Fixture for crystal interaction
 	game.pos=Vector2(Layout.CAMP)
 	game.extract()
 	assert(game.active)

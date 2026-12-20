@@ -51,6 +51,7 @@ func run():
 		g.save_quit()
 		g.select_slot(i)
 		assert(g.active and g.enemies.size()==remaining and g.hp<health and g.pos==Vector2(Layout.START))
+		g.warp.visible=true # Fixture for crystal interaction
 		g.pos=Vector2(Layout.CAMP)
 		g.interact()
 		assert(g.frozen and g.camp_open)
@@ -195,6 +196,7 @@ func run():
 	var seed_before=g.floor_seed
 	var foe=g.enemies[0]
 	foe.hp=4
+	g.warp.visible=true # Fixture for crystal interaction
 	g.pos=Vector2(Layout.CAMP)
 	g.interact()
 	g.extract()
@@ -257,6 +259,7 @@ func run():
 	assert(g.frozen)
 	g.seal()
 	var rank=g.enemies[0].rank
+	g.warp.visible=true # Fixture for crystal interaction
 	g.pos=Vector2(Layout.CAMP)
 	g.interact()
 	g.extract()

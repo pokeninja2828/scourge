@@ -51,7 +51,7 @@ func symbol(parent:Node,it:Dictionary)->Texture2D:
 	var key:=str([it.name,it.get("elem",""),it.get("title",""),it.get("rank",0),it.get("unique",0)])
 	if icons.has(key):return icons[key]
 	var idx:=Kit.ITEMS.find(it.name)
-	var span:float=[17,23,18,15,25,27,16,13,10,10,10,10,10][idx]
+	var span:float=[18,27,23,23,28,25,16,13,10,10,10,10,10][idx]
 	var dy:float=[4,6,0,0,3,3,2,0,-1,0,0,0,0][idx]
 	var v:=studio(parent,Vector2i(58,58),Vector3.ZERO,span,false)
 	var pivot:=Node3D.new()
@@ -61,7 +61,7 @@ func symbol(parent:Node,it:Dictionary)->Texture2D:
 	kit.finish(pivot,"",Vector3(0,-dy,0))
 	pivot.rotation=Vector3(.07,-.33,-.53 if idx<6 else 0.)
 	if idx==2:pivot.rotation=Vector3(.08,1.35,-.36)
-	if idx==3:pivot.rotation=Vector3(.38,1.35,1.21)
+	if idx==3:pivot.rotation=Vector3(1.13,.14,.54)
 	icons[key]=v.get_texture()
 	return icons[key]
 

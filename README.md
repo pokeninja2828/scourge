@@ -1,3 +1,3 @@
 # Scorge
 
-Godot 0.6. Import Scorge/project.godot.
+Godot 0.7. Import Scorge/project.godot.
