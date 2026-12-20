@@ -256,6 +256,9 @@ func town(message:=""):
 	haven.build(self,message if checkpoint() else "Save failed. Check free disk space.")
 
 func clear_scene():
+	if not banner.begins_with("FLOOR FAILED"):
+		banner=""
+		banner_time=0.
 	haven.clear()
 	aftermath.clear()
 	lodge.overlay=null
@@ -750,9 +753,9 @@ func tag(body:Node3D,tint:Color)->Label3D:
 	return l
 
 func spawn(e:Dictionary):
+	if banner in ["FLOOR CLEARED","PARTIAL CLEARED   /   +1 POTION"]:banner_time=0.
 	var rival:=record.find_hunter(e.id)
 	if not e.has("defiant"):e.defiant=not rival and not e.guardian and randf()<.035
-	if not e.has("room"):e.room=Vector2i(e.pos/10.)
 	e.roam_until=0.
 	e.next_rush=0.
 	e.trap_time=0.
@@ -1214,7 +1217,7 @@ func remove_enemy(e:Dictionary,bound:bool):
 		if award=="crystal" or (e.guardian and randf()<.25):drop(e.pos,{"elem":R.ELEMS.pick_random(),"quality":randi_range(1,3),"id":record.serial()})
 		if e.guardian or h:record.progress(3)
 		sync_in()
-	resolve_room(e)
+	resolve_floor()
 	if boss and enemies.is_empty():
 		for attack in warnings:attack.node.queue_free()
 		warnings.clear()
@@ -1612,7 +1615,7 @@ func think(e:Dictionary,dt:float):
 			e.body.queue_free()
 			enemies.erase(e)
 			d.snapshot["escaped"]=true
-			resolve_room(e)
+			resolve_floor()
 			if pact.get("state")=="sealed":
 				pact.state="lost"
 				say(e.name+" reached the stairs! Pact broken.")
@@ -1748,7 +1751,7 @@ func finish_floor(returning:=false):
 	if returning and not (boss and crystal_dialogue()):return
 	if boss and enemies:return
 	if enemies:flash("FLOOR FAILED  /  LEFT UNCLEARED")
-	var full:bool=enemies.is_empty() and not d.snapshot.get("escaped",false)
+	var full:=full_clear()
 	audio.cue("gain")
 	if d.get("rescue",false):
 		d.rescue=false
@@ -1990,7 +1993,7 @@ func _unhandled_input(event: InputEvent):
 			KEY_T:target_lock()
 			KEY_H:extract(true)
 			KEY_G:
-				if enemies or d.snapshot.get("escaped",false) or not record.skill("Wayfinder"):return say("Requires Wayfinder and a clear floor")
+				if not full_clear() or not record.skill("Wayfinder"):return say("Requires Wayfinder and a clear floor")
 				pos=Vector2(Layout.EXIT)
 				travel=Vector2.ZERO
 			KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6:supply(event.keycode-KEY_1)
@@ -2057,17 +2060,18 @@ func flash(words:String):
 	banner=words
 	banner_time=3.
 
-func resolve_room(e:Dictionary):
-	if enemies.is_empty():
-		if d.snapshot.get("escaped",false):
-			if not d.snapshot.get("rewarded",false):
-				d.items[0]+=1
-				d.snapshot.rewarded=true
-			flash("PARTIAL CLEAR   /   +1 POTION")
-		else:flash("FLOOR CLEARED")
-	elif e.flee>0 and d.snapshot.get("escaped",false):flash("ROOM FAILED   /   HUNTER ESCAPED")
-	elif enemies.all(func(other):return other.room!=e.room):
-		flash("ROOM CLEARED")
+# The HUD, Wayfinder and the perk meter all use the same floor-wide rule.
+func full_clear()->bool:
+	return enemies.is_empty() and not d.snapshot.get("escaped",false)
+
+func resolve_floor():
+	if not enemies.is_empty():return
+	if full_clear():
+		flash("FLOOR CLEARED")
+	elif not d.snapshot.get("rewarded",false):
+		d.items[0]+=1
+		d.snapshot.rewarded=true
+		flash("PARTIAL CLEARED   /   +1 POTION")
 
 func waypoint(at:Vector2,goal:Vector2)->Vector2:
 	if clear_path(at,goal) and clear_path(at+Vector2(.24,.24),goal+Vector2(.24,.24)) and clear_path(at-Vector2(.24,.24),goal-Vector2(.24,.24)):return goal

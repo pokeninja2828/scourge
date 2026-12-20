@@ -76,7 +76,7 @@ func run():
 		g.hit(enemy,100000)
 	assert(g.d.snapshot.rewarded and g.banner.contains("PARTIAL"))
 	var count=g.d.items[0]
-	g.resolve_room(spider)
+	g.resolve_floor()
 	assert(g.d.items[0]==count)
 	print("PASS Bone extraction, saved party, one partial-clear reward")
 	seed(411)

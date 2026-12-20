@@ -30,7 +30,7 @@ Import `Scorge/project.godot` in Godot 4.8 and press F5. Check the version on th
 - New ordinary floors spawn 27 plus depth regular enemies, capped at 54. The starting room is empty at generation. Hunters start at least ten units from the stairs. One hunter or dispatched guard may appear per floor.
 - Enemies wander until alerted, detect across longer sightlines, pursue while sight remains and can strike during retreat. Ordinary detection starts at 14 units. Rank varies by up to two levels around floor depth, with a 2.5% roll for another five to nine levels. Keep the existing health formula while testing the new damage and speed. Watch rare early-floor spikes.
 - Casters can silence attacks for 1.6 seconds. Large enemies telegraph charges and flyers dive. Four Space taps break spider and serpent holds. Brave and Cunning hunters gain Last Stand below 30% HP and can still flee. Death Defiance rolls on 3.5% of ordinary creatures. A single fatal hit restores 25% HP once, including on an eligible tamed creature.
-- Top banners signal room and floor outcomes. Room membership follows the spawn sector. A fleeing hunter must reach the stairs. If the remaining enemies are cleared, award one health potion and show partial clear. Full-clear progress still requires every enemy to be defeated or bound without an escape.
+- In 0.13.1, the clear banner uses the same floor-wide rule as perk progress at the stairs. Every monster must be defeated or tamed. Emptying one room never triggers a banner on its own. If a hunter reaches the stairs, show PARTIAL CLEARED only once the last remaining monster is gone. Award one health potion and no perk progress for that floor.
 
 ### Party, loot, settlement and sound
 
