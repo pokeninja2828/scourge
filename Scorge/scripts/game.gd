@@ -77,6 +77,7 @@ var wilds:=preload("res://scripts/wilds.gd").new()
 var haven:=preload("res://scripts/haven.gd").new()
 var slot:=0
 var save_path:=""
+var build_version:String=ProjectSettings.get_setting("application/config/version","unversioned")
 var save_prefix:="user://scorge12-"
 var floor_seed:int
 var layout_version:=5
@@ -112,6 +113,7 @@ var stamina:float:
 func _ready():
 	add_child(audio)
 	audio.scene(0)
+	print("Scorge ",build_version," • ",ProjectSettings.globalize_path("res://project.godot"))
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color("10111c")
@@ -595,9 +597,14 @@ func landmark(kind:int,at:Vector2):
 	sites.append({"kind":kind,"pos":at,"body":base})
 
 func nearby()->Dictionary:
+	var closest:Dictionary={}
+	var distance:=minf(1.55,pos.distance_to(Vector2(Layout.EXIT)))
 	for site in sites:
-		if site.pos.distance_to(pos)<1.55 and clear_path(site.pos,pos):return site
-	return {}
+		var gap:float=site.pos.distance_to(pos)
+		if gap<distance and clear_path(site.pos,pos):
+			closest=site
+			distance=gap
+	return closest
 
 func visit(site:Dictionary):
 	var k:int=site.kind
@@ -820,7 +827,7 @@ func refresh():
 		hint.text="[E]  Talk to "+Camp.PEOPLE[post_nearby().index]+"   •   "+Camp.ROLE[post_nearby().index]
 	elif at_crystal():
 		hint.text = "[E]  Observe the warp crystal"
-	elif pos.distance_to(Vector2(Layout.EXIT))<1.8:
+	elif pos.distance_to(Vector2(Layout.EXIT))<1.8 and not nearby():
 		hint.text = "[E]  Descend" if not boss or enemies.is_empty() else "Defeat the guardian to unseal these stairs"
 	else:
 		var site:=nearby()
@@ -1755,11 +1762,11 @@ func interact():
 		lodge.btn(box,"Return to Stonehaven",extract,true)
 		if camp_room:lodge.text(box,"Speak to the people at the four stalls for supplies and services.")
 		lodge.btn(box,"Stay here",lodge.close)
-	elif pos.distance_to(Vector2(Layout.EXIT))<1.8:finish_floor()
 	elif nearby():visit(nearby())
+	elif pos.distance_to(Vector2(Layout.EXIT))<1.8:finish_floor()
 
 func pause_menu():
-	var box=lodge.frame("Expedition paused")
+	var box=lodge.frame("Expedition paused   /   Scorge "+build_version)
 	var toggles=lodge.row(box)
 	for key in ["music","sound","blood"]:lodge.btn(toggles,key.capitalize()+("   On" if d[key] else "   Off"),toggle.bind(key),d[key],true)
 	lodge.btn(box,"Resume",lodge.close,true)

@@ -113,8 +113,10 @@ func build(game,message):
 		var label=g.tag(npc.label_anchor,g.MINT)
 		label.position.y=.38
 		label.text=person.name+("  ✦" if person.has("gift") else "")
-		walkers.append({"npc":npc,"person":person,"at":point,"to":point,"node":start,"last":Vector2i(-1,-1),"wait":randf(),"face":Vector2.DOWN})
-	for a in g.d.farm.slice(0,3):pets.append(g.pet_model(a,Vector2.ZERO,.61))
+		walkers.append({"npc":npc,"person":person,"at":point,"to":point,"node":start,"recent":[],"stops":2+person.seed%3,"wait":randf(),"face":Vector2.DOWN})
+	for a in g.d.farm.slice(0,3):
+		var yard:=Vector2(18+pets.size(),-5)
+		pets.append({"body":g.pet_model(a,yard,.61),"at":yard,"goal":yard,"wait":randf_range(.4,2.)})
 	for i in 52:
 		var spark=g.block(Vector3.ZERO,Vector3.ONE*.031,Color("ffd276") if i%3 else g.MINT,true)
 		tokens.append(Vector3(random.randf_range(-11,11),random.randf_range(0,5),random.randf_range(-7,7)))
@@ -133,8 +135,9 @@ func build(game,message):
 			wing.position.x=side*.15
 		birds.append(flock)
 	var info=g.panel(Vector2(20,18),275)
-	g.label(info,"S T O N E H A V E N",18,g.GOLD)
+	g.label(info,"STONEHAVEN    •    v"+g.build_version,17,g.GOLD)
 	banner=g.label(info,"",15)
+	g.label(info,"Music   •   "+("Stonehaven Waltz" if g.audio.music else "Off"),14,g.MINT)
 	var shortcuts=g.panel(Vector2(g.get_viewport().get_visible_rect().size.x-212,18),190)
 	g.lodge.btn(shortcuts,"Pack   I",g.lodge.open.bind("Pack"))
 	g.lodge.btn(shortcuts,"World map   M",map,true)
@@ -230,9 +233,15 @@ func tick(dt:float):
 		if gap<minf(distance,1.85):
 			neighbor=w.person
 			distance=gap
-	for i in pets.size():
-		var phase:=time*.51+i*2.
-		pets[i].animate(dt,Vector2(19+sin(phase)*1.5,-4+cos(phase)),Vector2(1.5*cos(phase),-sin(phase)))
+	for pet in pets:
+		if pet.at==pet.goal:
+			pet.wait-=dt
+			if pet.wait<=0.:
+				pet.goal=Vector2(randf_range(17.3,21.),randf_range(-5.7,-3.4))
+				pet.wait=randf_range(1.,4.)
+		var toward:Vector2=pet.goal-pet.at
+		pet.at=pet.at.move_toward(pet.goal,dt*1.23)
+		pet.body.animate(dt,pet.at,toward)
 	for token in tokens:
 		var seed_pos:Vector3=token[1]
 		token[0].position=seed_pos+Vector3(.3*sin(seed_pos.y+time),fmod(time*.45+seed_pos.y,3)-seed_pos.y,0)
@@ -251,14 +260,24 @@ func walk(w:Dictionary,dt:float):
 	elif w.wait>0:
 		w.wait-=dt
 	elif w.at==w.to:
-		var options:=[]
+		# Avoid repeating a circuit around one block. Backtrack only at a dead end.
+		var options:Array[Vector2i]=[]
 		for step in [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
 			var cell:Vector2i=w.node+step
-			if cell!=w.last and Rect2i(0,0,4,3).has_point(cell):options.append(cell)
-		w.last=w.node
-		w.node=options.pick_random()
+			if Rect2i(0,0,4,3).has_point(cell):options.append(cell)
+		var fresh:=options.filter(func(cell):return not w.recent.has(cell))
+		while not fresh:
+			w.recent.pop_front()
+			fresh=options.filter(func(cell):return not w.recent.has(cell))
+		w.recent.append(w.node)
+		if w.recent.size()>5:w.recent.pop_front()
+		w.node=fresh.pick_random()
 		w.to=junction(w.node,w.person)
-		w.wait=randf_range(.5,2.) if randf()<.36 else 0.
+		w.stops-=1
+		if w.stops==0:
+			w.wait=randf_range(2.,5.)
+			w.stops=randi_range(2,4)
+			w.face=Vector2.UP if w.at.y>0 else Vector2.DOWN
 	else:
 		var previous:Vector2=w.at
 		w.at=previous.move_toward(w.to,dt*(1.05+.12*(w.person.seed%5)))

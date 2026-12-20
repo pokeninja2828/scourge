@@ -1,9 +1,13 @@
-# Scorge 0.12 • Sound and scenery
+# Scorge 0.12.1 • Sound and scenery
+
+## Confirm the running copy
+
+Look for **Scorge 0.12.1** in Godot and **v0.12.1** on character selection, in Stonehaven or on the expedition pause screen. The Godot Output panel prints the running project path. This build shares the 0.12 save slots. Characters in earlier releases are copied into empty slots only. Keep your previous folder.
 
 ## Play on PC
 
 1. Extract the whole archive into a new folder. Keep your earlier project if you want to compare builds.
-2. Open Godot 4.8 Standard. Choose Import, then the new Scorge/project.godot.
+2. Open Godot 4.8 Standard. Choose Import, then Scorge-0.12.1/project.godot.
 3. Wait for the art import to finish. Press F5, Fn + F5 or the play triangle in the top right. The menu and levels are built at runtime.
 4. Pick a character slot. On the same computer version 0.12 copies existing 0.11 worlds into unused slots, with 0.10, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4 and 0.3 as fallbacks. Resume returns you to the expedition. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
 5. Try Regular mode first. Use WASD to walk through Stonehaven. Approach a shopkeeper and press E, or press Esc for the town menu. Take a contract with Q. Use M or the central portal to choose the Caverns. The field guide is available in town and on the character screen.

@@ -111,7 +111,10 @@ func profiles():
 	page()
 	var menu = g.panel(Vector2(54,66),490)
 	text(menu,"S T O N E H A V E N     /     THE LAST REFUGE",13,GOLD)
-	text(menu,"SCORGE",62)
+	var title:=row(menu)
+	text(title,"SCORGE",58)
+	gap(title)
+	text(title,"v"+g.build_version,20,MINT).size_flags_vertical=Control.SIZE_SHRINK_CENTER
 	text(menu,"Choose a character",21)
 	for i in 3:
 		var save := R.new()

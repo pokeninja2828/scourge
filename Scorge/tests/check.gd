@@ -213,11 +213,13 @@ func run():
 	g.companions(.015)
 	assert(g.d.members.is_empty())
 	print("PASS class change, perk reset, conquest, five guardian patterns, floor persistence, reunion and betrayal")
-	if not g.sites.any(func(site):return site.kind==2):g.landmark(2,Vector2(8,6))
+	# Interact beside the exit without descending. A nearby landmark must win at its center.
+	if not g.sites.any(func(site):return site.kind==2):g.landmark(2,Vector2(Layout.EXIT)+Vector2.LEFT)
+	var current_depth=g.depths[4]
 	for site in g.sites.duplicate():
 		g.pos=site.pos
 		g.interact()
-	assert(g.sites.is_empty() and g.d.rescue)
+	assert(g.sites.is_empty() and g.d.rescue and g.depths[4]==current_depth)
 	g.checkpoint()
 	g.select_slot(0)
 	assert(g.sites.is_empty() and g.d.rescue)
