@@ -1,3 +1,3 @@
 # Scorge
 
-Browser prototype. See browser/README.md.
+Godot 0.1. Import Scorge/project.godot.

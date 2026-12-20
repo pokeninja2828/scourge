@@ -1,0 +1,18 @@
+extends Control
+var game
+func _draw():
+	if not game or not game.active:
+		return
+	draw_rect(Rect2(0,0,166,166),Color("10141df2"))
+	draw_rect(Rect2(0,0,166,166),Color("877654"),false,1)
+	for tile: Vector2i in game.tiles:
+		draw_rect(Rect2(Vector2(tile)*5+Vector2(6,6),Vector2(5,5)),Color("515763") if game.seen.has(tile) else Color("292e38"))
+	for enemy in game.enemies:
+		if enemy.pos.distance_to(game.pos)<5:
+			draw_circle(enemy.pos*5+Vector2(8,8),2,Color("fa8168"))
+	draw_circle(Vector2(83,83),4,Color("68efcd"))
+	draw_rect(Rect2(130,130,7,7),Color("ffd489"))
+	var heading := Vector2.UP.rotated(-game.yaw)
+	var current: Vector2 = game.pos*5+Vector2(8,8)
+	draw_line(current,current+heading*8,Color.WHITE,2)
+	draw_circle(current,3.5,Color.WHITE)
