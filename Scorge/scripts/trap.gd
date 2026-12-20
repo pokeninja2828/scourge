@@ -45,6 +45,7 @@ func setup(at:Vector2,axis:Vector2,mode:int,offset:float):
 		for i in [-1,0,1]:
 			for j in [-1,0,1]:
 				frame.box(i*.237,.094,j*.235,.208,.04,.201,"171622")
+				frame.spindle(i*.237,j*.235,[[.11,.116],[.132,.098]],"966243",8)
 				steel.loft(Vector3(i*.237,0,j*.235),[[0,.095,.095],[.21,.097,.097],[.91,.041,.041],[1.1,0,0]],"c2d8f2",5)
 				steel.loft(Vector3(i*.237,0,j*.235),[[.82,.05,.05],[1.12,0,0]],"fff4cd",5)
 		metal=steel.finish(self,"",Vector3.UP*.11)
@@ -53,6 +54,7 @@ func setup(at:Vector2,axis:Vector2,mode:int,offset:float):
 		for side in [-1,1]:
 			frame.box(side*.46,.61,.04,.095,1.22,.17,"966243")
 			for y in [.18,1.06]:frame.oval(Vector3(side*.46,y,.15),Vector3.ONE*.061,"ffcf67")
+		for j in 4:frame.box(j*.25-.375,1.23,0,.17,.12,.43,"966243")
 		frame.box(0,1.17,0,1.08,.12,.5,"543c43")
 		warning.box(0,1.25,0,.85,.045,.29,"ff6a26")
 		if hot:

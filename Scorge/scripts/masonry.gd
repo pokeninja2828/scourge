@@ -89,9 +89,11 @@ static func prop(parent:Node3D,at:Vector3,kind:int)->MeshInstance3D:
 	var k:=Form.new()
 	match kind:
 		0:
-			for n in 3:k.box(0,.13+n*.23,0,1.3-n*.22,.24,1.3-n*.22,STONE if n!=1 else TRIM)
+			k.spindle(0,0,[[0,.74],[.16,.74],[.25,.56],[.57,.42],[.73,.53]],STONE,8)
+			k.spindle(0,0,[[.18,.74],[.26,.61]],TRIM,8)
+			k.spindle(0,0,[[.67,.51],[.77,.54]],"ffcf65",8)
 			for s in [-1,1]:
-				k.box(s*.55,.94,0,.15,1.2,.2,"504b68")
+				k.sweep([Vector3(s*.38,.4,0),Vector3(s*.64,.91,0),Vector3(s*.55,1.57,0)],[.14,.12,.07],"504b68",6)
 				k.box(s*.55,1.57,0,.22,.21,.24,"ffcf65")
 			k.loft(Vector3.ZERO,[[.76,0,0],[1.25,.36,.36],[1.83,0,0]],"51f9d4",6)
 		1:
@@ -99,9 +101,16 @@ static func prop(parent:Node3D,at:Vector3,kind:int)->MeshInstance3D:
 				k.box(s*.42,.6,0,.09,1.5,1.4,"d09053" if s>0 else "a75037",s*.61)
 				k.box(s*.35,.23,.87,.27,.41,.24,"76482e")
 			k.box(0,1.23,0,.13,.15,1.78,"704537")
-			k.oval(Vector3(0,.29,1.),Vector3(.19,.34,.16),"ff913e")
+			k.sweep([Vector3(0,.07,1.),Vector3(0,.26,1.),Vector3(.09,.71,1.)],[.12,.21,.01],"ff913e",7)
+			k.bone(Vector3(0,.1,1.12),Vector3(-.06,.45,1.13),.115,.003,"ffdb79",5)
+			for j in 7:
+				k.oval(Vector3(.32*cos(j*.9),.074,1.+.29*sin(j*.9)),Vector3(.13,.1,.12),STONE)
+			for s in [-1,1]:
+				k.bone(Vector3(0,1.29,.74),Vector3(s*.92,.04,.74),.05,.04,"76482e")
 		2:
-			k.box(0,.39,0,.8,.78,.8,"915130")
+			for j in 4:k.box(j*.2-.3,.39,0,.193,.78,.8,"915130" if j%2 else "ad6336")
+			k.box(0,.44,.46,.18,.21,.07,"403242")
+			k.box(0,.47,.51,.08,.09,.04,"ffcf67",.785)
 			for s in [-1,1]:
 				k.box(0,.39+s*.32,0,.91,.1,.91,"d59852")
 				k.box(s*.34,.4,0,.11,.78,.88,"efb66b")

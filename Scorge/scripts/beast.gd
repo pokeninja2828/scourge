@@ -146,9 +146,10 @@ func classic(rig:Node3D,role:String,ally:bool):
 			for j in (3 if kind in [5,10] else 2 if quad else 1):
 				var leg:=Form.new()
 				var length:=height-2
-				leg.box(0,-length*.5,0,3,length,3,dark)
-				leg.box(0,-length+1,.6,3.7,2.3,4.3,coat)
-				for x in [-1,1]:leg.box(x,-length+.55,2.7,.85,1,1,BONE)
+				leg.sweep([Vector3.ZERO,Vector3(0,-length*.45,-.59),Vector3(0,-length+.85,.25)],[1.84,1.52,1.28],dark)
+				leg.oval(Vector3(0,-length+1,.65),Vector3(2.08,1.28,2.33),coat)
+				for x in [-1,0,1]:
+					leg.bone(Vector3(x,-length+.94,2.16),Vector3(x*1.28,-length+.14,3.59-abs(x)*.42),.54,.04,BONE)
 				var foot:=piece(leg,torso,Vector3(s*(w*.5 if quad else w*.29),-2,(j-1)*4 if kind in [5,10] else -4+j*8 if quad else 0))
 				limbs.append([foot,s*(-1 if j%2 else 1),false])
 		if not quad and kind not in [0,2,4]:arm(s,w,bulk,role)
@@ -181,29 +182,30 @@ func face(at:Vector3,role:String)->Node3D:
 	var fur:=BONE if skull else coat
 	k.oval(Vector3.ZERO,Vector3(5.02,4.37,4.01),fur)
 	k.box(0,-2.6,1,7,2.5,6,dark if skull else mid)
-	k.box(0,3,0,8,1.5,6,mid if not skull else BONE)
+	k.oval(Vector3(0,3,0),Vector3(4.23,1.58,3.35),mid if not skull else BONE)
 	if kind in [1,8,11,16]:
-		k.box(0,-1.66,4.4,5.2,3.1,4,mid)
-		k.box(0,-1.1,6.5,3.6,1.75,1,INK)
+		k.oval(Vector3(0,-1.66,4.4),Vector3(2.82,1.69,2.24),mid)
+		k.oval(Vector3(0,-1.1,6.5),Vector3(1.78,.91,.57),INK)
 		for s in [-1,1]:
 			k.box(s,-.95,7,.65,.6,.3,dark)
 			if kind!=11 or mask==5:k.box(s*3,-1,5.6,1.2,5 if mask==5 else 3,1,BONE,-s*.28)
 			if kind==11:
 				k.box(s*4,-1,2,2.4,5,4,BONE,-s*.47)
 				k.box(s*4,4.4,-1,2,2,2,INK,-s*.48)
-	if kind==2:k.box(0,-1,4.8,3,2,4,GOLD,0,.27)
+	if kind==2:k.sweep([Vector3(0,-.7,3.31),Vector3(0,-.96,5.11),Vector3(0,-2.43,6.69)],[1.56,1.48,.08],GOLD,7,.73)
 	if kind==3:
-		k.box(0,4,0,15,3,12,"ffdfa3")
-		k.box(0,5,0,16,2,13,coat)
-		k.box(0,7,0,12,3,10,coat)
-		k.box(0,8.5,0,7,1.5,6,mid)
-		for j in 7:k.box(rng.randf_range(-5,5),8.57,rng.randf_range(-4,4),2,.5,2,BONE)
+		k.spindle(0,0,[[2.31,4.16,.85],[3.61,7.94],[4.34,8.13]],"ffdfa3",16)
+		k.spindle(0,0,[[4,8.22,.86],[5.61,7.72],[7.49,5.86],[8.86,3.3],[9.21,.31]],coat,16)
+		for j in 7:
+			var x:=rng.randf_range(-5,5)
+			var z:=rng.randf_range(-4,4)
+			k.oval(Vector3(x,9.05-.051*(x*x+z*z),z),Vector3(1.24,.52,1.1),BONE)
 	if kind in [6,7]:
-		k.box(0,3,0,11,2.5,9,dark)
-		for j in 4:k.box(j*.78,4+j*1.3,-j*.7,9-1.8*j,2,8-j*1.5,coat,-.25)
-		if kind==7:k.box(0,3,0,15,1.2,12,INK)
+		k.spindle(0,0,[[1.98,5.33,.88],[3.69,5.74]],dark)
+		k.sweep([Vector3(0,3,0),Vector3(.32,5.3,-.5),Vector3(1.64,7.4,-1.52),Vector3(4.54,8.05,-2.65)],[5.3,4.43,2.51,.06],coat,10,.87)
+		if kind==7:k.spindle(0,0,[[2.61,7.63,.81],[3.3,7.87],[3.69,5.84]],INK)
 	if kind in [13,14,15,18]:
-		k.box(0,3,0,10,3,8,dark)
+		k.spindle(0,0,[[1.95,5.49,.88],[4,5.26],[5,3.4]],dark)
 		k.box(0,2,4,10,1,1,GOLD)
 		k.box(0,0,4,1,5,1,GOLD)
 		for s in [-1,1]:k.box(s*4,0,1,2,7,7,coat)
@@ -225,22 +227,26 @@ func face(at:Vector3,role:String)->Node3D:
 	if kind==14:k.box(0,6,0,4,4,3,trim,.785)
 	for s in [-1,1]:
 		if kind in [0,8,11]:
-			k.box(s*4,4,-1,3,6,3,dark,-s*.48)
-			k.box(s*4,4,.6,1.5,4,.4,trim,-s*.48)
+			k.sweep([Vector3(3.14*s,2,-1),Vector3(4.63*s,4,-.77),Vector3(6*s,7.56,-1.58)],[1.8,1.77,.06],dark,7,.74)
+			k.bone(Vector3(4.29*s,3.41,.31),Vector3(5.7*s,6.81,-.98),.93,.02,trim)
 		if kind in [1,2,4]:
 			for j in 3:k.box(s*(5+j*.5),1+j,-j*1.8,2,2,5,trim if j==2 else mid,-s*.4,-.6)
 		if kind in [9,10,12,14,15,16,17] or mask==3:
 			var forked:bool=mask==3 and s==side
-			k.box(s*4.7,3,-1,2.5,4,2.5,dark,-s*.61)
-			if forked:
-				for j in [-1,1]:k.box(s*6+j*.89,6,-1,1.16,3.8,1.21,BONE,-j*.42)
-			else:
-				k.box(s*6,6,-1,1.7,4,1.7,trim if kind in [9,14] else BONE,-s*.14)
-				if kind in [12,17]:k.box(s*7,7,-1,2,3,2,trim,-s*.92)
-		k.box(s*2.35,.1,3.62,3.2,2.5,.7,INK,s*.12)
-		k.box(s*2.2,.35,4.06,1.55,1.65,.4,"eef8ff" if mask==4 and side==s else trim)
-		k.box(s*2.48,1.48,4,3.9,.84,.6,dark,s*.24)
-		if mask==5 or kind==0:k.box(s*2,-2.6,4.4,1,2.5,1,BONE,-s*.18)
+			var root:=Vector3(s*3.34,2,-1)
+			var bend:=Vector3(s*5.88,4.81,-1.75)
+			k.sweep([root,Vector3(s*5.23,3.36,-1.43),bend],[1.68,1.58,1.17],dark)
+			k.bone(bend+Vector3.DOWN*.59,bend,1.36,1.32,mid)
+			var horn:=trim if kind in [9,14] else BONE
+			k.sweep([bend,Vector3(s*6.18,6.32,-1.22),Vector3(s*5.56,8.85,.2)],[1.18,.94,.04],horn)
+			if forked or kind in [12,17]:k.bone(bend,Vector3(s*8.47,7.32,-1.38),1.06,.03,trim if not forked else BONE)
+		k.oval(Vector3(s*2.27,.13,3.59),Vector3(1.77,1.59,.77),INK)
+		k.oval(Vector3(s*2.19,.26,4.16),Vector3(.91,.96,.42),"eef8ff" if mask==4 and side==s else trim)
+		if mask!=4 or side!=s:
+			k.oval(Vector3(s*2,.14,4.52),Vector3(.29 if kind in [1,5,8,10,11] else .48,.71,.2),INK)
+			k.oval(Vector3(s*2-.26,.6,4.71),Vector3.ONE*.17,"fffaca",Basis.IDENTITY,5)
+		k.sweep([Vector3(s*.47,.76,4.29),Vector3(s*2.31,1.31,4.49),Vector3(s*4.4,1.95,2.86)],[.39,.54,.11],dark,6)
+		if mask==5 or kind==0:k.bone(Vector3(s*2,-1.48,4.21),Vector3(s*1.49,-4.18,4.84),.72,.03,BONE)
 		if mask==2:
 			for j in 2:k.box(s*(2+j*1.3),-1.8,4.1,.68,2,.45,trim,-s*.3)
 	match mask:
@@ -255,8 +261,11 @@ func face(at:Vector3,role:String)->Node3D:
 			for j in 4:k.box(0,4,-j*1.7+2,2,5-j*.75,1.8,trim,0,-.32)
 	if role=="Overlord" or kind==18:
 		var y:=10 if kind==3 else 5
-		k.box(0,y,0,10,1.5,9,GOLD)
-		for j in 5:k.box(j*2-4,y+1.5,4,1.4,5 if j%2==0 else 3,1,GOLD)
+		k.spindle(0,0,[[y-.81,5.23,.9],[y+.66,5.66]],GOLD)
+		for j in 10:
+			var a:=TAU*j/10.
+			var p:=Vector3(5.11*sin(a),y,4.62*cos(a))
+			k.sweep([p,p+Vector3.UP,p+Vector3(sin(a),4 if j%2==0 else 2.51,cos(a))],[1.68,1.18,.02],GOLD,5)
 		k.box(0,y,4.8,1.8,1.8,.5,"ff394d",.785)
 	elif role:
 		k.box(0,2,4.7,1.7,1.7,.6,"b9edff" if role=="Guard" else "ff542b",.785)
@@ -269,7 +278,7 @@ func arm(s:int,w:int,bulk:bool,role:String):
 	k.box(0,-5,1,width+.4,3,width+.6,dark)
 	k.box(0,.3,0,width+1,3,width+1,mid if not role else GOLD)
 	if bulk or kind==12:
-		for j in 3:k.box(j-1,-6,3,1,3,1,BONE,0,-.44)
+		for j in 3:k.bone(Vector3(j-1,-4.7,2.4),Vector3((j-1)*1.27,-7.58,3.54),.59,.04,BONE)
 		k.box(0,2,0,2,5,2,trim,-s*.5)
 	if s==1:
 		match kind:
@@ -295,10 +304,12 @@ func wing(s:int,stage:int):
 	var n:=4+stage
 	for j in n:
 		var x:=s*(j*2+1)
-		var length:=9-j*.7
-		k.box(x,j*(.66+stage*.14),-length*.5,2.3,1.2,length,coat if not stage else dark)
-		k.box(x,j*(.66+stage*.14),.2,2.3,1.6,1.8,mid if not stage else trim)
-		k.box(x,j*(.66+stage*.14),-length,1.8,1,2+j%2,trim if kind==2 or stage else mid)
+		var y:=j*(.66+stage*.14)
+		var tip:=Vector3(x+s*(.84+j*.43),y-.66,-8.3-j*.45+1.62*(j%2))
+		var elbow:=Vector3(x+s*.21,y,.14)
+		k.sweep([elbow,elbow.lerp(tip,.49)+Vector3.UP*.47,tip],[1.21,1.54,.07],coat if not stage else dark,6,.32)
+		k.bone(elbow,tip,.46,.02,trim if kind==2 or stage else mid)
+		k.bone(elbow-Vector3(s*1.3,.43,0),elbow+Vector3(s*1.3,.43,0),.91,.72,mid if not stage else trim)
 	wings.append([piece(k,torso,Vector3(s*3,2+stage,-3 if stage else 2)),s])
 
 func tendril(s:int,j:int,stage:int):

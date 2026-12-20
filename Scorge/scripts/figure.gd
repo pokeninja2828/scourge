@@ -97,7 +97,10 @@ func dress(d:Dictionary,npc:=-1):
 	k.loft(Vector3.ZERO,[[-4.18,0,0],[-3.94,4.21,2.8],[-1.7,3.32,2.44],[1.64,4.81,2.84],[2.93,4.1,2.35],[3.92,1.62,1.44]],cloth,10)
 	k.oval(Vector3(0,3.58,0),Vector3(1.93,1.88,1.83),skin)
 	k.box(0,-1.03,2.56,1.1,5,.47,BRASS)
-	k.box(0,-2.63,0,8.67,1.47,5.47,"4e3030")
+	k.spindle(0,0,[[-3.42,4.39,.695],[-1.94,4.01]],"4e3030")
+	for s in [-1,1]:
+		k.bone(Vector3(0,1,3),Vector3(3*s,3.4,1.88),.21,.34,BRASS)
+		k.oval(Vector3(1.91*s,-2.59,2.69),Vector3.ONE*.26,BRASS)
 	k.box(0,-2.62,2.85,2.45,1.63,.51,BRASS)
 	k.box(0,-2.62,3.18,1.22,.72,.2,DARK)
 	for s in [-1,1]:
@@ -105,9 +108,9 @@ func dress(d:Dictionary,npc:=-1):
 		k.box(3.4*s,-5,0,2.25,.56,5.1,BRASS)
 	k.finish(spine).scale=Vector3(chest_width,chest_height,1.)
 	k=Form.new()
-	k.box(0,-3.5,0,8,7,1.3,cloth)
-	k.box(0,-8,-.25,9,3,1.16,cloth)
-	k.box(0,-9.44,-.25,9,.61,1.22,BRASS)
+	k.spindle(0,0,[[-9.69,5.27,.16],[-6,4.68],[-2,4.13],[0,3.64]],cloth)
+	k.spindle(0,0,[[-9.73,5.31,.17],[-9.14,5.28]],BRASS)
+	for s in [-1,1]:k.sweep([Vector3(s*1.4,0,-.23),Vector3(s*2.4,-5,-.5),Vector3(s*3.75,-9.1,-.54)],[.27,.45,.3],cloth)
 	k.box(0,-5,-.76,3,3,.43,BRASS,.785)
 	k.box(0,-5,-1,1.77,1.77,.33,cloth,.785)
 	k.finish(cape)
@@ -133,7 +136,7 @@ func dress(d:Dictionary,npc:=-1):
 		k.finish(knee)
 		k=Form.new()
 		k.oval(Vector3(0,0,.59),Vector3(1.89,1.36,2.79),"773f2b")
-		k.box(0,-.86,.56,3.96,.8,5.79,DARK)
+		k.spindle(0,.56,[[-1.26,1.83,1.51],[-1.06,2.01],[-.48,2]],DARK)
 		k.finish(boot,"boot9").scale.x=leg_width
 		var arm:=joint(spine,Vector3(4.82*s*chest_width,1.98*chest_height,0))
 		var hand:=joint(arm,Vector3(0,-5.15,.94))
@@ -145,14 +148,16 @@ func dress(d:Dictionary,npc:=-1):
 		k.box(0,-2.91,0,2.99,.73,4.38,BRASS)
 		k.box(0,-3.93,.35,2.4,1.66,3.27,"503138")
 		if wear.has(2):
-			k.box(.4*s,.21,0,3.9,3.2,5.86,Kit.IRON)
-			k.box(.4*s,.98,0,3.97,1.6,6,Kit.PALE)
-			k.box(.4*s,-1.23,0,4.06,.75,6.1,BRASS)
+			k.spindle(.27*s,0,[[-1.47,2.1,1.36],[-.48,2.44],[.71,2.26],[1.72,1.18]],Kit.IRON)
+			k.spindle(.27*s,0,[[.08,2.51,1.36],[1.28,2.08],[1.87,1.12]],Kit.PALE)
+			k.spindle(.27*s,0,[[-1.57,2.29,1.36],[-1.02,2.49]],BRASS)
+			k.box(.27*s,-.4,3.27,.92,.92,.41,BRASS,.785)
 		k.finish(arm)
 		k=Form.new()
-		k.box(0,0,0,2.7,2.57,3,skin)
+		k.oval(Vector3.ZERO,Vector3(1.51,1.53,1.69),skin)
+		k.oval(Vector3(-s*1.12,.23,.68),Vector3(.65,.67,.84),skin)
 		k.box(0,.99,.1,2.91,.72,3.19,"442a30")
-		k.finish(hand,"grip9"+skin)
+		k.finish(hand,"grip9"+skin+str(s))
 	weapon=joint(hands[0],Vector3(0,0,1.75))
 	if trail:
 		trail.queue_free()
@@ -217,35 +222,38 @@ func dress(d:Dictionary,npc:=-1):
 	animate(0,Vector2.ZERO,Vector2.DOWN)
 
 func profession(i:int,cloth:String):
-	var k:=Kit.new()
+	var k:=Form.new()
 	match i%9:
 		0:
-			k.box(0,-3.36,3.83,7,3.6,2.11,"623228")
-			k.box(0,-5.45,3.65,4.5,2.18,1.8,"733d2b")
-			for s in [-1,1]:k.box(2.4*s,2.87,4.63,3,2,1.4,BRASS)
+			for j in range(-3,4):
+				k.sweep([Vector3(j,-1.95,3.25),Vector3(j,-3.41,4.22),Vector3(j*.73,-6.85+abs(j)*.94,4.37)],[.77,.99,.07],"733d2b" if j%2 else "623228",7)
+			for s in [-1,1]:
+				k.oval(Vector3(2.31*s,2.81,3.91),Vector3(1.87,1.62,1.18),BRASS)
+				k.oval(Vector3(2.31*s,2.81,4.61),Vector3(1.39,1.16,.68),"305671")
+				k.box(2.31*s-.31,3.17,5.28,.72,.35,.22,LINEN,.56)
 		1:
-			k.box(0,4.46,0,11,1.41,10,BRASS)
+			k.spindle(0,0,[[3.81,5.7,.91],[5.22,5.86]],BRASS)
 			for s in [-1,0,1]:k.box(s*4.12,5.78,4.25,1.41,2.61,1.3,LINEN)
 		2,3:
-			k.box(0,4.34,0,15,1,13,LINEN if i%9==2 else cloth)
-			k.box(0,6,0,8,3,8,BRASS if i%9==2 else "76362d")
+			k.spindle(0,0,[[3.98,7.68,.91],[4.55,7.8],[5.41,4.63]],LINEN if i%9==2 else cloth,16)
+			k.spindle(0,0,[[5,4.76],[6.61,4.13],[7.63,2.57]],BRASS if i%9==2 else "76362d")
 		4:
-			k.box(0,4.59,0,12,1.18,11,DARK)
-			k.box(0,6.51,0,9.31,4.7,8.37,DARK)
-			k.box(0,5.63,0,9.5,.93,8.48,BRASS)
+			k.spindle(0,0,[[4,6.22,.91],[4.8,6.34],[5,4.79],[7,4.58],[9,5.32]],DARK)
+			k.spindle(0,0,[[5,4.89,.92],[6,4.83]],BRASS)
 		5,8:
-			k.box(0,4.4,0,14,1.19,12,cloth)
-			for j in 4:k.box(-.67*j,5.63+j*1.51,0,9-j*2,1.72,8-j*2,cloth)
+			k.spindle(0,0,[[3.71,6.68,.91],[4.15,7.58],[4.57,7.51],[5.21,4.94]],cloth,16)
+			k.sweep([Vector3(0,4.4,0),Vector3(-.37,6.5,0),Vector3(-1.3,9.14,0),Vector3(-3.1,10.68,0),Vector3(-5.84,10.21,0)],[5.33,4.12,2.73,1.36,.08],cloth,12)
+			k.spindle(-.24,0,[[5.11,5.01],[5.99,4.59]],BRASS)
 			k.box(0,4.75,5.86,2.22,2.22,1.06,"67e3ed",.785)
 		6:
-			k.box(0,4.5,0,11,1.4,10,LINEN)
-			k.box(0,6.49,0,10.4,3.1,9.46,"f8eee5")
+			k.spindle(0,0,[[3.8,5.55,.92],[5.28,5.49]],LINEN)
+			k.spindle(0,0,[[5,5.4,.92],[6.7,6.25],[8.19,4.38],[8.52,2.76]],"f8eee5")
 		7:
-			k.box(0,3.12,0,11,2,10.26,cloth)
+			k.spindle(0,0,[[2.1,5.74,.91],[4.15,5.48]],cloth)
 			k.box(0,3.12,5,2,2,1.6,BRASS)
 	k.finish(head)
 	if i%9 in [0,3,6,7]:
-		k=Kit.new()
+		k=Form.new()
 		k.box(0,-1,2.91,6,7,.68,LINEN if i%9==6 else "713d2c")
 		k.box(0,-.82,3.31,4.19,1.64,.42,BRASS)
 		k.finish(spine)

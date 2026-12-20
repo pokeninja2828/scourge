@@ -15,17 +15,89 @@ static var cache:={}
 func _init():
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-func box(x:float,y:float,z:float,w:float,h:float,b:float,hex:String,turn:=0.0,tilt:=0.0):
-	var basis:=Basis(Vector3.BACK,turn)*Basis(Vector3.RIGHT,tilt)
+# Model-space key and rim lights keep preview and world colors matched.
+func finish_color(tint:Color,n:Vector3)->Color:
+	var key:=maxf(0.,n.dot(Vector3(-.46,.71,.53)))
+	var rim:=maxf(0.,n.dot(Vector3(.67,.43,-.61)))
+	var gain:=.69+.20*n.y+.34*key+.23*rim
+	var sheen:=.09*pow(key,9.)+.062*pow(rim,7.)
+	return Color(tint.r*gain+sheen,tint.g*gain+sheen,tint.b*(gain+.055*(1.-key))+sheen).clamp()
+
+func quad(a:Vector3,b:Vector3,c:Vector3,d:Vector3,tint:Color):
+	var n:=(c-a).cross(b-a)
+	if n.is_zero_approx():n=(d-a).cross(c-a)
+	if n.is_zero_approx():return
+	n=n.normalized()
+	tool.set_color(finish_color(tint,n))
+	tool.set_normal(n)
+	if a!=b and b!=c:
+		for v in [a,b,c]:tool.add_vertex(v)
+	if c!=d and d!=a:
+		for v in [a,c,d]:tool.add_vertex(v)
+
+# Bevel only substantial pieces. Small stitching and distant masonry stay inexpensive.
+func box(x:float,y:float,z:float,w:float,h:float,b:float,hex:String,turn:=0.,tilt:=0.):
+	var axes:=Basis(Vector3.BACK,turn)*Basis(Vector3.RIGHT,tilt)
+	var at:=Vector3(x,y,z)
+	var half:=Vector3(w,h,b)*.5
 	var color:=Color(hex)
+	var edge:=minf(w,minf(h,b))
+	if edge>=.74 and maxf(w,maxf(h,b))>1.4:
+		chamfer(at,half,axes,hex,minf(.29,edge*.16))
+		return
 	for n in [Vector3.UP,Vector3.BACK,Vector3.RIGHT,Vector3.LEFT,Vector3.FORWARD,Vector3.DOWN]:
 		var u:=Vector3.RIGHT if n.y else Vector3.UP
 		var v:Vector3=u.cross(n)
-		var bright:float=1.05 if n.y>0 else .68 if n.y<0 else .84 if n.x else 1.0
-		tool.set_color(Color(color.r*bright,color.g*bright,color.b*bright))
-		tool.set_normal(basis*n)
-		for a in [n-u-v,n+u-v,n+u+v,n-u-v,n+u+v,n-u+v]:
-			tool.add_vertex(Vector3(x,y,z)+basis*(a*Vector3(w,h,b)*.5))
+		var mid:Vector3=at+axes*(n*half)
+		var a:=axes*(u*half)
+		var c:=axes*(v*half)
+		quad(mid-a-c,mid+a-c,mid+a+c,mid-a+c,color)
+
+func chamfer(at:Vector3,half:Vector3,axes:Basis,hex:String,r:float):
+	var col:=Color(hex)
+	var inner:=half-Vector3.ONE*r
+	var prev:=PackedVector3Array()
+	for j in 4:
+		var y:float=[-half.y,-inner.y,inner.y,half.y][j]
+		var bevel:float=r if j==1 or j==2 else .0
+		var x:=inner.x+bevel
+		var z:=inner.z+bevel
+		var ring:=PackedVector3Array()
+		for v in [Vector3(-inner.x,y,z),Vector3(inner.x,y,z),Vector3(x,y,inner.z),Vector3(x,y,-inner.z),Vector3(inner.x,y,-z),Vector3(-inner.x,y,-z),Vector3(-x,y,-inner.z),Vector3(-x,y,inner.z)]:
+			ring.append(at+axes*v)
+		if j==3:quad(ring[0],ring[5],ring[3],ring[1],col)
+		if j==0:quad(ring[0],ring[1],ring[3],ring[5],col)
+		if j:
+			for i in 8:quad(prev[i-1],ring[i-1],ring[i],prev[i],col)
+		prev=ring
+
+# Connected, tapered sections form a single blade, shaft, limb or setting.
+func sweep(points:Array,radii:Array,hex:String,sides:=8,flat:=1.):
+	var prev:=PackedVector3Array()
+	var col:=Color(hex)
+	var u:=Vector3.ZERO
+	for j in points.size():
+		var tangent:Vector3=points[maxi(0,j-1)].direction_to(points[mini(j+1,points.size()-1)])
+		if j==0:u=Vector3.RIGHT if absf(tangent.x)<.88 else Vector3.BACK
+		u=(u-tangent*u.dot(tangent)).normalized()
+		var v:=u.cross(tangent)
+		var ring:=PackedVector3Array()
+		for i in sides:
+			var a:=TAU*i/sides
+			ring.append(points[j]+radii[j]*(u*sin(a)+v*cos(a)*flat))
+		for i in sides:
+			if j:quad(prev[i-1],ring[i-1],ring[i],prev[i],col)
+			if j==0:quad(points[j],ring[i-1],ring[i],points[j],col)
+			if j==points.size()-1:quad(points[j],ring[i],ring[i-1],points[j],col)
+		prev=ring
+
+func spindle(x:float,z:float,rows:Array,hex:String,sides:=12):
+	var points:=[]
+	var radii:=[]
+	for row in rows:
+		points.append(Vector3(x,row[0],z))
+		radii.append(row[1])
+	sweep(points,radii,hex,sides,rows[0][2] if rows[0].size()>2 else 1.)
 
 func finish(parent:Node3D,key:="",where:=Vector3.ZERO)->MeshInstance3D:
 	if not material:
@@ -35,6 +107,7 @@ func finish(parent:Node3D,key:="",where:=Vector3.ZERO)->MeshInstance3D:
 	var model:=MeshInstance3D.new()
 	if key and cache.has(key):model.mesh=cache[key]
 	else:
+		tool.index()
 		model.mesh=tool.commit()
 		if key:cache[key]=model.mesh
 	model.material_override=material
@@ -67,14 +140,14 @@ func equip(it:Dictionary,animated:=false):
 				var z:=5.45*cos(angle)
 				var tall:=3.3 if j==0 else 2.12 if j%2==0 else .8
 				box(x,0,z,2.2,1.02,2.2,GOLD)
-				box(x,tall*.5,z,.88,tall,.88,EDGE)
+				spindle(x,z,[[0,1.1],[.6,.82],[tall+.51,.04]],EDGE,5)
 				if j%2==0:box(x,tall,z,1.36,1.36,1.36,"ff9157",PI/4)
 			box(0,.27,6.66,1.64,1.64,.67,"70ffed",PI/4)
 		"Moonwing mantle":
 			for side in [-1,1]:
 				for j in 5:
 					var x:float=side*(4.1+j*.97)
-					box(x,1.+j*.78,-j*.52,1.35,5.7-j*.35,1.3,"53408f",-.61*side)
+					sweep([Vector3(side*3.6,-1,0),Vector3(x,1.+j*.78,-j*.52),Vector3(x+side*1.6,3.9+j*.68,-j*.62)],[.8,1.23,.04],"53408f",6,.6)
 					box(x+side*.31,2.52+j*.65,-j*.52,1.,1.72,1.4,"95bfff",-.61*side)
 				box(3.65*side,0,3.81,3.35,1.8,.91,"8262cf",.43*side)
 			box(0,-.44,4.26,2.5,2.5,.86,EDGE,PI/4)
@@ -91,41 +164,32 @@ func equip(it:Dictionary,animated:=false):
 			box(0,0,0,1.15,5,1.18,"5c3540")
 			for j in 4:box(0,j-1.6,0,1.27,.26,1.29,trim)
 			box(0,-2.56,0,1.65,1.65,1.47,jewel,.785)
-			box(0,2.25,0,6.2,.96,1.7,trim,-.14)
-			box(-2.34,.08,0,.77,4.8,.86,trim,-.29)
-			box(-1.31,-1.99,0,2.42,.71,.9,trim,-.41)
-			for j in 10:
-				var w:=1.05+.39*sin(j*.36)-maxf(0,j-7)*.37
-				box(0,3+j,0,2*w,1.06,.85,blade)
-				box(0,3+j,.46,.48,1.06,.22,steel)
-				box(w-.12,3+j,0,.28,1.06,.97,"f7ffff")
-			box(0,2.5,0,1.52,1.52,2,jewel,.785)
+			sweep([Vector3(-.4,-2.4,0),Vector3(-2,-1.65,0),Vector3(-2.85,.36,0),Vector3(-2.75,2.62,0),Vector3(0,2.12,0),Vector3(2.22,2.43,0),Vector3(3.4,3.4,0)],[.23,.36,.34,.53,.69,.51,.05],trim)
+			spindle(0,0,[[2.24,1.22,.42],[4,1.08],[8.35,1.6],[10,1.32],[12.7,.01]],blade,4)
+			spindle(0,0,[[2.5,.74,1.02],[4,.42],[8,.57],[11,.01]],steel,4)
+			box(0,2.5,0,1.94,1.94,2,trim,.785)
+			box(0,2.5,0,1.32,1.32,2.12,jewel,.785)
 		"Greatsword":
 			# A long two-hand grip and notched, single-edge slab.
 			box(0,-.3,0,1.47,8,1.47,INK)
 			for j in 7:box(0,j-3.6,0,1.53,.42,1.53,WOOD,.16)
 			box(0,-4.4,0,2,1.3,2,trim)
-			box(0,3.4,0,8.1,1.36,2.1,steel)
+			spindle(0,0,[[3.4,1.87,.36],[5.6,2.89],[7,2.32],[14.7,2.32],[18.7,.01]],blade,4)
+			spindle(0,0,[[3.4,1.55,.68],[5.6,2.15],[7,1.68],[14.2,1.68],[17,.01]],steel,4)
 			for s in [-1,1]:
-				box(3.9*s,4.1,0,1.23,3.05,1.44,trim,-s*.54)
-			box(0,10,0,4.8,12,1.5,steel)
-			box(-2.32,10,0,.85,12,1.56,blade)
-			box(.45,10,0,1.3,12,1.58,INK)
+				sweep([Vector3(0,3.62,0),Vector3(s*2.9,3.04,0),Vector3(s*4,3.58,0),Vector3(s*4.7,5.68,0)],[1.32,.85,.69,.02],trim,6)
+				box(s*3.35,3.4,0,.86,.86,1.86,steel,.785)
 			for j in 5:
-				box(.45,5.7+j*2.1,0,.85,.85,1.68,jewel,.785)
-				box(2.39,5+j*2.27,0,.86,1.35,1.53,trim if not j else steel,-.36)
-				box(-.5*j,16+j*.62,0,4.95-j,.7,1.42,blade)
+				box(0,5.65+j*1.94,0,.93-.08*j,.93-.08*j,3.02 if j==0 else 2.36,jewel,.785)
 			box(0,3.4,0,2.84,2.84,2.28,trim,.785)
 			box(0,3.4,0,1.74,1.74,2.36,jewel,.785)
 		"Yew bow":
 			box(0,0,0,1.22,4,1.39,WOOD)
 			for s in [-1,1]:
 				box(0,s*2,0,1.52,1.1,1.62,trim)
-				box(0,s*3.9,.26,1.19,3.5,1.26,"ab6339",0,.14*s)
-				box(0,s*6.8,-.72,1.07,4.2,1.08,WOOD,0,-.72*s)
-				box(0,s*8.7,-2.06,.94,1.84,1,trim,0,.24*s)
-				box(0,s*9.6,-1.9,1.15,1,1.23,jewel)
-				for i in 2:box(0,s*(3.5+1.5*i),1.29,.74,2.6,.74,"95bd79",0,s*.61)
+				sweep([Vector3(0,2*s,0),Vector3(0,4*s,.52),Vector3(0,5.6*s,.31),Vector3(0,7.3*s,-1.21),Vector3(0,8.5*s,-2),Vector3(0,9.6*s,-1.9)],[.68,.71,.59,.49,.38,.26],"ab6339")
+				sweep([Vector3(0,2*s,.46),Vector3(0,4*s,1.12),Vector3(0,5.6*s,.82),Vector3(0,7.3*s,-.83)],[.29,.3,.21,.02],trim)
+				spindle(0,-1.9,[[9.6*s-.8,.1],[9.6*s,.74],[9.6*s+.8,.1]],jewel,6)
 		"Crossbow":
 			# Horizontal prod and metal bolt rail. Local +Z is downrange.
 			box(0,0,0,2.4,1.9,13,WOOD)
@@ -133,8 +197,8 @@ func equip(it:Dictionary,animated:=false):
 			box(0,-1.6,0,1.46,2.6,1.5,INK,0,.23)
 			box(0,.98,1,1.13,.47,10,steel)
 			for s in [-1,1]:
-				box(s*3,0,4,6.2,1.38,1.62,steel)
-				for j in 4:box(s*(5.4+j*.73),0,3.54-j*.88,1,1.31,1.45,trim if j==3 else steel)
+				sweep([Vector3(0,0,4),Vector3(3.5*s,0,4.25),Vector3(5.25*s,.13,3.75),Vector3(7.6*s,.4,.9)],[1.,.87,.72,.39],steel)
+				box(7.53*s,.4,.96,1.,1.,1.,trim,.785)
 				box(s*1.25,.86,-2,.45,1,2.3,trim)
 				box(s*1.13,0,6.7,.45,.65,2.9,IRON)
 			box(0,0,8,2.6,.64,.6,IRON)
@@ -144,45 +208,43 @@ func equip(it:Dictionary,animated:=false):
 			box(0,-8.1,0,1.7,1.9,1.8,steel)
 			for j in 5:box(0,j-2,0,1.42,.54,1.41,trim,.19)
 			for s in [-1,1]:
-				box(1.61*s,8,0,1.36,5.23,1.51,WOOD,-s*.68)
-				box(3.1*s,11.1,0,1.12,4.1,1.4,trim,s*.18)
-				box(2.44*s,13.2,0,.84,2.2,1,blade,s*.53)
-			box(0,11.46,0,3.24,3.24,3.24,jewel,.785,.42)
-			box(-.52,12.25,1.62,.92,1.3,.5,"fcfffa",.61)
+				sweep([Vector3(0,6,0),Vector3(s*2.65,8.7,0),Vector3(s*3.05,11,0),Vector3(s*2.44,12.94,0),Vector3(s*.96,14,0)],[1.,.94,.72,.46,.02],trim)
+				sweep([Vector3(0,5,0),Vector3(s*1.58,7.4,.55),Vector3(s*3.23,9.37,.52)],[.57,.64,.04],WOOD)
+			spindle(0,0,[[8.7,.01],[10.8,2.07],[12.3,1.75],[14,.01]],jewel,6)
+			box(-.52,11.68,1.8,.52,.83,.26,"fcfffa",.61)
 		"Sun totem":
 			box(0,0,0,1.65,12,1.63,INK)
 			for j in 4:box(0,j*2.45-5,0,2.16,.84,2.16,GOLD)
 			for i in 12:
 				var a:=TAU*i/12
 				box(sin(a)*3.25,8+cos(a)*3.25,0,1.91,1.12,1.6,trim,-a)
-				box(sin(a)*4.67,8+cos(a)*4.67,0,1.04,2.72 if i%2==0 else 1.18,1.17,EDGE if i%2==0 else "ec7732",-a)
+				var ray:=Vector3(sin(a),cos(a),0)
+				var p:=Vector3(0,8,0)
+				sweep([p+ray*3.,p+ray*4.,p+ray*(6.35 if i%2==0 else 5.)],[.46,.85,.01],EDGE if i%2==0 else "ec7732",5)
 			box(0,8,0,3.33,3.33,2.71,"ff823e",.785)
 			box(0,8,0,2.27,2.27,2.87,jewel,.785)
 		"Helm":
-			box(0,3.1,0,11,4.5,9.9,steel)
-			box(0,5.6,0,8.8,1.1,8.2,PALE)
-			box(0,1.52,0,11.4,1.2,10.3,trim)
-			box(0,2.85,0,1.38,7.3,10.5,trim)
-			box(0,1.95,5.45,1.75,1.75,.8,jewel,.785)
+			spindle(0,0,[[.94,5.71,.93],[3.68,5.62],[5.25,4.87],[6.33,2.55],[6.54,.65]],steel,16)
+			spindle(0,0,[[.83,5.68,.94],[1.29,6.01],[1.79,5.96],[2,5.68]],trim,16)
+			sweep([Vector3(0,.01,5.66),Vector3(0,3.68,5.25),Vector3(0,5.45,4.48),Vector3(0,6.49,2.15),Vector3(0,6.58,-2.1)],[.04,.68,.66,.58,.49],trim)
+			box(0,1.95,5.63,1.53,1.53,.8,jewel,.785)
 			for s in [-1,1]:
-				box(s*4.9,-.55,0,1.6,4.7,9,steel)
-				box(s*5.65,2.6,-1,1.4,4.6,3,PALE,-s*.36)
-			box(0,6.8,-1,1.8,2.6,6,"b33748")
-			box(0,6.35,-4.9,1.8,1.8,2.7,"782846")
+				spindle(s*4.72,0,[[-2.91,.63,2.9],[-1.77,1.27],[1.4,1.32]],steel,8)
+				sweep([Vector3(s*5.3,1,1),Vector3(s*5.89,2.65,0),Vector3(s*6.65,4.57,-2.64)],[.73,1.,.03],PALE,6)
+			sweep([Vector3(0,6,2),Vector3(0,7.54,.76),Vector3(0,7.81,-2),Vector3(0,6.82,-5),Vector3(0,4.35,-6.6)],[.65,1.22,1.43,.97,.05],"b33748",9)
 		"Cuirass":
-			box(0,0,0,9.25,6.75,6,steel)
-			box(0,-2.82,0,9.46,1.2,6.32,trim)
+			spindle(0,0,[[-3.3,4.62,.74],[-1.5,4.34],[1.57,5.22],[2.82,4.71],[3.5,3.11]],steel)
+			spindle(0,0,[[-3.5,4.81,.74],[-3.28,4.96],[-2.56,4.66]],trim)
 			for s in [-1,1]:
-				box(2.35*s,1,3.09,4.2,3.36,.69,PALE,.17*s)
-				box(1.65*s,-.6,3.35,3.95,.66,.7,trim,.43*s)
+				sweep([Vector3(0,-1,3.53),Vector3(2.66*s,.33,3.25),Vector3(4.55*s,2.23,1.96)],[.26,.47,.12],trim)
 			box(0,.62,3.86,2.35,2.35,.62,trim,.785)
 			box(0,.62,4.22,1.55,1.55,.52,jewel,.785)
 		"Greaves":
-			box(0,-.8,0,3.9,4.6,4.5,steel)
-			box(0,.85,0,4.1,1,4.8,trim)
-			box(0,-.45,2.29,2.6,2.6,.8,PALE,.785)
-			box(0,-2.7,.62,4.05,1.35,5.7,steel)
-			box(0,-3.22,1.8,4.1,.53,3.4,trim)
+			spindle(0,0,[[-3,2.04,1.16],[-1.83,1.93],[.84,2.28]],steel)
+			spindle(0,0,[[.41,2.32,1.14],[1.1,2.45]],trim)
+			spindle(0,2.28,[[-1.78,.12,.51],[-.18,1.71],[.83,1.5],[1.63,.12]],PALE,6)
+			spindle(0,.72,[[-3.35,2.22,1.46],[-2.49,2.21],[-1.78,1.75]],steel)
+			spindle(0,.72,[[-3.52,2.25,1.46],[-3.12,2.25]],trim)
 		_:
 			var index:=ITEMS.find(name_of)-9
 			for i in 12:
@@ -202,5 +264,5 @@ func missile(style:String,jewel:String):
 	var y:=1.54 if style=="Crossbow" else 0.
 	var x:=0. if y else .85
 	box(x,y,2.25,.4,.4,10,PALE)
-	box(x,y,7.19,.89,.87,1.74,jewel)
+	sweep([Vector3(x,y,6.3),Vector3(x,y,6.75),Vector3(x,y,8.1)],[.27,.83,.01],jewel,4,.55)
 	for s in [-1,1]:box(x+s*.41,y,-2,.48,1.08,2.17,GOLD)

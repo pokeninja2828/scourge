@@ -127,8 +127,8 @@ func build_head(b,at:Vector3,role:String):
 	for s in [-1,1]:
 		if n==BULL:
 			var v:=Vector3(s*6.7,2.94,-.4)
-			k.bone(Vector3(s*3,1.73,0),v,1.79,1.18,HORN)
-			k.bone(v,v+Vector3(s*1.6,4.11*variance,1.66),1.23,.03,HORN)
+			k.sweep([Vector3(s*3,1.73,0),Vector3(s*5.08,1.85,.04),v,v+Vector3(s*1.36,2.08*variance,.52),v+Vector3(s*1.6,4.11*variance,1.66)],[1.92,1.76,1.31,.81,.02],HORN,10)
+			k.bone(Vector3(s*4.32,1.85,0),Vector3(s*4.95,1.91,.06),1.96,1.91,GOLD)
 			k.bone(Vector3(s*3,0,0),Vector3(s*6.38,-.72,-.78),1.25,.19,c)
 		if n==HORSE:k.bone(Vector3(s*3.16,2.5,-1),Vector3(s*3.62,5.6,-1.52),1.21,.14,c)
 		if n==LAMIA:k.bone(Vector3(s*3.22,.1,0),Vector3(s*6.8,3.42,-2),1.46,.03,t)
@@ -164,7 +164,8 @@ func forearm(b,s:int,at:Vector3):
 	k.oval(Vector3(s,-6,3),Vector3.ONE*thick,b.mid)
 	if b.kind==MANTIS:
 		k.bone(Vector3(s,-6,3),Vector3(2*s,1,6),1.33,.82,b.trim)
-		k.bone(Vector3(2*s,1,6),Vector3(s,4,3),.86,.04,HORN)
+		k.sweep([Vector3(2*s,1,6),Vector3(1.81*s,3,5.23),Vector3(s,4,3)],[.92,.69,.04],HORN)
+		for j in 3:k.bone(Vector3(s*(1.27+j*.21),-4+j*1.44,4+j*.64),Vector3(s,-2.27+j*1.44,3+j*.64),.45,.01,HORN)
 	elif s==1:
 		k.bone(Vector3(s,-10,3),Vector3(s,6,3),.61,.61,"764336")
 		if b.kind==BULL:
@@ -175,7 +176,8 @@ func forearm(b,s:int,at:Vector3):
 
 func segment(b,rig:Node3D,r1:float,r2:float,color:String)->Node3D:
 	var k:=Form.new()
-	k.bone(Vector3.ZERO,Vector3.DOWN,r1,r2,color)
+	k.spindle(0,0,[[-1,r2],[-.68,lerpf(r1,r2,.71)],[-.22,r1*1.07],[0,r1]],color,7)
+	if r1<1.:k.spindle(0,0,[[-.32,r1],[-.27,r1*1.12],[-.21,r1*1.1]],b.mid,7)
 	return b.piece(k,rig)
 
 func add_leg(b,rig:Node3D,s:int,j:int,count:int):
@@ -194,6 +196,7 @@ func add_leg(b,rig:Node3D,s:int,j:int,count:int):
 		k=Form.new()
 		k.bone(Vector3.UP*.54,Vector3.DOWN*.89,radius*.67,radius*.97,INK)
 		k.oval(Vector3(0,-.41,.53),Vector3(radius,.63,radius),INK)
+		k.spindle(0,0,[[.09,radius*.86],[.45,radius*.81]],b.mid,9)
 		foot=b.piece(k,rig)
 	legs.append([start,end,upper,lower,knee,foot,float((j+int(s>0))%2)*.5,s,insect])
 
@@ -203,6 +206,7 @@ func coils(b,rig:Node3D):
 		var w:=2.77*(1.-i/16.)
 		k.oval(Vector3.ZERO,Vector3(w,w,2.24-i*.061),b.coat if i%4 else b.dark)
 		k.oval(Vector3(0,w*.86,0),Vector3(.68*w,.24*w,1.09),b.trim if i%4==0 else b.mid)
+		for s in [-1,1]:k.bone(Vector3(w*s*.51,w*.73,.56),Vector3(w*s*.88,w*.49,-1.12),w*.19,.03,b.mid)
 		tail.append(b.piece(k,rig))
 
 func link(part:Node3D,a:Vector3,b:Vector3):

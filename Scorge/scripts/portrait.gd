@@ -68,5 +68,5 @@ static func locks(parent:Node3D,hair:String,cut:int,w:float):
 		var shift:=2.61 if cut==6 else .4
 		var end:=.03+absf(x)*.36 if cut==6 else 1.33+.44*sin(i*4.7)
 		if cut in [1,3,4,8]:end+=.94
-		k.bone(Vector3(x,4.18,2.11),Vector3(x-shift,end,4.61-absf(x)*.17),1.42,.19,shine if i%3==0 else hair)
+		k.sweep([Vector3(x*.78,4.36,1.19),Vector3(x,3.5,3.05-absf(x)*.18),Vector3(x-shift*.49,lerpf(3.5,end,.55),4.22-absf(x)*.19),Vector3(x-shift,end,4.8-absf(x)*.21)],[1.46,1.39,1.04,.05],shine if i%3==0 else hair,8,.7)
 	k.finish(parent)
