@@ -26,28 +26,6 @@ static func shadow(body: Node3D) -> MeshInstance3D:
 	shade.scale.z = .78
 	return shade
 
-static func slash_mesh() -> MeshInstance3D:
-	var mesh := MeshInstance3D.new()
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 20:
-		var a := -.98 + .098*i
-		var b := a+.098
-		var u := Vector3(sin(a),0,cos(a))
-		var v := Vector3(sin(b),0,cos(b))
-		var x := 1.87-.29*sin(PI*i/20.0)
-		var y := 1.87-.29*sin(PI*(i+1)/20.0)
-		for point in [u*x,u*1.89,v*y,v*y,u*1.89,v*1.89]:
-			tool.add_vertex(point)
-	mesh.mesh = tool.commit()
-	var mat := StandardMaterial3D.new()
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color("ffe6ad")
-	mesh.material_override = mat
-	mesh.visible = false
-	return mesh
-
 const HEROES = preload("res://art/heroes.png")
 const GUARDIANS = preload("res://art/guardians.png")
 static func hero(job:int, face:int) -> Texture2D:

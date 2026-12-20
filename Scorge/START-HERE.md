@@ -1,16 +1,23 @@
-# Scorge 0.7 • Weapons and battle scars
+# Scorge 0.8 • Weapon combinations and bow draw
 
 ## Play on PC
 
 1. Extract the whole archive into a new folder. Keep your earlier project if you want to compare builds.
 2. Open Godot 4.8 Standard. Choose Import, then the new Scorge/project.godot.
 3. Wait for the art import to finish. Press F5, Fn + F5 or the play triangle in the top right. The menu and levels are built at runtime.
-4. Pick a character slot. On the same computer version 0.7 copies existing 0.6 worlds into unused slots, with 0.5, 0.4 and 0.3 as fallbacks. Resume returns you to the expedition. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
+4. Pick a character slot. On the same computer version 0.8 copies existing 0.7 worlds into unused slots, with 0.6, 0.5, 0.4 and 0.3 as fallbacks. Resume returns you to the expedition. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
 5. Try Regular mode first. Use WASD to walk through Stonehaven. Approach a shopkeeper and press E, or press Esc for the town menu. Take a contract with Q. Use M or the central portal to choose the Caverns. The field guide is available in town and on the character screen.
 
-## New in 0.7
+## New in 0.8
 
-- The shortsword alternates slashes and finishes with a thrust. The greatsword follows a heavier arc with overhead chops. Hold the bow to draw the string, or fire a crossbow and watch the recoil and reload. The staff channels a spinning shard. The totem casts a sun wheel. Hold for at least 0.32 seconds to release a heavy attack.
+- Click three times in rhythm. The next strike can be queued during the final 0.24 seconds of recovery. Switching weapons resets the sequence.
+- Shortsword swings left, then right, then spins all the way around. Greatsword swings left, then right, then strikes overhead. A moving trail follows the blade. The spin can hit each nearby enemy once, including behind you, with line of sight.
+- Crossbow recoils on every shot. The third shot adds a small hop and landing. The hop does not grant invulnerability or replace a dodge.
+- Every Yew bow shot can be charged. Tap for a short 0.16-second draw, or hold to increase damage. At 0.60 seconds the full draw can pierce enemies for 18 stamina. Watch the draw percentage near the bottom of the screen. Release to fire.
+- Ash staff and Sun totem retain their original casts.
+
+## Bosses and mutations
+
 - Each stage of spines reduces damage by 6%, pinions increase pursuit speed by 9%, and tendrils extend melee reach by 0.27 tiles. These effects follow the creature into your party. Inspect the creature with View.
 - Bosses that survive at 30% HP or less get one 5% injury roll per encounter. A clouded eye or splinted jaw stays with that individual and leaves its stats intact. New markings and jointed jaws, feelers and mandibles vary by species.
 - Camp crystals are scarce. The ledger near the entrance offers an optional forging crystal challenge. It cannot extract you.
@@ -41,7 +48,7 @@
 
 ## First expedition
 
-Move relative to the camera using WASD. Hold Shift to sprint. Aim near an enemy's feet. Click for basic attacks or hold for a third of a second and release for a heavy attack. The warrior cleaves, a ranger's charged arrows pierce and a mage's charged bolt explodes. Space dodges in your movement direction, or toward the cursor while stationary. Dodge out of orange rings before the attack lands. Move the pointer to either horizontal edge to turn continuously and scroll to zoom.
+Move relative to the camera using WASD. Hold Shift to sprint. Aim near an enemy's feet. Click for basic attacks. Hold for 0.60 seconds with the bow or 0.32 seconds with other weapons and release for a heavy attack. The warrior cleaves, a ranger's charged arrows pierce and a mage's charged bolt explodes. Space dodges in your movement direction, or toward the cursor while stationary. Dodge out of orange rings before the attack lands. Move the pointer to either horizontal edge to turn continuously and scroll to zoom.
 
 | Key | Action |
 | --- | --- |
@@ -73,10 +80,10 @@ The **gold stairs** in the far corner advance the floor. You can skip most fight
 
 Use Esc, then Save and quit before stopping Godot. F8 is a hard stop. Floor starts and many menu actions create checkpoints. A normal resume returns you to the entrance and preserves floor state. Quitting in combat deducts 5% of maximum HP and can kill you. Repeated combat quits in Hardcore can attract hunters. A crash can lose progress since the last checkpoint.
 
-Saves live in the Scorge-Godot-Preview user folder. On Windows look under %APPDATA%/Scorge-Godot-Preview. Keep a backup before experimenting. The new files are scorge07-0.cfg to scorge07-2.cfg with rotating backups. The old stonehaven.cfg is read only for import. Browser progress is separate.
+Saves live in the Scorge-Godot-Preview user folder. On Windows look under %APPDATA%/Scorge-Godot-Preview. Keep a backup before experimenting. The new files are scorge08-0.cfg to scorge08-2.cfg with rotating backups. The old stonehaven.cfg is read only for import. Browser progress is separate.
 
 ## Current scope
 
 This is a playable development build. Character geometry and joint animation are generated in Godot. Monsters and settlement buildings use modular meshes. Trees and scenery props still use sprite artwork. The new procedural poses can clip in some combinations. Slot grids cover the Pack and stash. Specialists such as the forge still use lists. Balance, extended sessions, audio mix and performance on Windows need playtesting.
 
-The included tests use temporary names. Run after import with an isolated Godot user directory. Use godot --headless --path Scorge -s res://tests/check.gd and repeat with controls.gd, outfit.gd beasts.gd and combat.gd. The gallery.gd test requires a graphical display and stages equipment and actors for inspection.
+The included tests use temporary names. Run after import with an isolated Godot user directory. Use godot --headless --path Scorge -s res://tests/check.gd and repeat with controls.gd, outfit.gd beasts.gd combat.gd and combos.gd. The gallery.gd test requires a graphical display and stages equipment and actors for inspection.

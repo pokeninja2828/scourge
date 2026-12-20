@@ -32,7 +32,7 @@ func run():
 			f.animate(.13,Vector2.DOWN*4,Vector2.DOWN)
 			assert(f.legs[0].rotation!=f.legs[1].rotation)
 			f.strike(true,0)
-			for step in 26:
+			for step in ceili(f.duration*60)+1:
 				f.animate(1./60,Vector2.ZERO,Vector2.RIGHT)
 				assert(f.weapon.global_transform.is_finite())
 			assert(f.attack==0)

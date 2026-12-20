@@ -68,7 +68,7 @@ func go():
 			g.fly(.02)
 			g.fly(1.)
 			assert(not g.shots)
-		else:assert(g.slash.visible)
+		else:assert(g.melee and g.player.attack>0)
 	g.depths[0]=10
 	g.enter(0)
 	assert(not g.warp.visible)

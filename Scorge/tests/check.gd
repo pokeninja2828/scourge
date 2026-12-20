@@ -41,6 +41,9 @@ func run():
 		e.pos=Vector2(6,5)
 		g.aim=Vector2.RIGHT
 		g.strike(true)
+		if g.melee:
+			g.player.animate(g.player.duration*.6,Vector2.ZERO,g.aim)
+			g.contact()
 		for j in 10:g.fly(.017)
 		assert(e.hp<=0)
 		g.collect()

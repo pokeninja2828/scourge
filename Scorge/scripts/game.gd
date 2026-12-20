@@ -54,11 +54,11 @@ var charge := 0.0
 var notice_time := 0.0
 var warp: MeshInstance3D
 var minimap: Control
-var slash: MeshInstance3D
-var swing_time := 0.0
-var swing_side:=1.0
-var swing_duration:=.19
-var swing_angle := 0.0
+var melee:={}
+var last_style:=""
+var quick_draw:=false
+var queued_hold:=0.
+var release_aim:=Vector2.RIGHT
 
 var hud_portrait:Figure
 var hp_bar: ProgressBar
@@ -75,7 +75,7 @@ var wilds:=preload("res://scripts/wilds.gd").new()
 var haven:=preload("res://scripts/haven.gd").new()
 var slot:=0
 var save_path:=""
-var save_prefix:="user://scorge07-"
+var save_prefix:="user://scorge08-"
 var floor_seed:int
 var layout_version:=5
 var depths:Array
@@ -125,11 +125,16 @@ func path_for(i:int)->String:
 	return save_prefix+"%d.cfg"%i
 
 func import_worlds():
-	if save_prefix!="user://scorge07-":return
+	if save_prefix!="user://scorge08-":return
 	for i in 3:
 		var target:=path_for(i)
 		if FileAccess.file_exists(target) or FileAccess.file_exists(target+".bak") or FileAccess.file_exists(target+".archived"):continue
 		var old:=R.new()
+		var previous:="user://scorge07-%d.cfg"%i
+		if FileAccess.file_exists(previous+".archived") and not FileAccess.file_exists(previous):continue
+		if old.load_slot(previous):
+			old.store(target)
+			continue
 		var latest:="user://scorge06-%d.cfg"%i
 		if FileAccess.file_exists(latest+".archived") and not FileAccess.file_exists(latest):continue
 		if old.load_slot(latest):
@@ -206,6 +211,10 @@ func clear_scene():
 	lodge.overlay=null
 	lodge.tab=""
 	shots.clear()
+	melee.clear()
+	quick_draw=false
+	charge=0.
+	last_style=""
 	warnings.clear()
 
 	pets.clear()
@@ -365,10 +374,6 @@ func enter(index:int,restoring:=false):
 	light.omni_range = 5
 	light.position.y=1.8
 	player.add_child(light)
-	slash = Art.slash_mesh()
-	dungeon.add_child(slash)
-	swing_time = 0
-	slash.visible = false
 	var owner:=record.ruler(region)
 	if owner:
 		for place in [Layout.START,Layout.CAMP,Layout.EXIT]:
@@ -685,7 +690,14 @@ func make_figure(at:Vector2,data:Dictionary,role:=-1)->Figure:
 	return f
 
 func equipment_effects():
-	if is_instance_valid(player):player.dress(d)
+	if is_instance_valid(player):
+		player.dress(d)
+		if last_style!=player.style:
+			melee.clear()
+			quick_draw=false
+			chain=0.
+			queued=-1
+			last_style=player.style
 	if is_instance_valid(hud_portrait):hud_portrait.dress(d)
 	for a in d.members:pet_gear(a)
 
@@ -703,7 +715,9 @@ func refresh():
 	if pact.get("state")=="sealed":objectives.text+="Pact   •   %d left"%enemies.size()
 	objectives.get_parent().get_parent().visible=not objectives.text.is_empty()
 	belt.queue_redraw()
-	if at_crystal():
+	if player.style=="Yew bow" and (holding or quick_draw):
+		hint.text="Full draw   •   Release to pierce   /   18 stamina" if charge>=Figure.DRAW_TIME else "Drawing   %d%%   •   Release to fire"%floori(100.*charge/Figure.DRAW_TIME)
+	elif at_crystal():
 		hint.text = "[E]  Observe the warp crystal"
 	elif pos.distance_to(Vector2(Layout.EXIT))<1.8:
 		hint.text = "[E]  Descend" if not boss or enemies.is_empty() else "Defeat the guardian to unseal these stairs"
@@ -763,11 +777,12 @@ func popup(at:Vector2,words:String,color:Color):
 	t.tween_property(l,"position:y",2.3,.55)
 	t.tween_callback(l.queue_free)
 
-func strike(heavy:bool):
+func strike(heavy:bool,held:=0.):
 	if cooldown>0:
-		if cooldown<.16:
+		if cooldown<.24:
 			queued=int(heavy)
-			queue_time=.18
+			queued_hold=held
+			queue_time=.26
 		return
 	var w:=record.equipped(0)
 	var cost:=16 if heavy else 5
@@ -779,15 +794,29 @@ func strike(heavy:bool):
 		stamina-=18
 	audio.cue(["sword","bow","spell"][d.job])
 	combo=(combo+1)%3 if chain>0 else 0
-	chain=.85
+	last_style=w.name
 	aim_hold=.41
 	var speed:float=1+.06*w.speed+.01*record.rings("Haste ring")+.15*int(w.title=="Swift" or w.elem=="Lightweight")+.1*int(d.job==2 and d.kind==2)
 	cooldown=(.53 if heavy else .32)*(1.25 if w.name in R.OTHER else 1.0)*(1.45 if stamina<8 else 1.0)/speed
-	player.strike(heavy,combo)
-	player.duration=minf(player.duration,cooldown)
+	player.strike(heavy,combo,held)
+	if d.job==0 or w.name=="Crossbow":
+		var pace:=clampf(speed,.75,1.42)
+		cooldown=player.duration*(1.28 if stamina<8 else 1.)/pace
+		player.duration=cooldown
+	elif w.name=="Yew bow":
+		cooldown=maxf(.23,cooldown)
+		player.duration=minf(player.duration,cooldown)
+	else:player.duration=minf(player.duration,cooldown)
+	chain=cooldown+.82
+	aim_hold=maxf(aim_hold,player.duration)
+	release_aim=aim
 	player.attack=player.duration
 	var crit:=randf()<.06+.03*record.skill("Mastery")
-	var power:=roundi(record.damage()*(2.15 if heavy else 1.35 if combo==2 else 1.0)*(1.7 if crit else 1.0))
+	var multiplier:=2.15 if heavy else 1.35 if combo==2 else 1.0
+	if w.name=="Yew bow" and not heavy:
+		multiplier=lerpf(1.,1.86,clampf((held-Figure.QUICK_DRAW)/(Figure.DRAW_TIME-Figure.QUICK_DRAW),0.,1.))
+		if combo==2:multiplier*=1.13
+	var power:=roundi(record.damage()*multiplier*(1.7 if crit else 1.0))
 	var color:=Color(R.COLORS[w.elem]) if w.elem else [GOLD,MINT,Color("c599ff")][d.job] as Color
 	if w.name=="Sun totem" and not w.elem:color=Color("ffab3e")
 	w.uses+=1
@@ -803,21 +832,47 @@ func strike(heavy:bool):
 		bolt.rotation.y=atan2(aim.x,aim.y)
 		shots.append({"node":bolt,"pos":pos,"dir":aim,"time":.85,"heavy":heavy,"power":power,"elem":w.elem,"crit":crit,"hit":[],"physical":d.job==1})
 		return
-	wilds.smash(pos,2.4 if heavy else 1.97,true)
-	slash.position=xyz(pos,.58)
-	swing_angle=atan2(aim.x,aim.y)
-	swing_side=-1. if combo==1 else 1.
-	swing_duration=.24 if w.name=="Greatsword" else .16
-	slash.rotation=Vector3(0,swing_angle,.27*swing_side if w.name=="Greatsword" else .08*swing_side)
-	slash.scale=Vector3(1.,1.,1.)*(1.36 if heavy else 1.0)
-	if w.name=="Shortsword" and combo==2 and not heavy:slash.scale.x=.45
-	slash.material_override.albedo_color=color
-	slash.visible=true
-	swing_time=swing_duration
+	melee={"power":power,"heavy":heavy,"elem":w.elem,"crit":crit,"hit":[],"phase":0.,
+		"spin":combo==2 and w.name=="Shortsword","over":combo==2 and w.name=="Greatsword",
+		"side":-1. if combo==1 else 1.,"aim":aim}
+
+func contact():
+	if not melee:return
+	var m:=melee
+	var t:=1.-player.attack/player.duration
+	if t<Figure.CUT_START:return
+	if not m.get("smash",false):
+		m.smash=true
+		wilds.smash(pos,2.4 if m.heavy else 1.97,true)
+	var phase:=Figure.cut_phase(t)
+	var arc:=1.71 if m.heavy else 1.28
+	var previous:float=m.phase
+	m.phase=phase
+	# Sweep the interval since the last physics tick to catch fast edges.
 	for e in enemies.duplicate():
+		if m.hit.has(e):continue
 		var delta:Vector2=e.pos-pos
-		if delta.length()<(2.65 if heavy else 2.06) and delta.normalized().dot(aim)>(-.15 if heavy else .29) and clear_path(pos,e.pos):
-			hit(e,power,w.elem,heavy,crit)
+		if delta.length()>=(2.65 if m.heavy else 2.06) or not clear_path(pos,e.pos):continue
+		var angle:float=m.aim.angle_to(delta)
+		var target:float
+		if m.spin:target=fposmod(.93-angle,TAU)/TAU
+		else:
+			if absf(angle)>arc:continue
+			target=.61 if m.over else .5+.5*angle*m.side/arc
+		if target<previous-.07 or target>phase+.07:continue
+		m.hit.append(e)
+		hit(e,m.power,m.elem,m.heavy,m.crit)
+	if phase>=1.:melee={}
+
+func draw_input(dt:float):
+	if player.style=="Yew bow":
+		if (quick_draw or holding) and cooldown<=0.:
+			charge=minf(Figure.DRAW_TIME,charge+dt)
+			if quick_draw and charge>=Figure.QUICK_DRAW:
+				quick_draw=false
+				strike(charge>=Figure.DRAW_TIME,charge)
+				charge=0.
+	elif holding:charge+=dt
 
 func projectile(style:String,color:Color,strong:bool)->Node3D:
 	var root:=Node3D.new()
@@ -1075,21 +1130,14 @@ func _physics_process(dt: float):
 	aim_hold=maxf(0,aim_hold-dt)
 	queue_time-=dt
 	if queued>=0 and cooldown<=0:
-		if queue_time>0:strike(bool(queued))
+		if queue_time>0:strike(bool(queued),queued_hold)
 		queued=-1
 	dodge = maxf(0,dodge-dt)
 	invulnerable = maxf(0,invulnerable-dt)
 	notice_time -= dt
 	if notice_time<0:
 		note.text = ""
-	if holding:
-		charge += dt
-	if slash.visible:
-		swing_time -= dt
-		slash.rotation.y=swing_angle+swing_side*(.5-swing_time/swing_duration)*1.22
-		slash.position.y=.68+.17*sin(PI*swing_time/swing_duration)
-		if swing_time <= 0:
-			slash.visible = false
+	draw_input(dt)
 	warp.rotation.y += dt*1.7
 	warp.position.y = 1.62+sin(clock*3)*.10
 	update_camera(dt)
@@ -1108,10 +1156,12 @@ func _physics_process(dt: float):
 	travel=travel.move_toward(motion,dt*(45 if direction.length()>0 else 60)) if dodge<=0 else Vector2.ZERO
 	pos=move(pos,(motion if dodge>0 else travel)*dt,true)
 	player.position=xyz(pos)
-	if dodge>0:looking=dash_dir
-	elif holding or aim_hold>0:looking=aim
+	if melee or (player.attack>0 and d.job==1):looking=release_aim
+	elif dodge>0:looking=dash_dir
+	elif holding or quick_draw or aim_hold>0:looking=aim
 	elif direction.length()>0:looking=direction
-	player.animate(dt,(pos-before)/maxf(dt,.0001),looking,charge if holding else 0.0,dodge)
+	player.animate(dt,(pos-before)/maxf(dt,.0001),looking,charge if holding or quick_draw else 0.0,dodge)
+	contact()
 	var cell:=Vector2i(pos.round())
 	if cell!=last_cell:
 		last_cell=cell
@@ -1547,11 +1597,16 @@ func _unhandled_input(event: InputEvent):
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
+				if quick_draw:return
 				holding = true
 				charge = 0
 			elif holding:
 				holding = false
-				strike(charge>=.32)
+				if player.style=="Yew bow" and charge<Figure.QUICK_DRAW:
+					quick_draw=true
+				else:
+					strike(charge>=(Figure.DRAW_TIME if player.style=="Yew bow" else .32),charge)
+					charge=0.
 		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			zoom_target = clampf(zoom_target+(-1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1),8,22)
 	elif event is InputEventKey and event.pressed and not event.echo:
