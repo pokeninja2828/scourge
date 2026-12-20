@@ -22,6 +22,11 @@ var draft := "Wanderer"
 var choice := 0
 var scroll_y := 0
 var selected := -1
+const Wardrobe=preload("res://scripts/wardrobe.gd")
+var wardrobe:=Wardrobe.new()
+var cut:=0
+var hair:=0
+var tone:=0
 var outfitting:=-1
 var help_text := ""
 const TABS = ["Pack","Skills","Party","Quests","Forge","Storage","Trade","Farm","Town Hall","Chronicle"]
@@ -74,7 +79,7 @@ func btn(p: Node, title: String, fn: Callable, highlight:=false, wide:=false, he
 		box.set_content_margin_all(7)
 		box.set_corner_radius_all(3)
 		b.add_theme_stylebox_override(state,box)
-	b.pressed.connect(fn)
+	if fn.is_valid():b.pressed.connect(fn)
 	p.add_child(b)
 	return b
 
@@ -93,6 +98,8 @@ func page():
 	tab=""
 
 func profiles():
+	wardrobe.selected=""
+	wardrobe.page=0
 	g.save_path=""
 	g.audio.scene(0)
 	page()
@@ -104,14 +111,14 @@ func profiles():
 		var save := R.new()
 		if save.load_slot(g.path_for(i)):
 			var entry = row(menu)
-			icon(entry,Art.hero(save.d.job,0),70)
+			Wardrobe.preview(entry,save.d,70,70,-.28,false)
 			var state := "Memorial" if save.d.dead else ("Resume" if save.d.snapshot else "Stonehaven")
 			btn(entry,"%s   /   %s   •   Lv %d\n%s   ·   %s"%[save.d.name,R.CLASSES[save.d.job],save.d.level,state,"Hardcore" if save.d.hard else "Regular"],g.select_slot.bind(i),false,true,69)
 		elif i==0 and g.legacy():
 			btn(menu,"Import 0.2 warrior   /   Create a copy",g.select_slot.bind(i),false,true,62)
 		else:
 			btn(menu,"+    New character    /    Slot %d"%(i+1),create.bind(i),false,true,62)
-	text(menu,"Each slot has an independent world and history.",14,MUTED)
+	text(menu,"Each character has an independent world and history.",14,MUTED)
 	btn(menu,"Field guide",guide)
 
 func create(index: int):
@@ -120,7 +127,10 @@ func create(index: int):
 	var box = g.panel(Vector2(55,42),550)
 	text(box,"CREATE A CHARACTER    /    %02d"%(index+1),14,GOLD)
 	var card := row(box)
-	icon(card,Art.hero(job,0),139)
+	var sample:=R.new()
+	sample.fresh("Preview",job,kind,hard)
+	sample.d.merge({"cut":cut,"hair":hair,"tone":tone},true)
+	Wardrobe.preview(card,sample.d,148,152,-.34)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	card.add_child(col)
@@ -139,14 +149,27 @@ func create(index: int):
 		for i in names.size():
 			btn(options,names[i],set_option.bind(index,group,i),[job,kind,int(hard)][group]==i,true,42)
 		if group==1:text(box,["Balanced, with more stamina","High health and physical strength","Larger mana pool and fast casting"][kind],15,MUTED)
+	var appearance:=row(box)
+	for i in 3:
+		btn(appearance,["Hair style","Hair color","Skin tone"][i]+"   ›",cycle.bind(index,i),false,true,35)
 	text(box,"One life. Death leaves a memorial." if hard else "Skills, town and bank survive death.",15,RED if hard else MINT)
 	var actions := row(box)
 	btn(actions,"Back",profiles,false,true)
 	btn(actions,"Enter Stonehaven",begin.bind(index),true,true,48)
 
+func cycle(index:int,key:int):
+	if key==0:cut=(cut+1)%3
+	if key==1:hair=(hair+1)%6
+	if key==2:tone=(tone+1)%4
+	create(index)
+
 func set_option(index: int,group: int,value: int):
 	if group==0:job=value
-	if group==1:kind=value
+	if group==1:
+		kind=value
+		tone=0
+		hair=kind
+		cut=kind
 	if group==2:hard=value==1
 	create(index)
 
@@ -155,16 +178,18 @@ func begin(index: int):
 	g.save_path=g.path_for(index)
 	r.fresh(field.text.strip_edges() if field.text.strip_edges() else "Wanderer",job,kind,hard)
 	d=r.d
+	d.merge({"cut":cut,"hair":hair,"tone":tone},true)
 	g.sync_in()
-	g.town("Welcome home. Try the Caverns first.")
+	g.town("Welcome to Stonehaven. Walk with WASD and press E near a resident.")
 
 func home(message: String):
+	if g.active or d.snapshot:return
 	page()
 	d=r.d
 	var menu = g.panel(Vector2(44,34),492)
 	text(menu,"S T O N E H A V E N     /     THE LAST REFUGE",13,GOLD)
 	var top := row(menu)
-	icon(top,Art.hero(d.job,0),84)
+	Wardrobe.preview(top,d,84,84,-.28)
 	var stat := VBoxContainer.new()
 	top.add_child(stat)
 	text(stat,d.name+"   /   Lv "+str(d.level),24)
@@ -192,7 +217,7 @@ func guide():
 	text(col,"Field guide",37,GOLD)
 	for info in [
 		"An unknown sorcerer fused five worlds. Stonehaven endures.",
-		"Move with WASD, sprint with Shift, dodge toward aim with Space.",
+		"WASD moves. Shift sprints. Space dodges along movement or aim.",
 		"Aim at the ground. Click to strike, hold and release to charge.",
 		"Keep the cursor near an edge to rotate. Scroll to zoom.",
 		"1 Health   2 Mana   3 Stamina   4 Smoke   5 Bind   6 Food",
@@ -213,6 +238,7 @@ func close():
 		g.ui.remove_child(overlay)
 		overlay.queue_free()
 	overlay=null
+	wardrobe.icons.clear()
 	tab=""
 	g.frozen=false
 	g.holding=false
@@ -235,7 +261,7 @@ func frame(heading: String, allow_exit:=true):
 	var center := CenterContainer.new()
 	overlay.add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var inner = g.panel(Vector2.ZERO,920)
+	var inner = g.panel(Vector2.ZERO,1060 if heading=="Pack" else 920)
 	inner.get_parent().reparent(center,false)
 	var top := row(inner)
 	text(top,heading,27,GOLD)
@@ -245,6 +271,9 @@ func frame(heading: String, allow_exit:=true):
 	return inner
 
 func open(which: String, message:="", keep:=false):
+	if g.active:
+		if which in ["Town Hall","Chronicle","Farm"]:return
+		if which in ["Storage","Trade","Forge"] and not (g.camp_open and g.at_crystal()):return
 	var previous := scroll.scroll_vertical if keep and is_instance_valid(scroll) and tab==which else 0
 	tab=which
 	var inner = frame(which)
@@ -255,14 +284,15 @@ func open(which: String, message:="", keep:=false):
 		btn(tabs,t,open.bind(t),t==which,true)
 	status=text(inner,message if message else "%s   /   %s   •   Lv %d   •   %d skill points   •   %d / %d slots"%[d.name,R.CLASSES[d.job],d.level,d.points,r.used(),r.capacity()],15,MINT)
 	scroll=ScrollContainer.new()
-	scroll.custom_minimum_size=Vector2(875,405)
+	scroll.custom_minimum_size=Vector2(1015,432) if which=="Pack" else Vector2(875,405)
 	inner.add_child(scroll)
 	stack=VBoxContainer.new()
 	stack.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	stack.add_theme_constant_override("separation",7)
 	scroll.add_child(stack)
 	match which:
-		"Pack":inventory()
+		"Pack":wardrobe.draw(self)
+		"Craft":recipes()
 		"Skills":skills()
 		"Party","Farm":party(which=="Farm")
 		"Quests":quests()
@@ -273,7 +303,7 @@ func open(which: String, message:="", keep:=false):
 		"Chronicle":chronicle()
 	scroll.set_deferred("scroll_vertical",previous)
 	var foot := row(inner)
-	if g.camp_open:btn(foot,"Extract to Stonehaven",g.extract,true,true,43)
+	if g.camp_open:btn(foot,"Return to crystal",g.interact,true,true,43)
 	btn(foot,"Return to expedition" if g.active else "Return to town",close,false,true,43)
 
 func refresh(message := ""):
@@ -303,26 +333,12 @@ func info(it: Dictionary) -> String:
 	if it.unique:desc+="   •   Undying +%d HP"%(it.unique*8)
 	return desc
 
-func inventory():
-	section("Equipped   /   %d attack    %d armor    %d of 5 rings"%[r.damage(),r.armor(),r.ring_count()])
-	for it in d.gear:
-		var line := entry(r.name_of(it),info(it))
-		if it.slot:btn(line,"Remove",swap.bind(it,false))
-	section("Backpack")
-	if d.bag:btn(stack,"Sort by slot and power",sort_gear)
-	if not d.bag:text(stack,"Gear appears here when you collect it.",15,MUTED)
-	for it in d.bag:
-		var other: Dictionary=r.equipped(it.slot)
-		var diff: int = r.value(it)-r.value(other)
-		var line := entry(r.name_of(it),info(it)+"   •   %+d"%diff)
-		btn(line,"Unlock" if it.locked else "Lock",lock.bind(it))
-		btn(line,"Equip",swap.bind(it,true))
+func recipes():
 	section("Supplies   /   "+resources())
 	for k in 6:
 		var line := entry("%s  × %d"%[SUPPLY[k],d.items[k]])
 		if k!=4:btn(line,"Craft   •   3 G + 1 "+("parts" if k==3 else "herb")+"   /   %d%%"%min(100,65+8*r.skill("Alchemy")),craft.bind(k))
-	section("Crystals")
-	for gem in d.crystals:text(stack,gem.elem+"   /   Quality "+str(gem.quality),15)
+	btn(stack,"Back to pack",open.bind("Pack"))
 
 func sort_gear():
 	d.bag.sort_custom(func(a,b):return a.slot<b.slot if a.slot!=b.slot else r.value(a)>r.value(b))
@@ -521,10 +537,9 @@ func resolve(q):
 	refresh()
 
 func storage():
-	section("Protected stash   /   %d of %d"%[d.stash.size(),r.capacity(true)])
-	for it in d.stash:btn(entry(r.name_of(it),info(it)),"Take",transfer.bind(it,false))
-	section("Carried   /   remove equipped items or swap weapons first")
-	for it in d.bag:btn(entry(r.name_of(it),info(it)),"Store",transfer.bind(it,true))
+	text(stack,"Click gear to move it between your pack and the stash. Remove worn gear first.",15,MUTED)
+	wardrobe.transfers(self)
+	section("Materials")
 	for i in 4:
 		var line := entry("%s   •   %d carried   /   %d safe"%[MATERIAL[i],d.mats[i],d.safe[i]])
 		btn(line,"Store all",move_mats.bind(i,true))
@@ -562,6 +577,9 @@ func buildings():
 		if not level or key in ["Merchant","Farm"]:btn(line,"%d G   •   %d wood   •   %d ore"%[(20+5*i)*(level+1),2+level,1+level],build.bind(i))
 		else:text(line,"Open",15,MINT)
 	if d.town.has("Tavern"):
+		var appearance:=row(stack)
+		for key in ["cut","hair","tone"]:
+			btn(appearance,{"cut":"Hair style","hair":"Hair color","tone":"Skin tone"}[key]+"   ›",restyle.bind(key),false,true)
 		var line := entry("Stylist   /   equipment finish")
 		for j in 4:btn(line,["Original","Ruby","Jade","Azure"][j],tint.bind(j),d.tint==j)
 
@@ -583,6 +601,10 @@ func change_job(id:int):
 	d.bag.append(old)
 	d.gear.append(next)
 	refresh("Equipped "+r.name_of(next))
+
+func restyle(key):
+	d[key]=(d.get(key,0)+1)%{"cut":3,"hair":6,"tone":4}[key]
+	refresh("Look updated. Open Pack to inspect.")
 
 func tint(j):
 	d.tint=j

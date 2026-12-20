@@ -18,8 +18,26 @@ func run():
 	await snap("hub")
 	game.lodge.open("Pack")
 	await snap("pack")
+	game.d.job=0
+	game.d.gear.clear()
+	for i in 5:
+		var gear=game.record.item(6,i,true)
+		if i==0:
+			gear.name="Greatsword"
+			gear.elem="Frost"
+		game.d.gear.append(gear)
+	for i in 13:
+		var item=game.record.item(4,[0,0,0,0,0,0,1,2,3,4,4,4,4][i],true)
+		item.name=game.Figure.Kit.ITEMS[i]
+		if i<6:item.job=floori(i/2.0)
+		game.d.bag.append(item)
+	game.sync_in()
+	game.lodge.open("Pack")
+	await snap("armory")
+	game.lodge.close()
 	for r in 5:
 		game.d.job=r%3
+		game.record.equipped(0).name=game.R.BASIC[r%3]
 		if r==4:game.depths[r]=10
 		game.enter(r)
 		if r==4:game.barrage(game.enemies[0])

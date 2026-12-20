@@ -42,6 +42,28 @@ func run():
 	await button(g,"Elf")
 	await button(g,"Enter Stonehaven")
 	assert(g.d.job==2 and g.d.kind==2)
+	var helm=g.record.item(1,1,true)
+	g.d.bag.append(helm)
+	await press_key(KEY_I)
+	await process_frame
+	await process_frame
+	var found:=false
+	for cell in g.ui.find_children("*","Button",true,false):
+		if cell.tooltip_text==g.record.name_of(helm):
+			await click(cell.get_global_rect().get_center())
+			found=true
+			break
+	assert(found)
+	await button(g,"Try on")
+	assert(g.lodge.wardrobe.model.equipped_names.has("Helm") and g.record.equipped(1).is_empty())
+	await button(g,"Equip")
+	assert(g.record.equipped(1)==helm)
+	await button(g,"Hide armor")
+	assert(not g.lodge.wardrobe.model.equipped_names.has("Helm"))
+	await button(g,"Show armor")
+	await press_key(KEY_I)
+	assert(not g.frozen and g.player.equipped_names.has("Helm"))
+	print("PASS grid click, try on, equip, hide, show, close")
 	await button(g,"World map")
 	await button(g,"Caverns")
 	assert(g.active)

@@ -19,9 +19,17 @@ var frozen := false
 var region := 0
 var pos := Vector2.ZERO
 var yaw := 0.45
+var angular_speed:=0.0
+var zoom_target:=13.0
 var follow := Vector2.ZERO
 var aim := Vector2.RIGHT
-var player: Sprite3D
+const Figure=preload("res://scripts/figure.gd")
+var player:Figure
+var travel:=Vector2.ZERO
+var looking:=Vector2.DOWN
+var aim_hold:=0.0
+var queued:=-1
+var queue_time:=0.0
 var enemies := []
 var tiles := {}
 var seen := {}
@@ -34,7 +42,7 @@ var hint: Label
 var note: Label
 var audio:=preload("res://scripts/sound.gd").new()
 var warnings:=[]
-var sigils:=[]
+
 var clock := 0.0
 var cooldown := 0.0
 var invulnerable := 0.0
@@ -48,7 +56,8 @@ var minimap: Control
 var slash: MeshInstance3D
 var swing_time := 0.0
 var swing_angle := 0.0
-var hero_shade: MeshInstance3D
+
+var hud_portrait:Figure
 var hp_bar: ProgressBar
 var stamina_bar: ProgressBar
 var boss := false
@@ -63,11 +72,11 @@ var wilds:=preload("res://scripts/wilds.gd").new()
 var haven:=preload("res://scripts/haven.gd").new()
 var slot:=0
 var save_path:=""
-var save_prefix:="user://haven-world-"
+var save_prefix:="user://scorge05-"
 var floor_seed:int
+var layout_version:=5
 var depths:Array
 var cap:Array
-var faces:=[]
 var pets:={}
 var shots:=[]
 var hazards:=[]
@@ -113,12 +122,13 @@ func path_for(i:int)->String:
 	return save_prefix+"%d.cfg"%i
 
 func import_worlds():
-	if save_prefix!="user://haven-world-":return
+	if save_prefix!="user://scorge05-":return
 	for i in 3:
 		var target:=path_for(i)
 		if FileAccess.file_exists(target) or FileAccess.file_exists(target+".bak") or FileAccess.file_exists(target+".archived"):continue
 		var old:=R.new()
-		if old.load_slot("user://world-%d.cfg"%i):
+		if FileAccess.file_exists("user://haven-world-%d.cfg.archived"%i) and not FileAccess.file_exists("user://haven-world-%d.cfg"%i):continue
+		if old.load_slot("user://haven-world-%d.cfg"%i) or old.load_slot("user://world-%d.cfg"%i):
 			old.store(target)
 
 func legacy()->bool:
@@ -155,7 +165,7 @@ func sync_in():
 
 func checkpoint()->bool:
 	if active:
-		var state:={"region":region,"seed":floor_seed,"seen":seen.duplicate(),"mobs":[],"drops":[],"camp":warp.visible,"escaped":d.snapshot.get("escaped",false),"drink":drink,"used":shrine_used.duplicate(),"pact":pact.duplicate()}
+		var state:={"layout":layout_version,"region":region,"seed":floor_seed,"seen":seen.duplicate(),"mobs":[],"drops":[],"camp":warp.visible,"escaped":d.snapshot.get("escaped",false),"drink":drink,"used":shrine_used.duplicate(),"pact":pact.duplicate()}
 		for e in enemies:
 			var data:Dictionary=e.duplicate()
 			for key in ["body","shade","tag"]:data.erase(key)
@@ -168,7 +178,7 @@ func checkpoint()->bool:
 	return false
 
 func town(message:=""):
-	active=false
+	if active or d.dead or d.snapshot:return
 	audio.scene(0)
 	d.snapshot={}
 	if d.town.has("Bank"):
@@ -184,7 +194,7 @@ func clear_scene():
 	lodge.tab=""
 	shots.clear()
 	warnings.clear()
-	sigils.clear()
+
 	pets.clear()
 	hazards.clear()
 	sites.clear()
@@ -289,10 +299,13 @@ func enter(index:int,restoring:=false):
 	active = true
 	boss = depths[index] % 10 == 0
 	audio.scene(6 if boss else region+1)
-	tiles = Layout.generate(rng,region,boss)
+	layout_version=d.snapshot.get("layout",4) if restoring else 5
+	tiles = Layout.generate(rng,region,boss,layout_version)
 	pos = Vector2(Layout.START)
 	follow = pos
 	yaw = .45
+	angular_speed=0.0
+	camera.size=zoom_target
 	cooldown = 0
 	dodge = 0
 	invulnerable = 0.75
@@ -329,14 +342,16 @@ func enter(index:int,restoring:=false):
 	warp.visible = not boss
 	lantern(Layout.CAMP,MINT)
 	lantern(Layout.EXIT,GOLD)
-	faces=[Art.hero(d.job,0),Art.hero(d.job,1),Art.hero(d.job,2)]
-	player=actor(pos,faces[0])
-	player.render_priority=7
-	hero_shade = Art.shadow(player)
+	travel=Vector2.ZERO
+	looking=Vector2.DOWN
+	aim_hold=0.0
+	queued=-1
+	player=make_figure(pos,d)
 	var light := OmniLight3D.new()
 	light.light_color = Color("ffe1af")
 	light.light_energy = 2.3
 	light.omni_range = 5
+	light.position.y=1.8
 	player.add_child(light)
 	slash = Art.slash_mesh()
 	dungeon.add_child(slash)
@@ -395,7 +410,7 @@ func enter(index:int,restoring:=false):
 	var hud := panel(Vector2(22,20),295)
 	hud.get_parent().mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var badge=lodge.row(hud)
-	lodge.icon(badge,faces[0],43)
+	hud_portrait=lodge.Wardrobe.preview(badge,d,43,43,-.24)
 	label(badge,d.name+"   /   "+R.CLASSES[d.job].to_upper(),14,GOLD)
 	hp_bar = meter(hud,Color("d65854"),110)
 	mana_bar=meter(hud,Color("748eed"),100)
@@ -600,13 +615,32 @@ func meter(parent: Node,color: Color,limit: int) -> ProgressBar:
 	parent.add_child(gauge)
 	return gauge
 
+func make_figure(at:Vector2,data:Dictionary,role:=-1)->Figure:
+	var f:=Figure.new()
+	dungeon.add_child(f)
+	f.position=xyz(at)
+	f.dress(data,role)
+	var shade:=MeshInstance3D.new()
+	var disk:=CylinderMesh.new()
+	disk.top_radius=.5
+	disk.bottom_radius=.5
+	disk.height=.008
+	disk.radial_segments=16
+	shade.mesh=disk
+	shade.position.y=.04
+	shade.scale.z=.71
+	var shadow_material:=StandardMaterial3D.new()
+	shadow_material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	shadow_material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	shadow_material.albedo_color=Color("100b21bc")
+	shade.material_override=shadow_material
+	f.add_child(shade)
+	return f
+
 func equipment_effects():
-	for gem in sigils:gem.queue_free()
-	sigils.clear()
-	for it in d.gear:
-		if it.slot==0 and not it.elem:continue
-		var tint:=Color(R.COLORS[it.elem]) if it.slot==0 else MINT if it.slot==4 else GOLD
-		sigils.append(block(Vector3.ZERO,Vector3(.065,.13,.065),tint,true))
+	if is_instance_valid(player):player.dress(d)
+	if is_instance_valid(hud_portrait):hud_portrait.dress(d)
+	for a in d.members:pet_gear(a)
 
 func refresh():
 	var bars:=[hp_bar,mana_bar,stamina_bar]
@@ -622,7 +656,7 @@ func refresh():
 	if pact.get("state")=="sealed":objectives.text+="Pact   •   %d left"%enemies.size()
 	objectives.get_parent().get_parent().visible=not objectives.text.is_empty()
 	belt.queue_redraw()
-	if pos.distance_to(Vector2(Layout.CAMP))<1.8 and warp.visible:
+	if at_crystal():
 		hint.text = "[E]  Observe the warp crystal"
 	elif pos.distance_to(Vector2(Layout.EXIT))<1.8:
 		hint.text = "[E]  Descend" if not boss or enemies.is_empty() else "Defeat the guardian to unseal these stairs"
@@ -636,13 +670,18 @@ func update_camera(dt: float):
 	var mouse := get_viewport().get_mouse_position()
 	var width := get_viewport().get_visible_rect().size.x
 	var delta := clampf((mouse.x/width-.5)*2,-1,1)
-	if absf(delta)>.8 and mouse.x>0 and mouse.x<width:
-		yaw += signf(delta)*(absf(delta)-.8)*7*dt
-	camera.position = xyz(follow)+Vector3(0,15,11).rotated(Vector3.UP,yaw)
+	var target:=0.0
+	if absf(delta)>.84 and mouse.x>0 and mouse.x<width and dt<.5:
+		target=signf(delta)*smoothstep(.84,1.,absf(delta))*1.48
+	angular_speed=lerpf(angular_speed,target,1.-exp(-dt*12))
+	yaw+=angular_speed*dt
+	camera.size=lerpf(camera.size,zoom_target,1.-exp(-dt*14))
+	camera.position = xyz(follow)+Vector3(0,13,13).rotated(Vector3.UP,yaw)
 	camera.look_at(xyz(follow))
 	var hit = Plane(Vector3.UP,0).intersects_ray(camera.project_ray_origin(mouse),camera.project_ray_normal(mouse))
 	if hit != null:
-		aim = (Vector2(hit.x,hit.z)-pos).normalized()
+		var offset:=Vector2(hit.x,hit.z)-pos
+		if offset.length()>.24:aim=offset.normalized()
 
 func clear_path(a: Vector2,b: Vector2) -> bool:
 	var steps := ceili(a.distance_to(b)*4)
@@ -678,7 +717,11 @@ func popup(at:Vector2,words:String,color:Color):
 	t.tween_callback(l.queue_free)
 
 func strike(heavy:bool):
-	if cooldown>0:return
+	if cooldown>0:
+		if cooldown<.16:
+			queued=int(heavy)
+			queue_time=.18
+		return
 	var w:=record.equipped(0)
 	var cost:=16 if heavy else 5
 	if d.job==2:
@@ -690,6 +733,8 @@ func strike(heavy:bool):
 	audio.cue(["sword","bow","spell"][d.job])
 	combo=(combo+1)%3 if chain>0 else 0
 	chain=.85
+	aim_hold=.41
+	player.strike(heavy,combo)
 	var speed:float=1+.06*w.speed+.01*record.rings("Haste ring")+.15*int(w.title=="Swift" or w.elem=="Lightweight")+.1*int(d.job==2 and d.kind==2)
 	cooldown=(.53 if heavy else .32)*(1.25 if w.name in R.OTHER else 1.0)*(1.45 if stamina<8 else 1.0)/speed
 	var crit:=randf()<.06+.03*record.skill("Mastery")
@@ -768,8 +813,20 @@ func hit(e:Dictionary,power:int,elem:="",heavy:=false,crit:=false):
 	if e.hp<=0:remove_enemy(e,false)
 
 func drop(at:Vector2,data:Dictionary):
-	var node:=block(xyz(at,.28),Vector3.ONE*.25,GOLD if data.has("slot") else MINT,true)
-	node.rotation.z=PI/4
+	var node:=Node3D.new()
+	dungeon.add_child(node)
+	node.position=xyz(at,.46)
+	if data.has("slot"):
+		var k:=Figure.Kit.new()
+		k.equip(data)
+		var piece:=k.finish(node)
+		piece.position.y=-.15 if data.slot==0 else 0.
+		piece.scale=Vector3.ONE*(.049 if data.slot==0 else .067)
+		piece.rotation.z=-.52
+	else:
+		var crystal:=block(Vector3.ZERO,Vector3(.28,.4,.28),Color(R.COLORS[data.elem]),true)
+		crystal.reparent(node,false)
+		crystal.rotation.z=PI/4
 	loot.append({"pos":at,"data":data,"node":node})
 
 func collect():
@@ -858,7 +915,23 @@ func add_pet(a:Dictionary):
 	var body:=actor(pos,Art.pet(a),.73)
 	Art.shadow(body)
 	tag(body,MINT).text="◆"
-	pets[a.id]={"body":body,"pos":pos,"rest":0.0}
+	pets[a.id]={"body":body,"pos":pos,"rest":0.0,"pieces":[]}
+	pet_gear(a)
+
+func pet_gear(a:Dictionary):
+	if not pets.has(a.id):return
+	var pet:Dictionary=pets[a.id]
+	for old in pet.pieces:old.queue_free()
+	pet.pieces.clear()
+	for key in ["weapon","ring"]:
+		if not a.get(key,{}):continue
+		var model:=Figure.Kit.new()
+		model.equip(a[key])
+		var part:=model.finish(pet.body)
+		part.scale=Vector3.ONE*.075
+		part.position=Vector3(.68,-.14,.3) if key=="weapon" else Vector3(-.49,.31,.38)
+		part.rotation.z=-.65 if key=="weapon" else 0.
+		pet.pieces.append(part)
 
 func companions(dt:float):
 	for a in d.members.duplicate():
@@ -894,6 +967,7 @@ func companions(dt:float):
 		if p.pos.distance_to(pos)>8:p.pos=pos
 		p.body.position=xyz(p.pos,.58+sin(clock*7)*.04)
 		p.body.flip_h=(goal-p.pos).rotated(yaw).x<0
+		for part in p.pieces:part.rotation.y=yaw
 
 func _physics_process(dt: float):
 	if haven.live and not frozen:
@@ -903,6 +977,11 @@ func _physics_process(dt: float):
 		return
 	clock += dt
 	cooldown = maxf(0,cooldown-dt)
+	aim_hold=maxf(0,aim_hold-dt)
+	queue_time-=dt
+	if queued>=0 and cooldown<=0:
+		if queue_time>0:strike(bool(queued))
+		queued=-1
 	dodge = maxf(0,dodge-dt)
 	invulnerable = maxf(0,invulnerable-dt)
 	notice_time -= dt
@@ -929,17 +1008,14 @@ func _physics_process(dt: float):
 	chain-=dt
 	d.slow-=dt
 	var motion:=dash_dir*9 if dodge>0 else direction*(5.5 if sprint else 3.6)*(1+.06*record.perk("Stride"))*(.52 if d.slow>0 else 1.0)
-	pos=move(pos,motion*dt,true)
-	player.position=xyz(pos,.76+absf(sin(clock*10))*.07*direction.length())+xyz(aim)*minf(.14,cooldown*.36)
-	hero_shade.position.y=.032-player.position.y
-	var local:=aim.rotated(yaw)
-	player.texture=faces[1 if absf(local.x)>.61 else 2 if local.y<0 else 0]
-	player.flip_h=local.x<0
-	player.modulate=Color("ffa868") if holding and charge>.32 else Color("ff9184") if invulnerable>.35 else Color(["ffffff","ff9898","97ffbe","98cdff"][d.tint])
-	for i in sigils.size():
-		var angle:=clock*1.9+TAU*i/sigils.size()
-		sigils[i].position=xyz(pos+Vector2.RIGHT.rotated(angle)*.64,.6+.17*sin(2*angle))
-		sigils[i].rotation=Vector3(clock,angle,PI/4)
+	var before:=pos
+	travel=travel.move_toward(motion,dt*(45 if direction.length()>0 else 60)) if dodge<=0 else Vector2.ZERO
+	pos=move(pos,(motion if dodge>0 else travel)*dt,true)
+	player.position=xyz(pos)
+	if dodge>0:looking=dash_dir
+	elif holding or aim_hold>0:looking=aim
+	elif direction.length()>0:looking=direction
+	player.animate(dt,(pos-before)/maxf(dt,.0001),looking,charge if holding else 0.0,dodge)
 	var cell:=Vector2i(pos.round())
 	if cell!=last_cell:
 		last_cell=cell
@@ -956,7 +1032,8 @@ func _physics_process(dt: float):
 	fly(dt)
 	companions(dt)
 	for l in loot:
-		l.node.rotation.y+=3*dt
+		l.node.rotation.y+=1.8*dt
+		l.node.position=xyz(l.pos,.53+.085*sin(clock*3))
 		if pos.distance_to(l.pos)<1.3 and record.used()>=record.capacity():say("Pack full. Equipment left on the floor.")
 	collect()
 	for e in enemies.duplicate():
@@ -1112,6 +1189,7 @@ func think(e:Dictionary,dt:float):
 func hurt(amount:int,e:Dictionary):
 	var damage:=maxi(1,amount-record.armor())
 	audio.cue("hit")
+	player.stumble=.33
 	hp-=damage
 	invulnerable=.54
 	popup(pos,"−"+str(damage),Color("ff8275"))
@@ -1170,6 +1248,7 @@ func archive_memorial():
 		lodge.profiles()
 
 func finish_floor(returning:=false):
+	if returning and not (boss and crystal_dialogue()):return
 	if boss and enemies:return
 	var full:bool=enemies.is_empty() and not d.snapshot.get("escaped",false)
 	audio.cue("gain")
@@ -1207,6 +1286,8 @@ func finish_floor(returning:=false):
 			d.pending={"returning":returning,"picks":[]}
 			roll_perks()
 	if returning:
+		active=false
+		d.snapshot={}
 		if d.pending:
 			town("Floor cleared.")
 			show_perks()
@@ -1244,7 +1325,14 @@ func choose(key:String):
 	checkpoint()
 	lodge.close()
 
+func at_crystal()->bool:
+	return active and is_instance_valid(warp) and warp.visible and pos.distance_to(Vector2(Layout.CAMP))<1.8 and (not boss or enemies.is_empty())
+
+func crystal_dialogue()->bool:
+	return at_crystal() and frozen and camp_open and lodge.tab=="Crystal" and is_instance_valid(lodge.overlay)
+
 func extract():
+	if not crystal_dialogue():return
 	if boss:finish_floor(true)
 	else:
 		checkpoint()
@@ -1253,6 +1341,8 @@ func extract():
 		d.rescue=false
 		d.shelved[region]=d.snapshot
 		record.log_event("Extracted from "+REGIONS[region]+" F"+str(depths[region]))
+		active=false
+		d.snapshot={}
 		town("Extracted safely. Your floor and perks are preserved.")
 
 func at_altar()->bool:
@@ -1289,8 +1379,9 @@ func pay_pact(at:Vector2):
 
 func interact():
 	if at_altar():return bargain()
-	if pos.distance_to(Vector2(Layout.CAMP))<1.8 and warp.visible:
+	if at_crystal():
 		camp_open=true
+		lodge.tab="Crystal"
 		var box=lodge.frame("The warp crystal")
 		lodge.text(box,"It glows with otherworldly light. The ward holds.")
 		lodge.btn(box,"Return to Stonehaven",extract,true)
@@ -1337,11 +1428,15 @@ func supply(i:int):
 		d[key]=minf(cap[k],d[key]+45)
 	d.items[i]-=1
 	drink=1.2
+	player.drink=.62
 
 func _unhandled_input(event: InputEvent):
 	if not active:
 		if haven.live and not frozen:return haven.input(event)
-		if lodge.tab and not d.pending and event.is_action_pressed("ui_cancel"):lodge.close()
+		if lodge.tab and not d.pending and (event.is_action_pressed("ui_cancel") or (lodge.tab=="Pack" and event is InputEventKey and event.pressed and event.keycode==KEY_I and not event.echo)):lodge.close()
+		return
+	if frozen and lodge.tab=="Pack" and event is InputEventKey and event.pressed and event.keycode==KEY_I and not event.echo:
+		lodge.close()
 		return
 	if event.is_action_pressed("ui_cancel"):
 		if frozen:
@@ -1359,13 +1454,13 @@ func _unhandled_input(event: InputEvent):
 				holding = false
 				strike(charge>=.32)
 		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-			camera.size = clampf(camera.size+(-1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1),8,22)
+			zoom_target = clampf(zoom_target+(-1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1),8,22)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_SPACE:
 				if stamina>=20 and dodge<=0:
 					audio.cue("step")
-					dash_dir = aim
+					dash_dir = travel.normalized() if travel.length()>.4 else aim
 					dodge = .22
 					invulnerable = .31
 					stamina -= 20

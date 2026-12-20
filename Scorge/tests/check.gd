@@ -56,6 +56,9 @@ func run():
 		assert(g.frozen and g.camp_open)
 		l.open("Storage")
 		g.extract()
+		assert(g.active)
+		g.interact()
+		g.extract()
 		assert(not g.active and g.depths[i]==1)
 		await process_frame
 	print("PASS class combat, slots, save penalty, reload and camp extraction")
@@ -122,6 +125,14 @@ func run():
 	g.select_slot(0)
 	assert(g.d.members.size()==1 and g.depths[0]==2)
 	g.town()
+	g.extract()
+	g.finish_floor(true)
+	assert(g.active and not g.haven.live)
+	g.warp.visible=true
+	g.pos=Vector2(Layout.CAMP)
+	g.interact()
+	g.extract()
+	assert(g.haven.live)
 	l.open("Farm")
 	l.transfer_pet(g.d.members[0],true)
 	l.close()
@@ -139,6 +150,7 @@ func run():
 	g.pos=Vector2(Layout.CAMP)
 	g.collect()
 	assert(g.d.bag.any(func(it):return it.elem=="Fire"))
+	g.interact()
 	g.extract()
 	g.choose(g.d.pending.picks[0])
 	assert(not g.active and g.depths[0]==11 and g.d.farm_gold>0)
@@ -170,12 +182,21 @@ func run():
 		var before=g.hp
 		g.update_attacks(2.0)
 		assert(g.hp<before and g.warnings.is_empty())
-		g.town()
+		g.pos=Vector2(Layout.CAMP)
+		g.interact()
+		g.extract()
+		assert(g.active and not g.warp.visible)
+		g.hit(boss,10000)
+		g.interact()
+		g.extract()
+		if g.d.pending:g.choose(g.d.pending.picks[0])
 	g.depths[4]=1
 	g.enter(4)
 	var seed_before=g.floor_seed
 	var foe=g.enemies[0]
 	foe.hp=4
+	g.pos=Vector2(Layout.CAMP)
+	g.interact()
 	g.extract()
 	g.enter(4)
 	assert(g.floor_seed==seed_before and g.enemies[0].hp==4)
@@ -236,6 +257,8 @@ func run():
 	assert(g.frozen)
 	g.seal()
 	var rank=g.enemies[0].rank
+	g.pos=Vector2(Layout.CAMP)
+	g.interact()
 	g.extract()
 	g.enter(0)
 	assert(g.pact.state=="sealed" and g.enemies[0].rank==rank)

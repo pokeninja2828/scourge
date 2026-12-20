@@ -1,14 +1,24 @@
-# Scorge 0.4 • Expedition preview
+# Scorge 0.5 • Character and equipment preview
 
 ## Play on PC
 
 1. Extract the whole archive into a new folder. Keep your earlier project if you want to compare builds.
 2. Open Godot 4.8 Standard. Choose Import, then the new Scorge/project.godot.
 3. Wait for the art import to finish. Press F5, Fn + F5 or the play triangle in the top right. The menu and levels are built at runtime.
-4. Pick a character slot. On the same computer 0.4 automatically copies available 0.3 worlds into unused slots. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
+4. Pick a character slot. On the same computer version 0.5 copies existing 0.4 worlds into unused slots, with 0.3 as a fallback. Resume returns you to the expedition. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
 5. Try Regular mode first. Use WASD to walk through Stonehaven. Approach a shopkeeper and press E, or press Esc for the town menu. Take a contract with Q. Use M or the central portal to choose the Caverns. The field guide is available in town and on the character screen.
 
-## New in 0.4
+## New in 0.5
+
+- Human, orc and elf share an articulated 3D base. Choose a haircut, hair color and skin tone during creation. The stylist in Town Hall can change these once the tavern opens.
+- Press I to open or close the Pack. Rotate your character with the arrows. Select an item, then use Try on to preview or Equip to apply it. Armor visibility leaves its stats intact. Click a worn piece to remove it. A weapon must be replaced with one your class can use. The five ring boxes also show your bound allies.
+- The 30-slot grid expands in pages. A supply stack holds six items. Open Craft supplies to make consumables. The storage screen moves gear directly between grids with one click.
+- Gear models cover the shortsword, greatsword, yew bow, crossbow, ash staff, sun totem, helm, cuirass, greaves and four stat rings. Crystal color, selected titles, upgrades and unique equipment affect the finish. Bound creatures can display their weapon and ring. Domination rings are single-use supplies.
+- Movement steers your body. Hold an attack to face the mouse and release to fire. A click just before the cooldown ends queues the next attack. Scroll to zoom in town and on expeditions.
+- Stonehaven has nine resident roles, moving townsfolk, forge sparks, chimney smoke, birds and shifting lights. New floors have region-specific chambers, routes and arenas. Imported floors keep the previous layout until you advance.
+- During a live expedition, Stonehaven is reachable only by interacting with an active warp crystal. The camp service menu takes you back to the crystal dialogue. Saving, quitting, ordinary menus and stairs do not extract. New characters and regular resurrection still begin in Stonehaven.
+
+## Exploration
 
 - Stonehaven is now a walkable settlement. Dim buildings need repairs at Town Hall. Check the farm after depositing a creature. Up to three residents appear outside.
 - Look for the small violet gate near the entrance on ordinary floors. Press E to see its optional bargain. Every remaining enemy gains 35% health and three attack ranks. Clear the floor for a quality 3 crystal. A hunter escaping breaks the deal. Camp extraction preserves it. You can decline or ignore the gate.
@@ -17,7 +27,7 @@
 
 ## First expedition
 
-Move relative to the camera using WASD. Hold Shift to sprint. Aim near an enemy's feet. Click for basic attacks or hold for a third of a second and release for a heavy attack. The warrior cleaves, a ranger's charged arrows pierce and a mage's charged bolt explodes. Space dodges toward the cursor. Dodge out of orange rings before the attack lands. Move the pointer to either horizontal edge to turn continuously and scroll to zoom.
+Move relative to the camera using WASD. Hold Shift to sprint. Aim near an enemy's feet. Click for basic attacks or hold for a third of a second and release for a heavy attack. The warrior cleaves, a ranger's charged arrows pierce and a mage's charged bolt explodes. Space dodges in your movement direction, or toward the cursor while stationary. Dodge out of orange rings before the attack lands. Move the pointer to either horizontal edge to turn continuously and scroll to zoom.
 
 | Key | Action |
 | --- | --- |
@@ -49,10 +59,10 @@ The **gold stairs** in the far corner advance the floor. You can skip most fight
 
 Use Esc, then Save and quit before stopping Godot. F8 is a hard stop. Floor starts and many menu actions create checkpoints. A normal resume returns you to the entrance and preserves floor state. Quitting in combat deducts 5% of maximum HP and can kill you. Repeated combat quits in Hardcore can attract hunters. A crash can lose progress since the last checkpoint.
 
-Saves live in the Scorge-Godot-Preview user folder. On Windows look under %APPDATA%/Scorge-Godot-Preview. Keep a backup before experimenting. The new files are haven-world-0.cfg to haven-world-2.cfg with rotating backups. The old stonehaven.cfg is read only for import. Browser progress is separate.
+Saves live in the Scorge-Godot-Preview user folder. On Windows look under %APPDATA%/Scorge-Godot-Preview. Keep a backup before experimenting. The new files are scorge05-0.cfg to scorge05-2.cfg with rotating backups. The old stonehaven.cfg is read only for import. Browser progress is separate.
 
 ## Current scope
 
-This is a playable development build. It uses generated directional class sprites with mirrored profiles, movement bob, attack effects and orbiting equipment lights. Full eight-direction animation, species-specific body customization and visible armor layers are future work. Shops and services open menus. NPCs reuse class artwork. The town camera follows movement with a fixed facing. Rescues, rival memories, conquest, companion loyalty, item balance and class skills are early versions. Some planned systems, including advanced mutations, NPC caravans, elaborate dialogue and remappable controls, remain unfinished. The initial music is synthesized in Godot.
+This is a playable development build. Character geometry and joint animation are generated in Godot. Most enemies and buildings still use sprite artwork. The new procedural poses can clip in some combinations. Slot grids cover the Pack and stash. Specialists such as the forge still use lists. Balance, extended sessions, audio mix and performance on Windows need playtesting.
 
-The included tests use temporary names. Run in an isolated Godot user directory after import. Use godot --headless --path Scorge -s res://tests/check.gd and repeat with controls.gd. gallery.gd requires a graphical display. These checks exercise systems and render staged scenes. Full Windows hardware, audio balance and long-run difficulty testing remain open.
+The included tests use temporary names. Run after import with an isolated Godot user directory. Use godot --headless --path Scorge -s res://tests/check.gd and repeat with controls.gd and outfit.gd. The gallery.gd test requires a graphical display and stages equipment and actors for inspection.
