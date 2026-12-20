@@ -76,14 +76,16 @@ var wilds:=preload("res://scripts/wilds.gd").new()
 var haven:=preload("res://scripts/haven.gd").new()
 var slot:=0
 var save_path:=""
-var save_prefix:="user://scorge09-"
+var save_prefix:="user://scorge10-"
 var floor_seed:int
 var layout_version:=5
 var depths:Array
 var cap:Array
 var pets:={}
 var shots:=[]
-var hazards:=[]
+var hunter_used:=false
+const Trap=preload("res://scripts/trap.gd")
+var trap_plates:=[]
 var sites:=[]
 var shrine_used:={}
 var pact:={}
@@ -126,11 +128,16 @@ func path_for(i:int)->String:
 	return save_prefix+"%d.cfg"%i
 
 func import_worlds():
-	if save_prefix!="user://scorge09-":return
+	if save_prefix!="user://scorge10-":return
 	for i in 3:
 		var target:=path_for(i)
 		if FileAccess.file_exists(target) or FileAccess.file_exists(target+".bak") or FileAccess.file_exists(target+".archived"):continue
 		var old:=R.new()
+		var recent:="user://scorge09-%d.cfg"%i
+		if FileAccess.file_exists(recent+".archived") and not FileAccess.file_exists(recent):continue
+		if old.load_slot(recent):
+			old.store(target)
+			continue
 		var current:="user://scorge08-%d.cfg"%i
 		if FileAccess.file_exists(current+".archived") and not FileAccess.file_exists(current):continue
 		if old.load_slot(current):
@@ -190,7 +197,7 @@ func sync_in():
 
 func checkpoint()->bool:
 	if active:
-		var state:={"layout":layout_version,"region":region,"seed":floor_seed,"seen":seen.duplicate(),"mobs":[],"drops":[],"camp":warp.visible,"escaped":d.snapshot.get("escaped",false),"drink":drink,"used":shrine_used.duplicate(),"pact":pact.duplicate()}
+		var state:={"hunter_used":hunter_used,"layout":layout_version,"region":region,"seed":floor_seed,"seen":seen.duplicate(),"mobs":[],"drops":[],"camp":warp.visible,"escaped":d.snapshot.get("escaped",false),"drink":drink,"used":shrine_used.duplicate(),"pact":pact.duplicate()}
 		for e in enemies:
 			var data:Dictionary=e.duplicate()
 			for key in ["body","shade","tag"]:data.erase(key)
@@ -226,7 +233,8 @@ func clear_scene():
 	warnings.clear()
 
 	pets.clear()
-	hazards.clear()
+	trap_plates.clear()
+	hunter_used=false
 	sites.clear()
 	shrine_used.clear()
 	pact={}
@@ -392,34 +400,25 @@ func enter(index:int,restoring:=false):
 	if not boss:
 		for n in 10:
 			var location:Vector2=candidates.pop_at(rng.randi_range(0,candidates.size()-1))
-			hazards.append(location)
-			var hazard_color:=Color(["f06535","edb054","5fd9ff","a4e141","ad6be4"][index])
-			var glyph:=TorusMesh.new()
-			glyph.inner_radius=.43
-			glyph.outer_radius=.49
-			glyph.rings=12
-			glyph.ring_segments=5
-			var trap:=block(xyz(location,.053),Vector3.ONE,hazard_color,true)
-			trap.mesh=glyph
-			for k in 5:
-				var pt:=location+Vector2.RIGHT.rotated(TAU*k/5)*.21
-				var tooth:=block(xyz(pt,.095),Vector3(.09,.21,.09),hazard_color,true)
-				tooth.rotation.z=.38
+			if n<4:add_machine(location,Vector2.DOWN,Trap.Type.PLATE,0.)
 	if restoring:shrine_used=d.snapshot.get("used",{}).duplicate()
 	if not boss:
 		for kind in 3:
 			var at:Vector2=candidates.pop_at(rng.randi_range(0,candidates.size()-1))
+			if kind==2 and not has_survivor(floor_seed):continue
 			if not shrine_used.has(kind):landmark(kind,at)
+		place_wall_traps(candidates)
 	if restoring:
 		seen=d.snapshot.seen.duplicate()
 		warp.visible=d.snapshot.camp
 		for e in d.snapshot.mobs:
 			if not e.id or record.find_hunter(e.id):spawn(e.duplicate(true))
+		hunter_used=hunter_used or d.snapshot.get("hunter_used",false) or d.snapshot.get("escaped",false)
 		for l in d.snapshot.drops:drop(l[0],l[1])
 	else:populate(candidates)
-	if d.ambush:
-		for h in d.rivals:
-			if h.role=="Hunter" and enemies.all(func(e):return e.id!=h.id):make_enemy(Vector2(7,6),h)
+	if d.ambush and not boss and not hunter_used:
+		var local:=record.rivals(region,"Hunter")
+		if local:make_enemy(Vector2(7,6),local.pick_random())
 	if not boss:
 		pact=d.snapshot.get("pact",{}).duplicate()
 		if not pact:
@@ -523,6 +522,36 @@ func ignore_mouse(n:Node):
 	for child in n.get_children():ignore_mouse(child)
 
 const SITE_NAMES=["Healing shrine","Abandoned camp","Lost survivor"]
+func add_machine(at:Vector2,axis:Vector2,kind:int,offset:float):
+	var trap:=Trap.new()
+	dungeon.add_child(trap)
+	trap.setup(at,axis,kind,offset)
+	trap_plates.append(trap)
+
+func place_wall_traps(candidates:Array):
+	# Reserve the entire firing lane. No walls, camp, loot sites or intersecting jets.
+	var open:Dictionary={}
+	for tile in candidates:open[Vector2i(tile)]=true
+	var start:=absi(floor_seed)%candidates.size()
+	var count:=0
+	for j in candidates.size():
+		var at:=Vector2i(candidates[(j+start)%candidates.size()])
+		if not open.has(at):continue
+		for axis in [Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP,Vector2i.RIGHT]:
+			if tiles.has(at-axis) or not open.has(at+axis) or not open.has(at+axis*2):continue
+			var mode:=Trap.Type.FIRE if count%2 else Trap.Type.LANCES
+			add_machine(Vector2(at),Vector2(axis),mode,fmod(count*1.43,Trap.PERIOD))
+			for n in 3:open.erase(at+axis*n)
+			count+=1
+			if count==6:return
+			break
+
+static func has_survivor(token:int)->bool:
+	return absi(token)%100<12
+
+func survivor_data()->Dictionary:
+	return haven.survivor(floor_seed,region,depths[region],REGIONS[region])
+
 func landmark(kind:int,at:Vector2):
 	var base:=block(xyz(at,.12),Vector3(1.1,.24,1.1),Color("65515a"))
 	var parts:=[]
@@ -532,10 +561,14 @@ func landmark(kind:int,at:Vector2):
 			Art.shadow(site)
 			parts.append(site)
 		2:
-			var npc:=actor(at,Art.hero(absi(floor_seed)%3,0),.8)
-			npc.modulate=Color("bad8ff")
+			var person:=survivor_data()
+			var npc:=make_figure(at,person.look,person.role)
+			npc.position.y=.24
+			npc.scale=Vector3.ONE*.86
 			parts.append(npc)
-			tag(npc,GOLD).text="!"
+			var marker:=tag(npc.label_anchor,GOLD)
+			marker.position.y=.46
+			marker.text="!  "+person.name
 	for part in parts:part.reparent(base)
 	sites.append({"kind":kind,"pos":at,"body":base})
 
@@ -559,7 +592,7 @@ func visit(site:Dictionary):
 			say("You find equipment in the abandoned camp.")
 		2:
 			d.rescue=true
-			say("Clear this floor and descend to bring the survivor home.")
+			say(survivor_data().name+"   /   Please clear the way to the stairs. I can follow you home.")
 	checkpoint()
 
 func make_ward():
@@ -624,6 +657,15 @@ func tag(body:Node3D,tint:Color)->Label3D:
 
 func spawn(e:Dictionary):
 	var rival:=record.find_hunter(e.id)
+	if rival and not e.guardian:
+		if hunter_used or boss:return
+		hunter_used=true
+		if not e.has("hunt"):
+			e.hunt=true
+			var life:int=205+e.rank*17+int(rival.title=="Mad")*45
+			e.hp=ceili(float(e.hp)*life/e.max)
+			e.max=life
+			e.pulse=1.65
 	if rival:
 		e.scale+=.065*rival.stage if not e.has("crowned") else 0.0
 		e.crowned=true
@@ -848,7 +890,7 @@ func strike(heavy:bool,held:=0.):
 		shots.append({"node":bolt,"pos":pos,"dir":aim,"time":.85,"heavy":heavy,"power":power,"elem":w.elem,"crit":crit,"hit":[],"physical":d.job==1})
 		return
 	melee={"power":power,"heavy":heavy,"elem":w.elem,"crit":crit,"hit":[],"phase":0.,
-		"spin":combo==2 and w.name=="Shortsword","over":combo==2 and w.name=="Greatsword",
+		"thrust":player.thrust(),"spin":combo==2 and w.name=="Shortsword","over":combo==2 and w.name=="Greatsword",
 		"side":-1. if combo==1 else 1.,"aim":aim}
 
 func contact():
@@ -860,20 +902,20 @@ func contact():
 		m.smash=true
 		wilds.smash(pos,2.4 if m.heavy else 1.97,true)
 	var phase:=Figure.cut_phase(t)
-	var arc:=1.71 if m.heavy else 1.28
+	var arc:=.5 if m.thrust else 1.71 if m.heavy else 1.28
 	var previous:float=m.phase
 	m.phase=phase
 	# Sweep the interval since the last physics tick to catch fast edges.
 	for e in enemies.duplicate():
 		if m.hit.has(e):continue
 		var delta:Vector2=e.pos-pos
-		if delta.length()>=(2.65 if m.heavy else 2.06) or not clear_path(pos,e.pos):continue
+		if delta.length()>=(2.65 if m.heavy else 2.06)+(.48 if m.thrust else 0.) or not clear_path(pos,e.pos):continue
 		var angle:float=m.aim.angle_to(delta)
 		var target:float
 		if m.spin:target=fposmod(.93-angle,TAU)/TAU
 		else:
 			if absf(angle)>arc:continue
-			target=.61 if m.over else .5+.5*angle*m.side/arc
+			target=.61 if m.over or m.thrust else .5+.5*angle*m.side/arc
 		if target<previous-.07 or target>phase+.07:continue
 		m.hit.append(e)
 		hit(e,m.power,m.elem,m.heavy,m.crit)
@@ -952,7 +994,7 @@ func hit(e:Dictionary,power:int,elem:="",heavy:=false,crit:=false):
 		"Lightning":e.stun=.36
 		"Light":hp=minf(cap[0],hp+2)
 		"Darkness":power+=ceili((e.max-e.hp)*.1)
-	if heavy and not e.guardian:
+	if heavy and not e.guardian and not h:
 		e.wind=0.0
 		e.rest=.45
 	power=Beast.defense(e.look,power)
@@ -1014,18 +1056,9 @@ func remove_enemy(e:Dictionary,bound:bool):
 				if other.id or other.pos.distance_to(e.pos)>5:continue
 				var avenger:=record.hunter(region,e.rank+1)
 				if avenger:
-					other.id=avenger.id
-					other.name=avenger.name
 					inherit_beast(avenger,other)
-					other.look=avenger.look
-					var shown:bool=other.body.visible
-					other.body.queue_free()
-					other.scale=1.22
-					dress_enemy(other,avenger)
-					other.body.visible=shown
-					other.hp+=30
-					other.max+=30
-					say(avenger.name+" swears vengeance!")
+					avenger.memory.append("Swore vengeance in "+REGIONS[region])
+					say(avenger.name+" will hunt you on a later floor.")
 				break
 	if not bound:
 		d.kills+=1
@@ -1128,7 +1161,7 @@ func companions(dt:float):
 			if a.cmd!="Ranged":goal=target.pos
 			if p.rest<=0 and p.pos.distance_to(target.pos)<(6.0 if a.cmd=="Ranged" else 1.4+Beast.extension(a.look)):
 				hit(target,6+d.level+a.training*2+3*record.skill("Bond")+int(record.value(a.get("weapon",{}))*.4),["Fire","Lightning","Frost","Light","Darkness"][a.zone])
-				p.rest=.96
+				p.rest=1.05
 		elif a.cmd=="Find" and loot:
 			goal=loot[0].pos
 			if p.pos.distance_to(goal)<1:loot[0].pos=pos
@@ -1162,9 +1195,9 @@ func _physics_process(dt: float):
 	aftermath.tick(self,dt)
 	var direction := Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W))).normalized().rotated(-yaw)
 	var sprint := Input.is_key_pressed(KEY_SHIFT) and stamina>2 and direction.length()>0
-	stamina=clampf(stamina+(-18 if sprint else 12+3*record.perk("Breath"))*dt,0,cap[2])
-	hp=minf(cap[0],hp+(.75+.4*record.skill("Mending")+.8*record.perk("Renewal"))*dt)
-	d.mp=minf(cap[1],d.mp+((6 if direction==Vector2.ZERO else 3)+2*record.perk("Clarity"))*dt)
+	stamina=clampf(stamina+(-18 if sprint else 5+.95*record.perk("Breath"))*dt,0,cap[2])
+	hp=minf(cap[0],hp+(.18+.12*record.skill("Mending")+.22*record.perk("Renewal"))*dt)
+	d.mp=minf(cap[1],d.mp+((2. if direction==Vector2.ZERO else .9)+.65*record.perk("Clarity"))*dt)
 	drink=maxf(0,drink-dt)
 	combat=maxf(0,combat-dt)
 	chain-=dt
@@ -1189,10 +1222,12 @@ func _physics_process(dt: float):
 		var radius:=mini(31,4+record.perk("Foresight"))
 		for dx in range(-radius,radius+1):
 			for dy in range(-radius,radius+1):seen[cell+Vector2i(dx,dy)]=true
-	for trap in hazards:
-		if invulnerable<=0 and pos.distance_to(trap)<.55:
-			if region==2:d.slow=2.8
-			else:hurt(6+depths[region],{})
+	for site in sites:
+		if site.kind==2:site.body.get_child(0).animate(dt,Vector2.ZERO,pos-site.pos)
+	for machine in trap_plates:
+		if machine.advance(dt,pos) and invulnerable<=0:
+			if region==2 and machine.kind!=Trap.Type.FIRE:d.slow=2.8
+			hurt([12,16,19][machine.kind]+depths[region],{})
 			if not active:return
 	update_attacks(dt)
 	if not active:return
@@ -1254,8 +1289,9 @@ func update_attacks(dt:float):
 		t.tween_property(node,"scale",Vector3(.1,1,.1),.22)
 		t.tween_callback(node.queue_free)
 		if enemies.has(attack.source) and invulnerable<=0 and pos.distance_to(attack.pos)<attack.radius:
+			if warp.visible and pos.distance_to(Vector2(Layout.CAMP))<2.1:continue
 			if region==2:d.slow=2
-			hurt((12 if attack.source.guardian else 5)+attack.source.rank,attack.source)
+			hurt((24 if attack.source.guardian else 33 if attack.source.id else 10)+attack.source.rank,attack.source)
 			if not active:return
 
 func think(e:Dictionary,dt:float):
@@ -1269,16 +1305,30 @@ func think(e:Dictionary,dt:float):
 	if depths[region]==1 and pos.distance_to(Vector2(Layout.START))<.4 and combat<=0 and e.hp==e.max:sight=false
 	if sight:
 		combat=3
-		if skin in [1,3,4,6,7,23] and e.stun<=0 and dist>1.2:
+		if skin in [1,3,4,6,7,23] and e.stun<=0 and dist>1.2 and e.wind<=0:
 			e.pulse-=dt*1.55
-			if e.pulse<=0:
+			if e.pulse<=0 and e.rest<=0:
 				e.pulse=4.2
-				e.rest=.75
+				e.rest=1.05
 				warn_zone(pos,1.35 if skin in [3,7] else .85,.87,e)
 				if skin in [7,23]:warn_zone(pos+aim*1.7,.82,1.25,e)
-		if e.guardian and e.stun<=0:
+		if h and not e.guardian and e.stun<=0 and e.flee<=0 and e.wind<=0:
 			e.pulse-=dt
-			if e.pulse<=0:
+			if e.pulse<=0 and e.rest<=0:
+				e.pulse=3.8 if e.hp>e.max*.5 else 2.8
+				e.rest=1.05
+				audio.cue("alert")
+				say(e.name+"   /   Rift Hunt")
+				var line:Vector2=e.pos.direction_to(pos)
+				if line==Vector2.ZERO:line=aim
+				for step in [-1,0,1]:
+					warn_zone(pos+line*step*1.55,1.14,.86+.13*step,e)
+				if e.hp<=e.max*.5:
+					for side in [-1,1]:warn_zone(pos+line.orthogonal()*side*2.1,.92,1.32,e)
+		if e.guardian and e.stun<=0 and e.wind<=0:
+			e.pulse-=dt
+			if e.pulse<=0 and e.rest<=0:
+				e.rest=1.05
 				e.pulse=3.4 if e.hp>e.max*.5 else 2.5
 				barrage(e)
 	if h and sight and not e.met:
@@ -1324,7 +1374,7 @@ func think(e:Dictionary,dt:float):
 		e.body.modulate=Color(2.4,1.15,.22)
 		if e.wind<=0:
 			e.rest=1.05
-			var damage:int=(19 if e.guardian else 12 if h else 6)+e.rank
+			var damage:int=(31 if e.guardian else 27 if h else 11)+e.rank
 			var reach:=(2.65 if e.guardian else 1.65)+Beast.extension(e.look)
 			for a in d.members.duplicate():
 				if pets[a.id].pos.distance_to(e.pos)<reach:
@@ -1349,7 +1399,7 @@ func think(e:Dictionary,dt:float):
 		elif skin in [8,19,20] and dist>2.3:
 			e.pos=move(e.pos,delta.normalized()*dt*(4.2 if skin==8 else 2.84 if skin==20 else 2.17)*Beast.pursuit(e.look))
 		else:
-			var next:=move(e.pos,delta.normalized()*dt*Beast.pursuit(e.look)*(2.45 if h or e.guardian or skin in [0,2] else 1.05 if skin==5 else 1.7)*(.4 if e.ice>0 else 1.0))
+			var next:=move(e.pos,delta.normalized()*dt*Beast.pursuit(e.look)*(2.94 if h else 2.45 if e.guardian or skin in [0,2] else 1.05 if skin==5 else 1.7)*(.4 if e.ice>0 else 1.0))
 			if next.distance_to(pos)>.65:e.pos=next
 	e.body.animate(dt,e.pos,-delta if e.flee>0 else delta,e.wind,e.rest,e.flash)
 
@@ -1418,6 +1468,8 @@ func archive_memorial():
 			if FileAccess.file_exists(save_path+suffix):DirAccess.remove_absolute(save_path+suffix)
 		lodge.profiles()
 
+var rescue_notice:=""
+
 func finish_floor(returning:=false):
 	if returning and not (boss and crystal_dialogue()):return
 	if boss and enemies:return
@@ -1428,7 +1480,20 @@ func finish_floor(returning:=false):
 		if full:
 			d.reputation+=1
 			d.points+=1
-			record.log_event("Rescued a survivor from "+REGIONS[region]+".")
+			var person:=survivor_data()
+			var gift:=record.item(depths[region],randi_range(0,4))
+			var receipt:String=person.name+" joined Stonehaven. Gift: "+record.name_of(gift)
+			if record.used()<record.capacity():d.bag.append(gift)
+			elif d.stash.size()<record.capacity(true):
+				d.stash.append(gift)
+				receipt+=" (storage)"
+			else:
+				person.gift=gift
+				receipt+=" (speak in town)"
+			if not d.has("residents"):d.residents=[]
+			d.residents.append(person)
+			record.log_event(receipt)
+			rescue_notice=receipt
 		else:record.log_event("A survivor was lost in "+REGIONS[region]+".")
 	d.total+=1
 	d.cash+=depths[region]*2
@@ -1464,6 +1529,9 @@ func finish_floor(returning:=false):
 			show_perks()
 		else:town("Guardian defeated. Next floor unlocked.")
 	else:enter(region)
+	if rescue_notice:
+		say(rescue_notice)
+		rescue_notice=""
 
 func roll_perks():
 	var pool:Array=R.PERKS.keys() if d.perks.size()<5 else d.perks.keys()

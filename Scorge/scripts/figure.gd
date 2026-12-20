@@ -37,6 +37,11 @@ var attack:=0.0
 var duration:=.3
 var heavy:=false
 var combo:=0
+var alternate:=false
+var forms:={}
+func thrust()->bool:
+	return alternate and combo==0 and style in ["Shortsword","Greatsword"]
+
 var drink:=0.0
 var stumble:=0.0
 var last_key:=""
@@ -240,6 +245,9 @@ func profession(i:int,cloth:String):
 func strike(strong:bool,step:int,held:=0.):
 	heavy=strong
 	combo=step
+	if step==0:
+		alternate=forms.get(style,false)
+		forms[style]=not alternate
 	duration=(.405 if strong else .348) if style in ["Crossbow","Greatsword","Sun totem"] else .36 if strong else .255
 	match style:
 		"Shortsword":duration=(.77 if step==2 else .49)+(.07 if strong else 0.)
@@ -327,6 +335,12 @@ func animate(dt:float,velocity:Vector2,facing:Vector2,charge:=0.0,dash:=0.0):
 			pose=Vector3(-.17-.22*load_pose+1.41*impact,.28*impact,.47+.33*load_pose-.39*impact)
 			arms[1].rotation.x-=1.43*maxf(prep,impact)
 			spine.rotation.x+=.23*impact
+			if alternate:
+				spine.rotation.y-=.86*impact
+				hand.rotation.z+=1.21*impact
+				arms[1].rotation.z+=1.3*impact
+				pose=Vector3(.48+.46*impact,-1.12*impact,.46-1.72*impact)
+				hip.position.y-=impact
 		"Sun totem":
 			var lift:=maxf(load_pose,impact*.78)
 			hand.rotation.x-=1.8*lift
@@ -334,6 +348,12 @@ func animate(dt:float,velocity:Vector2,facing:Vector2,charge:=0.0,dash:=0.0):
 			arms[1].rotation=Vector3(-.3-1.36*lift,0,-.78*lift)
 			spine.rotation.y=wave*.1
 			pose=Vector3(-.14*prep+.66*impact,0,.36*(1-lift)+TAU*smoothstep(.02,.91,progress))
+			if alternate:
+				pose.z=.36*(1-lift)-TAU*smoothstep(.02,.91,progress)
+				pose.x-=1.38*impact
+				hand.rotation.z-=1.46*lift
+				spine.rotation.x-=.48*impact
+				arms[1].rotation.z+=1.54*lift
 	if role<0 and mode==2:weapon.basis=hand.basis.inverse()*Basis.from_euler(pose)
 	if drink>0:arms[1].rotation=Vector3(-2.25,0,-.47)*sin(drink/.62*PI)
 	if role>=0:
@@ -409,13 +429,23 @@ func sword_pose(t:float,prep:float,wave:float):
 	var guard:=Vector3(-3.4,1.1,5.9)
 	var lean:=.32*follow-.15*pull*ready
 	var turn:=yaw*.54*ready
-	if spin:
+	if thrust():
+		var drive:=smoothstep(.05,.64,cut)*(1.-smoothstep(.69,1.,t))
+		guard=Vector3(-3.9+2.6*drive,1.32-.5*drive,1.6+5.72*drive)
+		turn=(.49-.72*drive)*ready
+		yaw=-turn
+		lean=(-.18+.54*drive)*ready
+		pitch=1.52+.08*drive
+		hip.position.z+=drive*1.45
+		arms[1].rotation.z+=.83*drive
+	elif spin:
 		# Pivot the entire rig, leaving the camera, shadow and aim alone.
 		hip.rotation.y=TAU*cut
 		guard=Vector3(-5.8,1.1,5.8)
 		yaw=-.72
 		turn=-.31*ready
-		pitch=1.45+.13*sin(cut*TAU)
+		pitch=1.45+.13*sin(cut*TAU) if not alternate else 1.91-.92*cut
+		if alternate:guard.y+=4.*cut-2.
 		lean=.11*follow
 		arms[1].rotation.z+=.89*ready
 		cape.rotation.z=.73*follow
@@ -424,10 +454,15 @@ func sword_pose(t:float,prep:float,wave:float):
 		yaw=0.
 		pitch=lerpf(-.68,1.95,cut)
 		turn=0.
+		if alternate:
+			yaw=.73-1.46*cut
+			guard.x+=yaw*3.6
+			turn=.35*yaw*ready
 		lean=(-.29+.68*cut)*ready
 	else:
 		guard.x+=yaw*3.9
-		guard.y+=side*(1.55-3.*cut)
+		guard.y+=(-3.8+7.6*cut if alternate else side*(1.55-3.*cut))
+		if alternate:pitch=2.24-1.57*cut
 		yaw*=.81
 		arms[1].rotation.x-=.73*ready
 		arms[1].rotation.z+=.34*follow
@@ -483,13 +518,22 @@ func ranged_pose(t:float,charge:float):
 		spine.rotation.x=-.095*draw-.05*recoil
 		support+=Vector3(2.75,-.42,-.85)*recoil
 		legs[1].rotation.z+=brace*.2
+	if alternate:
+		# Low, canted stance. Move both grips together during the draw.
+		hip.position.y-=1.47*brace
+		knees[0].rotation.x+=.69*brace
+		legs[0].rotation.x-=.64*brace
+		spine.rotation.z=-.19*brace
+		anchor.y-=1.25*brace
+		support.y-=1.25*brace
+		turn-=.29*brace
 	spine.rotation.y=turn
 	head.rotation.y=-turn*.92
 	arms[0].rotation=Vector3(-1.21 if cross else -.48,0,.35 if cross else -.32)
 	if cross:arms[1].rotation=Vector3(-1.37,0,-.66)
 	grip(0,anchor,brace)
 	var idle:=Vector3(.25,-.17,.28) if cross else Vector3(0,-.68,.43)
-	var pose:=idle.lerp(Vector3(tilt,-turn,0. if cross else .08),brace)
+	var pose:=idle.lerp(Vector3(tilt,-turn,.66 if alternate else 0. if cross else .08),brace)
 	weapon.basis=arms[0].basis.inverse()*Basis.from_euler(pose)
 	weapon.position=Vector3(0,0,1.75*(1.-brace))
 	if not cross:

@@ -5,7 +5,7 @@ const R=preload("res://scripts/record.gd")
 const Art=preload("res://scripts/art.gd")
 const GOLD=Color("f0c588")
 const TEAL=Color("85dfca")
-const MUTED=Color("a8a9be")
+const MUTED=Color("c3cbe2")
 const LABELS=["Weapon","Helm","Chest","Legs"]
 const EXPLAIN=["Restores 45 health.","Restores 45 mana.","Restores 45 stamina.","Stuns enemies nearby.","Press 5 near a weakened creature to bind it.","Restores 45 health. Also feeds allies."]
 var selected:=""
@@ -17,7 +17,7 @@ var trying:=false
 
 static func studio(parent:Node,res:Vector2i,focus:Vector3,span:float,live:bool)->SubViewport:
 	var v:=SubViewport.new()
-	v.size=res
+	v.size=res*2
 	v.own_world_3d=true
 	v.transparent_bg=true
 	v.render_target_update_mode=SubViewport.UPDATE_ALWAYS if live else SubViewport.UPDATE_ONCE
@@ -122,13 +122,14 @@ func slot(l,parent,entry:Dictionary,caption:="",size:=60):
 		var box:=StyleBoxFlat.new()
 		var marked:bool=entry.get("key","")==selected and selected!=""
 		box.bg_color=Color("333646") if state=="hover" else Color("3f342e") if marked else Color("10131f") if b.disabled else Color("252839")
-		box.border_color=GOLD if marked else TEAL if state=="hover" else Color("363b4b") if b.disabled else Color("535970")
+		box.border_color=GOLD if marked else TEAL if state=="hover" else Color("4b536d") if b.disabled else Color("737f9e")
 		box.set_border_width_all(2 if marked else 1)
-		box.set_corner_radius_all(4)
+		box.set_corner_radius_all(2)
+		box.anti_aliasing=false
 		b.add_theme_stylebox_override(state,box)
 	if not entry:
 		b.text=caption
-		b.add_theme_color_override("font_disabled_color",Color("85889b"))
+		b.add_theme_color_override("font_disabled_color",Color("b5bfd8"))
 		b.add_theme_font_size_override("font_size",12)
 		return
 	b.tooltip_text=entry.title
@@ -157,7 +158,9 @@ func slot(l,parent,entry:Dictionary,caption:="",size:=60):
 		pic.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	else:b.draw.connect(draw_symbol.bind(b,entry))
 	if count:
-		var tag=l.text(b,count,12,GOLD)
+		var tag=l.text(b,count,14,GOLD)
+		tag.add_theme_constant_override("outline_size",4)
+		tag.add_theme_color_override("font_outline_color",Color("090c17"))
 		tag.position=Vector2(size-8-tag.get_minimum_size().x,size-21)
 
 func draw_symbol(b,e):

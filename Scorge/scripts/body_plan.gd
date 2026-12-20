@@ -229,6 +229,8 @@ func step(b,dt:float,velocity:Vector2,wind:float,strike:float):
 		var lift:float=0. if u<support else pow(sin(PI*(u-support)/(1.-support)),2)*pace
 		var origin:Vector3=trunk.transform*limb[0]
 		var target:Vector3=limb[1]+Vector3(walk_dir.x*x,1.94*lift,walk_dir.y*x)
+		if b.kind in [HORSE,SPIDER] and limb[1].z>0:
+			target+=Vector3(0,3.6*wind,2.7*strike)
 		var bend:Vector3
 		if limb[8]:
 			bend=(origin+target)*.5+Vector3(limb[7]*1.76,5.45+lift,0)
@@ -244,8 +246,8 @@ func step(b,dt:float,velocity:Vector2,wind:float,strike:float):
 		link(limb[3],bend,target)
 		limb[4].position=bend
 	for blade in blades:
-		blade[0].rotation.x=-.14+.35*lean*blade[1]-.83*wind-1.08*strike
-		blade[0].rotation.z=blade[1]*(.21+.38*wind)
+		blade[0].rotation.x=-.14+.35*lean*blade[1]-(2.49 if b.kind==MANTIS else 1.95)*wind-1.26*strike
+		blade[0].rotation.z=blade[1]*(.21+.94*wind-.56*strike)
 	if tail:
 		var phase:=beat
 		var root:=trunk.position+Vector3.DOWN*3.2
@@ -253,6 +255,7 @@ func step(b,dt:float,velocity:Vector2,wind:float,strike:float):
 		for i in tail.size():
 			var u:=i/13.
 			var sway:=sin(phase-i*.68)*pace+sin(b.time*2.2-i*.42)*.53
+			sway+=wind*sin(i*.51)*.88
 			var direction:=Vector2(sway*(.74+1.2*u),-1.).normalized()
 			if i<3:direction*=.36
 			var at:=prev+Vector3(direction.x*1.43,0,direction.y*1.43)

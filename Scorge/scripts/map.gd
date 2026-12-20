@@ -7,6 +7,10 @@ func _draw():
 	draw_rect(Rect2(0,0,166,166),Color("877654"),false,1)
 	for tile: Vector2i in game.tiles:
 		draw_rect(Rect2(Vector2(tile)*5+Vector2(6,6),Vector2(5,5)),Color("515763") if game.seen.has(tile) else Color("292e38"))
+	for trap in game.trap_plates:
+		if game.seen.has(Vector2i(trap.cell)):
+			var point:Vector2=trap.cell*5+Vector2(8,8)
+			draw_colored_polygon(PackedVector2Array([point+Vector2(0,-3),point+Vector2(-2,2),point+Vector2(2,2)]),Color("ff782e") if trap.kind==2 else Color("ffd065"))
 	for s in game.sites:
 		if game.seen.has(Vector2i(s.pos)):draw_circle(s.pos*5+Vector2(8,8),2.5,Color("a1d3ff"))
 	for l in game.loot:

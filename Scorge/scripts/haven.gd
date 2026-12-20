@@ -1,6 +1,11 @@
 extends RefCounted
 const Art=preload("res://scripts/art.gd")
-const SPOTS=[Vector2(-6,-4),Vector2(0,-4.9),Vector2(10,0),Vector2(6,-4),Vector2(-10,0),Vector2(-6,4),Vector2(6,4),Vector2(0,5),Vector2(0,-.85)]
+const SPOTS=[Vector2(-10,-8),Vector2(0,-8),Vector2(19,-8),Vector2(10,-8),Vector2(-19,-8),Vector2(-10,0),Vector2(10,0),Vector2(0,8),Vector2(0,-.85)]
+const LANES=[-15.,-5.,5.,15.]
+const ROADS=[-4.,4.,12.]
+var pets:=[]
+var neighbor:Dictionary={}
+
 const PLACES=["Forge","Town Hall","Farm","Trade","Bank","Chronicle","Tavern","Storage","World map"]
 const KEYS=["","","Farm","Merchant","Bank","Library","Tavern","",""]
 const NAMES=["Ansel","Edda","Fen","Mara","Bram","Iris","Perrin","Thom","Vale"]
@@ -10,7 +15,7 @@ var live:=false
 var motes:=[]
 var lamps:=[]
 var birds:=[]
-var zoom:=14.8
+var zoom:=16.8
 var walkers:=[]
 var houses:=[]
 var cursor:Label
@@ -34,6 +39,8 @@ func clear():
 	live=false
 	houses.clear()
 	walkers.clear()
+	pets.clear()
+	neighbor={}
 	tokens.clear()
 	motes.clear()
 	lamps.clear()
@@ -47,7 +54,7 @@ func build(game,message):
 	if slot!=g.slot:saved_pos=center
 	slot=g.slot
 	old_zoom=g.camera.size
-	zoom=14.8
+	zoom=16.8
 	g.camera.size=zoom
 	g.pos=saved_pos
 	view=g.pos-Vector2(0,1.85)
@@ -56,7 +63,7 @@ func build(game,message):
 	facing=Vector2.DOWN
 	var floor_mesh:=MeshInstance3D.new()
 	var plane:=PlaneMesh.new()
-	plane.size=Vector2(50,50)
+	plane.size=Vector2(100,80)
 	var mat:=ShaderMaterial.new()
 	mat.shader=preload("res://art/courtyard.gdshader")
 	floor_mesh.mesh=plane
@@ -64,12 +71,16 @@ func build(game,message):
 	g.dungeon.add_child(floor_mesh)
 	var random:=RandomNumberGenerator.new()
 	random.seed=77
-	for i in 125:
-		var angle:=TAU*i/125
-		var p:=Vector2(cos(angle)*13.4,sin(angle)*8.4)*random.randf_range(.96,1.32)
-		var tree=g.actor(p,Art.prop(3),random.randf_range(1.2,2.15))
-		tree.modulate=Color("828ba2") if i%2 else Color("606483")
-		tree.flip_h=i%2
+	# Lit junctions and hanging street pennants.
+	for x in LANES:
+		for y in ROADS:
+			var corner:=Vector2(x-2.15,y-2.05)
+			g.block(g.xyz(corner,1.08),Vector3(.105,2.16,.105),Color("68433b"))
+			g.block(g.xyz(corner,2.13),Vector3(.3,.44,.3),Color("ffbc56"),true)
+			g.block(g.xyz(corner,2.4),Vector3(.42,.11,.42),Color("49394a"))
+			g.block(g.xyz(corner+Vector2(.34,0),1.74),Vector3(.78,.08,.08),g.GOLD)
+			g.block(g.xyz(corner+Vector2(.37,0),1.28),Vector3(.49,.9,.06),Color("964556") if x<0 else Color("376b80"))
+			g.block(g.xyz(corner+Vector2(.37,.04),1.37),Vector3(.2,.2,.05),g.GOLD).rotation.z=PI/4
 	for i in 9:
 		var where:Vector2=SPOTS[i]
 		var model=preload("res://scripts/house.gd").new()
@@ -90,18 +101,20 @@ func build(game,message):
 			g.actor(where+Vector2(-1.32,.65),Art.prop(6),.61)
 		g.lantern(Vector2i(where.round()),Color("b687ff") if i==8 else Color("ffac5b"))
 		lamps.append(g.dungeon.get_child(-1))
-	for i in 16:
-		var turn:=TAU*i/16.0
-		var pt:=Vector2(cos(turn)*8.6,sin(turn)*6.65)
-		if pt.distance_to(Vector2.ZERO)>7 and absf(pt.y)>2:
-			g.actor(pt,Art.prop(3),1.48)
-	for i in 6:
-		var person=g.make_figure(Vector2.ZERO,resident(i+9),i+9)
-		person.scale=Vector3.ONE*.71
-		walkers.append(person)
-	for a in g.d.farm.slice(0,3):
-		var pet=g.pet_model(a,Vector2.ZERO,.61)
-		walkers.append(pet)
+	var residents:Array=g.d.get("residents",[]).duplicate()
+	if residents.size()>24:
+		residents.shuffle()
+		residents.sort_custom(func(a,b):return a.has("gift") and not b.has("gift"))
+	for person in residents.slice(0,24):
+		var npc=g.make_figure(Vector2.ZERO,person.look,person.role)
+		npc.scale=Vector3.ONE*.86
+		var start:=Vector2i(person.seed%4,(person.seed/4)%3)
+		var point:=junction(start,person)
+		var label=g.tag(npc.label_anchor,g.MINT)
+		label.position.y=.38
+		label.text=person.name+("  ✦" if person.has("gift") else "")
+		walkers.append({"npc":npc,"person":person,"at":point,"to":point,"node":start,"last":Vector2i(-1,-1),"wait":randf(),"face":Vector2.DOWN})
+	for a in g.d.farm.slice(0,3):pets.append(g.pet_model(a,Vector2.ZERO,.61))
 	for i in 52:
 		var spark=g.block(Vector3.ZERO,Vector3.ONE*.031,Color("ffd276") if i%3 else g.MINT,true)
 		tokens.append(Vector3(random.randf_range(-11,11),random.randf_range(0,5),random.randf_range(-7,7)))
@@ -161,12 +174,12 @@ func town_motion(dt:float):
 		var bit=motes[i]
 		var t:=fmod(time*(.34 if i>=24 else 1.25)+i*.618,1.)
 		if i>=24:
-			var origin:=Vector3(-6.8,3.22,-4) if i%2 or not g.d.town.has("Tavern") else Vector3(6.18,3.22,4)
+			var origin:=Vector3(-10.8,3.22,-8) if i%2 or not g.d.town.has("Tavern") else Vector3(10.18,3.22,0)
 			bit.position=origin+Vector3(.87*t+.11*sin(time*4+i),1.93*t,.04*i-.99)
 			bit.scale=Vector3.ONE*(.28+1.36*t)
 			bit.transparency=.43+.57*t
 		else:
-			var origin:=Vector3(-6.86,.48,-2.45) if i<12 else Vector3(0,.68,-.85)
+			var origin:=Vector3(-10.86,.48,-6.45) if i<12 else Vector3(0,.68,-.85)
 			bit.position=origin+Vector3(.51*sin(i*2.71+time)*t,(1.15 if i<12 else 1.9)*t,.31*cos(time+2*i))
 			bit.scale=Vector3.ONE*(1-t)
 	for i in birds.size():
@@ -183,7 +196,7 @@ func tick(dt:float):
 	var before:Vector2=g.pos
 	g.travel=g.steer(g.travel,dir*(4.72 if Input.is_key_pressed(KEY_SHIFT) else 3.17),dt)
 	var next:Vector2=g.pos+g.travel*dt
-	next=next.clamp(Vector2(-11,-5.9),Vector2(11,6.2))
+	next=next.clamp(Vector2(-22,-11),Vector2(22,14))
 	for p in SPOTS:
 		var dif:Vector2=next-p
 		var edge:=Vector2(.83,.83) if p==SPOTS[8] else Vector2(1.42,1.08)
@@ -209,19 +222,61 @@ func tick(dt:float):
 			near=i
 			distance=dis
 		houses[i][0].transparency=.65 if next.y<SPOTS[i].y and absf(next.x-SPOTS[i].x)<1.7 and next.y>SPOTS[i].y-3.2 else 0
-	for i in walkers.size():
-		var phase:=time*(.28+.02*i)+i*1.77
-		var where:=Vector2(7*sin(phase),2.9*cos(phase)) if i<6 else Vector2(9+.85*sin(phase),1.7+cos(phase))
-		if i<6:
-			var v:=Vector2(7*cos(phase),-2.9*sin(phase))*(.28+.02*i)
-			walkers[i].position=g.xyz(where)
-			walkers[i].animate(dt,v,v)
-			continue
-		walkers[i].animate(dt,where,Vector2(.85*cos(phase),-sin(phase)))
+	neighbor={}
+	for w in walkers:
+		walk(w,dt)
+		var gap:=next.distance_to(w.at)
+		if gap<minf(distance,1.85):
+			neighbor=w.person
+			distance=gap
+	for i in pets.size():
+		var phase:=time*.51+i*2.
+		pets[i].animate(dt,Vector2(19+sin(phase)*1.5,-4+cos(phase)),Vector2(1.5*cos(phase),-sin(phase)))
 	for token in tokens:
 		var seed_pos:Vector3=token[1]
 		token[0].position=seed_pos+Vector3(.3*sin(seed_pos.y+time),fmod(time*.45+seed_pos.y,3)-seed_pos.y,0)
 	if time>message_until:cursor.text="[E]   "+NAMES[near]+"   /   "+PLACES[near] if near>=0 else "Explore the settlement or press M to choose a region."
+
+	if neighbor and time>message_until:cursor.text="[E]   Talk to "+neighbor.name+"   •   Rescued in "+neighbor.origin
+
+func junction(cell:Vector2i,person:Dictionary)->Vector2:
+	return Vector2(LANES[cell.x],ROADS[cell.y])+Vector2((person.seed%11-5)*.18,(person.seed%13-6)*.13)
+
+func walk(w:Dictionary,dt:float):
+	var velocity:=Vector2.ZERO
+	var toward:Vector2=g.pos-w.at
+	if toward.length()<1.55:
+		w.face=toward
+	elif w.wait>0:
+		w.wait-=dt
+	elif w.at==w.to:
+		var options:=[]
+		for step in [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
+			var cell:Vector2i=w.node+step
+			if cell!=w.last and Rect2i(0,0,4,3).has_point(cell):options.append(cell)
+		w.last=w.node
+		w.node=options.pick_random()
+		w.to=junction(w.node,w.person)
+		w.wait=randf_range(.5,2.) if randf()<.36 else 0.
+	else:
+		var previous:Vector2=w.at
+		w.at=previous.move_toward(w.to,dt*(1.05+.12*(w.person.seed%5)))
+		velocity=(w.at-previous)/maxf(dt,.001)
+		w.face=velocity
+	w.npc.position=g.xyz(w.at)
+	w.npc.animate(dt,velocity,w.face)
+
+const FIRST=["Sella","Tor","Wren","Moss","Nera","Finch","Oren","Kest","Alva","Brin","Rook","Jory"]
+const THANKS=["I still hear those wings in the dark. You got me out.","I thought the dunes would bury me. Now I sweep sand off my own doorstep.","I can feel my fingers again. Finally played the lute last night.","I planted a garden here. Nothing in it bites.","For days I heard only bones rattling. Listen to this street now."]
+func survivor(token:int,region:int,depth:int,zone:String)->Dictionary:
+	var n:=absi(token)
+	var role:=9+n%9
+	var look:=resident(role)
+	look.cut=(n/11)%9
+	look.kind=(n/19)%3
+	look.torso=(n/29)%4
+	look.head=(n/37)%4
+	return {"seed":n,"name":FIRST[n%FIRST.size()]+" "+["Reed","Vale","Fenn","Pike","Hart","Ash"][(n/41)%6],"origin":zone+" "+str(depth),"line":THANKS[region],"look":look,"role":role}
 
 func map():
 	g.lodge.tab="World map"
@@ -234,6 +289,17 @@ func map():
 		g.lodge.btn(line,"%s     /     Floor %d     •     %s"%[g.REGIONS[i],g.depths[i],desc],g.enter.bind(i),false,true,55)
 
 func talk():
+	if neighbor:
+		var box=g.lodge.frame(neighbor.name+"   /   "+neighbor.origin)
+		g.lodge.text(box,neighbor.line)
+		if neighbor.has("gift"):
+			if g.record.used()<g.record.capacity():
+				g.d.bag.append(neighbor.gift)
+				g.lodge.text(box,"You received "+g.record.name_of(neighbor.gift),18,g.MINT)
+				neighbor.erase("gift")
+				g.checkpoint()
+			else:g.lodge.text(box,"Make space in your pack. I kept something for you.")
+		return
 	if near<0:return
 	if near==8:return map()
 	var locked:bool=KEYS[near]!="" and not g.d.town.has(KEYS[near])
@@ -243,7 +309,7 @@ func talk():
 func input(event):
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index==MOUSE_BUTTON_WHEEL_UP:zoom=maxf(7,zoom-1)
-		if event.button_index==MOUSE_BUTTON_WHEEL_DOWN:zoom=minf(17,zoom+1)
+		if event.button_index==MOUSE_BUTTON_WHEEL_DOWN:zoom=minf(23,zoom+1)
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_E:talk()

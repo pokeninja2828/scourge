@@ -327,27 +327,39 @@ func animate(dt:float,at:Vector2,direction:Vector2,wind:=0.,rest:=0.,flash:=0.):
 	stride=fposmod(stride+minf(5.,speed)*dt*TAU/maxf(.36,size_y*scale.y*13.),TAU)
 	if direction.length_squared()>.001:
 		rotation.y=lerp_angle(rotation.y,atan2(direction.x,direction.y),1-exp(-dt*(9 if kind in [19,20,22,23] else 14)))
-	var strike:=clampf((rest-.76)*4,0,1)
-	var charge:=minf(wind*3,1.)
+	# Peak extension coincides with the melee damage tick at wind == 0.
+	var drive:=1.-smoothstep(0.,.135,wind) if wind>0. else smoothstep(.69,.99,rest)
+	var strike:=drive if rest<=1.05 else 0.
+	var charge:=(1.-smoothstep(.29,.57,wind))*(1.-drive) if wind>0. else 0.
+	var bite:=kind in [1,5,8,10,11,19,21,22]
+	var caster:=kind in [3,4,6,7,12,17,23]
+	var twist:float=side*(.52*charge-.43*strike) if not bite else 0.
 	torso.position.y=height+(.26*sin(time*3)+absf(sin(stride))*.83*pace if not air else 1.4*sin(time*5))-charge
-	torso.position.z=strike*3-charge
-	torso.rotation.x=.3*strike-.2*charge-flash*2
+	torso.position.z=(5.5 if bite else 3.7)*strike-2.1*charge
+	torso.rotation.x=(.39 if not caster else .18)*strike-.34*charge-flash*2
+	torso.rotation.y=twist
+	if air:torso.position.y+=3.1*charge-3.2*strike
 	if mandible:mandible.rotation.x=.08+.06*sin(time*3)+charge*.65+strike*.26
 	for f in feelers:f.rotation.x=.23*sin(time*5+f.position.x)
 	head.rotation.y=.13*sin(time*2)*(1-pace)
-	head.rotation.x=.055*sin(time*3)-.19*charge
+	head.rotation.x=.055*sin(time*3)-.42*charge+(.61 if bite else .14)*strike
 	if plan:plan.step(self,dt,velocity,charge,strike)
+	if caster:torso.position.y+=charge*2.7
+	if kind==19:head.rotation.x+=.68*charge
+	if kind in [22,23]:torso.rotation.z+=side*(.42*charge-.25*strike)
+	if kind in [20,21]:torso.position.y+=charge*2.5
 	var travel:=velocity.rotated(rotation.y).normalized()
 	for pair in limbs:
 		if pair[2]:
-			pair[0].rotation.x=sin(stride)*pace*.48*pair[1]-charge*.7-strike*1.4
+			pair[0].rotation.x=sin(stride)*pace*.48*pair[1]-charge*(2.54 if caster or pair[1]==side else .95)-strike*1.61
+			pair[0].rotation.z=pair[1]*(.83*charge-.22*strike)
 		else:
 			var phi:=stride+(PI if pair[1]<0 else 0.)
 			var lift:=maxf(0,sin(phi))*pace
 			pair[0].position.y=-2.+lift*1.2
 			pair[0].rotation.x=-cos(phi)*pace*.49*travel.y
 			pair[0].rotation.z=cos(phi)*pace*.49*travel.x
-	for pair in wings:pair[0].rotation.z=pair[1]*sin(time*(12 if air else 5))*.67
+	for pair in wings:pair[0].rotation.z=pair[1]*(sin(time*(12 if air else 5))*.67+.92*charge-.6*strike)
 	for pair in tails:
 		if pair[1] and strike>0:pair[0].rotation.x=strike*.46
 		else:pair[0].rotation.x=0.

@@ -213,6 +213,7 @@ func run():
 	g.companions(.015)
 	assert(g.d.members.is_empty())
 	print("PASS class change, perk reset, conquest, five guardian patterns, floor persistence, reunion and betrayal")
+	if not g.sites.any(func(site):return site.kind==2):g.landmark(2,Vector2(8,6))
 	for site in g.sites.duplicate():
 		g.pos=site.pos
 		g.interact()
@@ -243,7 +244,7 @@ func run():
 	g.select_slot(0)
 	g.d.returns=[]
 	assert(g.haven.live and g.haven.houses.size()==9)
-	g.pos=Vector2(-6,-2.3)
+	g.pos=g.haven.SPOTS[0]+g.haven.OFFSET[0]
 	g.haven.tick(.02)
 	g.haven.talk()
 	assert(g.lodge.tab=="Forge")

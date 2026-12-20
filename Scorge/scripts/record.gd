@@ -9,11 +9,11 @@ const SLOTS = ["Weapon","Head","Chest","Legs","Ring"]
 const ELEMS = ["Fire","Frost","Lightning","Light","Darkness","Heavy","Lightweight"]
 const PERKS = {
 	"Vigor":"+15 maximum health","Fury":"+10% damage","Stride":"+6% movement speed",
-	"Kinship":"+18% companion health","Clarity":"+2 mana per second","Breath":"+3 stamina per second",
-	"Foresight":"+1 explored map radius","Renewal":"+0.8 life per second"
+	"Kinship":"+18% companion health","Clarity":"+0.65 mana per second","Breath":"+0.95 stamina per second",
+	"Foresight":"+1 explored map radius","Renewal":"+0.22 life per second"
 }
 const SKILLS = {
-	"Fortitude":["+8 life",""],"Mending":["+0.4 life per second","Fortitude"],
+	"Fortitude":["+8 life",""],"Mending":["+0.12 life per second","Fortitude"],
 	"Pack":["+5 inventory slots",""],"Vault":["+5 stash slots","Pack"],
 	"Binding":["+5% domination chance",""],"Bond":["+3 companion damage","Binding"],
 	"Alchemy":["+8% crafting success",""],"Discipline":["+2 class damage",""],

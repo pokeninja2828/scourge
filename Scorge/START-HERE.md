@@ -1,14 +1,24 @@
-# Scorge 0.9 • Creature anatomy and movement
+# Scorge 0.10 • Streets, hunters and traps
 
 ## Play on PC
 
 1. Extract the whole archive into a new folder. Keep your earlier project if you want to compare builds.
 2. Open Godot 4.8 Standard. Choose Import, then the new Scorge/project.godot.
 3. Wait for the art import to finish. Press F5, Fn + F5 or the play triangle in the top right. The menu and levels are built at runtime.
-4. Pick a character slot. On the same computer version 0.9 copies existing 0.8 worlds into unused slots, with 0.7, 0.6, 0.5, 0.4 and 0.3 as fallbacks. Resume returns you to the expedition. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
+4. Pick a character slot. On the same computer version 0.10 copies existing 0.9 worlds into unused slots, with 0.8, 0.7, 0.6, 0.5, 0.4 and 0.3 as fallbacks. Resume returns you to the expedition. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
 5. Try Regular mode first. Use WASD to walk through Stonehaven. Approach a shopkeeper and press E, or press Esc for the town menu. Take a contract with Q. Use M or the central portal to choose the Caverns. The field guide is available in town and on the character screen.
 
-## New in 0.9
+## New in 0.10
+
+- Stonehaven now has a street grid. Hold Shift to sprint. Find the Forge northwest of the gate, the Town Hall north and Storage south. Only rescued residents walk the streets. Press E to talk. Up to 24 residents are visible each visit.
+- A survivor appears on about 12% of ordinary floors. Speak to them, clear the floor and descend. Their gift goes into your pack, then storage if the pack is full. If both are full, talk to them in town with an open slot.
+- One hunter or dispatched guard can appear on a floor. New challengers can join the roster for later floors. Rift Hunt marks a line through your position. Move sideways, then watch for delayed side strikes below half health.
+- Yellow and orange triangles mark discovered traps. The striped rails are safe. Pressure spikes rise after a short delay. Watch wall sockets flash before the lances extend or the fire jet erupts. Wait for retraction or dodge across.
+- Recovery per second starts at 0.18 HP, 5 stamina and 0.9 mana while moving or 2 mana while still. Enemies hit harder.
+- Each new attack sequence alternates between two forms for that weapon. The second sword sequence starts with a narrow thrust with extra reach. Aim at the center of the target. Bow shots remain chargeable.
+- The Pack keeps its compact layout with higher-resolution models and stronger contrast.
+
+## Character models and movement
 
 - Rotate the character and choose a torso, leg build, head shape, hairstyle, hair color and skin tone. After restoring the Tavern, open Town Hall for the stylist. The stylist preview hides armor so you can see the changes. Body choices are cosmetic.
 - Walk speed is 3.17 tiles per second before bonuses. Sprint speed is 4.72. Let go to brake or reverse direction to turn sharply. Leg length and distance traveled drive the footwork.

@@ -33,6 +33,11 @@ func run():
 	g.lodge.open("Party")
 	g.lodge.inspect_beast(a)
 	g.lodge.close()
+	# Use a floor without an existing hunter for an immediate betrayal.
+	if g.hunter_used:
+		for enemy in g.enemies.duplicate():
+			if enemy.id:g.remove_enemy(enemy,true)
+		g.hunter_used=false
 	a.loyalty=0
 	g.companions(.017)
 	var hunter=g.enemies.back()
