@@ -30,6 +30,7 @@ func place(game,walls):
 			var prop=g.actor(at,textures[choice],size)
 			prop.position.y=size*.67+(-1.22 if not pass_id else .52)
 			prop.modulate=Color("635879") if not pass_id else Color("cebeda")
+			if g.scenery_id:prop.modulate=prop.modulate.lerp(Color(g.Scenery.palette(g.region,g.scenery_id)[3]),.46)
 			prop.flip_h=bool(random.randi()%2)
 			decor.append(prop)
 	for i in 9:
@@ -58,6 +59,9 @@ func place(game,walls):
 	var material:=StandardMaterial3D.new()
 	material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.albedo_color=Color(["e9a2ff","ffca72","dff8ff","deae44","8fffde"][g.region])
+	if g.scenery_id:
+		material.albedo_color=Color(g.Scenery.palette(g.region,g.scenery_id)[4])
+		weather.direction=Vector3(.8 if g.scenery_id==1 else -.36,1. if g.region==0 or g.scenery_id==2 else -1.,.15)
 	speck.material=material
 	weather.mesh=speck
 	g.dungeon.add_child(weather)

@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled;
 uniform int zone;
+uniform int look;
+uniform vec3 glint : source_color;
 varying vec3 p;
 void vertex(){p=VERTEX;}
 float hash(vec2 q){
@@ -33,6 +35,23 @@ void fragment(){
 		if(zone==2)c=mix(c,vec3(.64,.83,.85),step(.66,cloud)*.55);
 		if(abs(r-1.25)<.045||abs(r-1.53)<.036)c=mix(c,vec3(.61,.41,.23),.55);
 		if(abs(cloud-.384)<.012)c*=.59;
+		if(look>0){
+			float vein=noise(q*.8+noise(q*1.6)*.34);
+			float ridge=sin(q.y*6.+q.x*2.+4.*vein);
+			if(zone==0 || zone==2){
+				float seam=abs(vein-.53);
+				c=mix(c,glint,(1.-smoothstep(.008,.033,seam))*.42);
+			}else if(zone==1){
+				c*=.86+.22*step(.38,ridge);
+				if(look==1)c=mix(c,glint,.24*step(.66,vein));
+			}else if(zone==3){
+				c=mix(c,glint,step(.7,vein)*.18+step(.953,grit)*.41);
+			}else{
+				vec2 brick=q*vec2(1.5,2.);
+				brick.x+=.5*mod(floor(brick.y),2.);
+				if(min(fract(brick.x),fract(brick.y))<.059)c*=.42;
+			}
+		}
 	}else{c*=.76+grain*.47;}
 	ALBEDO=c;
 }

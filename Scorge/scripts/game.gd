@@ -18,6 +18,7 @@ var rng := RandomNumberGenerator.new()
 var active := false
 var frozen := false
 var region := 0
+var scenery_id:=0
 var pos := Vector2.ZERO
 var yaw := 0.45
 var angular_speed:=0.0
@@ -76,7 +77,7 @@ var wilds:=preload("res://scripts/wilds.gd").new()
 var haven:=preload("res://scripts/haven.gd").new()
 var slot:=0
 var save_path:=""
-var save_prefix:="user://scorge11-"
+var save_prefix:="user://scorge12-"
 var floor_seed:int
 var layout_version:=5
 var depths:Array
@@ -131,11 +132,16 @@ func path_for(i:int)->String:
 	return save_prefix+"%d.cfg"%i
 
 func import_worlds():
-	if save_prefix!="user://scorge11-":return
+	if save_prefix!="user://scorge12-":return
 	for i in 3:
 		var target:=path_for(i)
 		if FileAccess.file_exists(target) or FileAccess.file_exists(target+".bak") or FileAccess.file_exists(target+".archived"):continue
 		var old:=R.new()
+		var v11:="user://scorge11-%d.cfg"%i
+		if FileAccess.file_exists(v11+".archived") and not FileAccess.file_exists(v11):continue
+		if old.load_slot(v11):
+			old.store(target)
+			continue
 		var v10:="user://scorge10-%d.cfg"%i
 		if FileAccess.file_exists(v10+".archived") and not FileAccess.file_exists(v10):continue
 		if old.load_slot(v10):
@@ -343,6 +349,7 @@ func enter(index:int,restoring:=false):
 	drink=d.snapshot.drink if restoring else 0.0
 	clear_scene()
 	region = index
+	scenery_id=(depths[index]-1)%3
 	atmosphere()
 	active = true
 	boss = depths[index] % 10 == 0
@@ -373,7 +380,7 @@ func enter(index:int,restoring:=false):
 			var edge: Vector2i = cell+offset
 			if not tiles.has(edge):
 				walls[edge] = true
-	Scenery.new().build(dungeon,tiles,walls,index)
+	Scenery.new().build(dungeon,tiles,walls,index,scenery_id)
 	for n in 5:
 		block(xyz(Vector2(Layout.EXIT)+Vector2(0,n*.23-.46),.04+n*.07),Vector3(1.45,.09,.22),GOLD.darkened(n*.1),true)
 	
@@ -797,6 +804,7 @@ func refresh():
 		bars[i].value=[hp,d.mp,stamina][i]
 	health.text="HP %d / %d    MP %d    STA %d\nLv %d    XP %d / %d    %d G"%[ceili(hp),cap[0],ceili(d.mp),ceili(stamina),d.level,d.xp,record.need(),d.cash]
 	floor_label.text="%s   /   F%d   /   %d foes"%[REGIONS[region],depths[region],enemies.size()]
+	floor_label.text+="\n"+Scenery.NAMES[region][scenery_id]
 	for a in d.members:floor_label.text+="\n%s   %d HP"%[a.name,a.hp]
 	objectives.text=""
 	for mob in enemies:
@@ -892,8 +900,8 @@ func strike(heavy:bool,held:=0.):
 	elif heavy:
 		if stamina<18:return say("Not enough stamina")
 		stamina-=18
-	audio.cue(["sword","bow","spell"][d.job])
 	combo=(combo+1)%3 if chain>0 else 0
+	audio.swing(Figure.Kit.ITEMS.find(w.name),heavy,combo,d)
 	last_style=w.name
 	aim_hold=.41
 	var speed:float=1+.06*w.speed+.01*record.rings("Haste ring")+.15*int(w.title=="Swift" or w.elem=="Lightweight")+.1*int(d.job==2 and d.kind==2)
@@ -1042,6 +1050,7 @@ func hit(e:Dictionary,power:int,elem:="",heavy:=false,crit:=false):
 		e.rest=.45
 	power=Beast.defense(e.look,power)
 	e.hp-=power
+	audio.creature(e.body.kind,pos.distance_to(e.pos),crit)
 	if heavy or crit or e.hp<=0:aftermath.bleed(self,e.pos,e.body.kind)
 	if (h or e.guardian) and e.hp>0 and e.hp<=.30*e.max and not e.get("checked_wound",false) and Beast.wound(e,randf()):
 		e.body.scar(e.look.scar)
@@ -1257,6 +1266,7 @@ func _physics_process(dt: float):
 	if dodge<=0:
 		if is_equal_approx(before.x,pos.x):travel.x=0.
 		if is_equal_approx(before.y,pos.y):travel.y=0.
+	if dodge<=0:audio.walk(pos.distance_to(before),region+1)
 	player.position=xyz(pos)
 	if melee or (player.attack>0 and d.job==1):looking=release_aim
 	elif dodge>0:looking=dash_dir
@@ -1522,7 +1532,8 @@ func think(e:Dictionary,dt:float):
 
 func hurt(amount:int,e:Dictionary):
 	var damage:=maxi(1,amount-record.armor())
-	audio.cue("hit")
+	audio.cue("hit",-15.)
+	audio.voice(d,2)
 	player.stumble=.33
 	hp-=damage
 	aftermath.bleed(self,pos,-1)
@@ -1841,7 +1852,9 @@ func atmosphere():
 	backdrop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var shader := ShaderMaterial.new()
 	shader.shader = preload("res://art/depths.gdshader")
-	shader.set_shader_parameter("mist",Color(Scenery.PALETTES[region][3]))
+	shader.set_shader_parameter("mist",Color(Scenery.palette(region,scenery_id)[3]))
+	shader.set_shader_parameter("look",scenery_id)
+	shader.set_shader_parameter("zone",region)
 	backdrop.material_override = shader
 	dungeon.add_child(backdrop)
 	backdrop.position = Vector3(15,-28,15)

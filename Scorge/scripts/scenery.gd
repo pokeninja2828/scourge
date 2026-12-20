@@ -6,6 +6,22 @@ const PALETTES = [
 	["4c6888","273954","7fa6bf","8dfaff","efffff"],
 	["426150","242d36","637949","edab52","afff83"],
 	["544e60","292631","7a707a","cd5775","90f9be"]]
+const NAMES=[
+	["Amethyst Rift","Cinder Veins","Glowcap Grotto"],
+	["Sunken Court","Jade Oasis","Red Mesa"],
+	["Snowline","Aurora Reach","Blue Glacier"],
+	["Old Growth","Amber Grove","Moon Marsh"],
+	["Graveyard","Ash Chapel","Hollow Spires"]]
+const EXTRA=[
+	[["583638","281e2c","914c39","ff672d","ffce68"],["274b55","132432","367575","49ebdb","98ffbf"]],
+	[["667054","303e47","b0a461","4ff4c7","b7ff88"],["a64c31","50253a","c87549","ff845c","ffc393"]],
+	[["466487","1d2546","7374bb","79ffcb","c382ff"],["397c98","0d3452","6ec6de","7adfff","e2ffff"]],
+	[["795138","392039","a45635","ff8935","ffdb61"],["2d4859","19263b","544479","e285ff","80ffff"]],
+	[["604443","2d1b22","aa8357","ff7836","ffcf79"],["363f64","161d34","616794","828cff","bed6ff"]]]
+static func palette(index:int,look:int)->Array:
+	return PALETTES[index] if not look else EXTRA[index][look-1]
+
+var variant:=0
 var stone := SurfaceTool.new()
 var fire := SurfaceTool.new()
 var rng := RandomNumberGenerator.new()
@@ -82,7 +98,52 @@ func pine(p: Vector3,h: float,snow: bool):
 		if snow:
 			prism(y+Vector3.UP*h*.08,radius*.87,h*.40,0,Color("c8eff8"),7,j*.5)
 
+func landmark(p:Vector3):
+	var h:=rng.randf_range(.92,1.62)
+	match zone*3+variant:
+		1,5: # Layered basalt vents and mesa stacks
+			for j in 5:
+				var size:=.45-j*.049
+				prism(p+Vector3.UP*h*j*.19,size,.21*h,size*.94,accent if j==2 else rim.darkened(.12*(j%3)),6,.4,j==2)
+			if zone==0:prism(p+Vector3.UP*h,.18,.04,.16,shine,6,0,true)
+		2,11:
+			for j in 4:
+				var stem:=p+Vector3.RIGHT.rotated(Vector3.UP,j*1.57)*.26
+				var height:=h*(.33+.17*j)
+				prism(stem,.074,height,.044,rim)
+				var cap:=stem+Vector3.UP*height
+				prism(cap,.31,.08,.33,shine,8,0,true)
+				prism(cap+Vector3.UP*.08,.34,.23,.08,accent,8)
+		4:
+			for j in 4:prism(p+Vector3.UP*j*.34,.17,.39,.13,Color("8a5e36"),6)
+			for j in 8:
+				var arm:=Vector3.RIGHT.rotated(Vector3.UP,j*TAU/8)
+				prism(p+Vector3.UP*1.4,.21,.16,0,Color("46b887"),5,0,false,Vector2.ONE,arm*.93)
+		7,13,14:
+			prism(p,.41,.18,.34,rim,4,PI/4)
+			prism(p+Vector3.UP*.18,.29,h,.22,dark,6)
+			for j in 3:prism(p+Vector3.UP*(.26+j*h*.37),.3-j*.02,.055,.3-j*.02,accent,6,0,true)
+			var tip:=p+Vector3.UP*(h+.2)
+			if zone==2:shard(tip,.59,shine,Vector3.ZERO)
+			elif variant==2:prism(tip,.4,.69,0,rim,6)
+			else:
+				for s in [-1,1]:prism(tip+Vector3.RIGHT*s*.15,.08,.46,.07,shine,5,0,true)
+		8:
+			for j in 5:
+				var arm:=Vector3.RIGHT.rotated(Vector3.UP,j*TAU/5)
+				shard(p+arm*.22,h*(1.2 if j==0 else .77),shine if j%2 else accent,arm*.36)
+		10:
+			prism(p,.17,h,.09,Color("593239"))
+			for j in 5:
+				var v:=Vector3.RIGHT.rotated(Vector3.UP,j*TAU/5)
+				var leaf:=p+Vector3.UP*(h*.68+j*.1)+v*.35
+				prism(leaf,.45,.43,.3,accent if j%2 else rim,7)
+				prism(leaf+Vector3.UP*.43,.31,.27,0,shine if j==4 else accent,7)
+
 func prop(p: Vector3,kind: int):
+	if variant:
+		landmark(p)
+		return
 	match zone:
 		0:
 			for j in 5:
@@ -131,14 +192,16 @@ func brazier(p: Vector3):
 	prism(p+Vector3.UP*.94,.19,.30,0,Color("ffdf7e"),6,.4,true,Vector2.ONE,Vector3(-.19,0,.08))
 	lamps.append(p+Vector3.UP*1.2)
 
-func build(root: Node3D,tiles: Dictionary,walls: Dictionary,index: int):
+func build(root: Node3D,tiles: Dictionary,walls: Dictionary,index: int,look:=0):
+	variant=look
+	var colors:=palette(index,look)
 	zone = index
 	rng.seed = hash(tiles.keys())+index
-	floor_col = Color(PALETTES[zone][0])
-	dark = Color(PALETTES[zone][1])
-	rim = Color(PALETTES[zone][2])
-	accent = Color(PALETTES[zone][3])
-	shine = Color(PALETTES[zone][4])
+	floor_col = Color(colors[0])
+	dark = Color(colors[1])
+	rim = Color(colors[2])
+	accent = Color(colors[3])
+	shine = Color(colors[4])
 	stone.begin(Mesh.PRIMITIVE_TRIANGLES)
 	fire.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for cell: Vector2i in tiles:
@@ -191,6 +254,8 @@ func build(root: Node3D,tiles: Dictionary,walls: Dictionary,index: int):
 			var patina:=ShaderMaterial.new()
 			patina.shader=preload("res://art/stone.gdshader")
 			patina.set_shader_parameter("zone",zone)
+			patina.set_shader_parameter("look",variant)
+			patina.set_shader_parameter("glint",accent)
 			model.material_override=patina
 		root.add_child(model)
 	for point in lamps:

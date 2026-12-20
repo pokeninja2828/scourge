@@ -18,6 +18,7 @@ var field: LineEdit
 var job := 0
 var kind := 0
 var hard := false
+var voice_draft:={"voice":0,"pitch":0}
 var draft := "Wanderer"
 var choice := 0
 var scroll_y := 0
@@ -126,6 +127,39 @@ func profiles():
 	text(menu,"Each character has an independent world and history.",14,MUTED)
 	btn(menu,"Field guide",guide)
 
+func voice_controls(box:Control,settings:Dictionary,save:bool):
+	var group:=row(box)
+	text(group,"Voice",16,GOLD)
+	var choice:=OptionButton.new()
+	choice.add_item("Male")
+	choice.add_item("Female")
+	choice.select(settings.get("voice",0))
+	group.add_child(choice)
+	var value:=text(group,"Pitch %+d"%settings.get("pitch",0),15,MUTED)
+	value.custom_minimum_size.x=75
+	var slider:=HSlider.new()
+	slider.min_value=-6
+	slider.max_value=6
+	slider.step=1
+	slider.value=settings.get("pitch",0)
+	slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	slider.custom_minimum_size=Vector2(124,36)
+	slider.tooltip_text="Voice pitch in semitones"
+	group.add_child(slider)
+	var preview:=func():
+		g.audio.voice(settings,0)
+		if save:g.checkpoint()
+	choice.item_selected.connect(func(i):settings.voice=i;preview.call())
+	slider.drag_started.connect(func():slider.set_meta("dragging",true))
+	slider.value_changed.connect(func(v):
+		settings.pitch=int(v)
+		value.text="Pitch %+d"%int(v)
+		if not slider.get_meta("dragging",false):preview.call())
+	slider.drag_ended.connect(func(changed):
+		slider.set_meta("dragging",false)
+		if changed:preview.call())
+	btn(group,"Preview",preview,false,false,36)
+
 func create(index: int):
 	if is_instance_valid(field):draft=field.text
 	page()
@@ -169,6 +203,7 @@ func create(index: int):
 			btn(options,names[i],set_option.bind(index,group,i),[job,kind,int(hard)][group]==i,true,42)
 		if group==1:text(box,["Balanced, with more stamina","High health and physical strength","Larger mana pool and fast casting"][kind],15,MUTED)
 	text(box,"One life. Death leaves a memorial." if hard else "Skills, town and bank survive death.",15,RED if hard else MINT)
+	voice_controls(box,voice_draft,false)
 	var actions := row(box)
 	btn(actions,"Back",profiles,false,true)
 	btn(actions,"Enter Stonehaven",begin.bind(index),true,true,48)
@@ -193,6 +228,7 @@ func begin(index: int):
 	g.save_path=g.path_for(index)
 	r.fresh(field.text.strip_edges() if field.text.strip_edges() else "Wanderer",job,kind,hard)
 	d=r.d
+	d.merge(voice_draft,true)
 	d.merge({"cut":cut,"hair":hair,"tone":tone,"torso":torso,"legs":legs,"head":head},true)
 	g.sync_in()
 	g.town("Welcome to Stonehaven. Walk with WASD and press E near a resident.")
@@ -609,6 +645,7 @@ func buildings():
 			for i in [j,j+3]:
 				var key:String=Portrait.FEATURES[i]
 				btn(pair,Portrait.LABELS[i]+"   /   "+Portrait.OPTIONS[i][d.get(key,0)]+"   ›",restyle.bind(key),false,true)
+		voice_controls(stack,d,true)
 		var line := entry("Stylist   /   equipment finish")
 		for j in 4:btn(line,["Original","Ruby","Jade","Azure"][j],tint.bind(j),d.tint==j)
 

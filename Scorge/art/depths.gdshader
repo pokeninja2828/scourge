@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
+uniform int look;
+uniform int zone;
 uniform vec3 mist : source_color;
 
 float hash(vec2 p) {
@@ -20,5 +22,18 @@ void fragment(){
 		vec2 speck = coord*12.+vec2(.0,TIME*.12);
 		float star = step(.73,hash(floor(speck)))*step(length(fract(speck)-.5),.028);
 		col += mist*star*(.42+.33*sin(TIME*1.9+speck.x*5.));
+		if(look==1){
+			float curtain=coord.y*5.+cloud(coord*vec2(4.,1.)+TIME*.07)*2.+.5*sin(coord.x*7.+TIME*.32);
+			float glow=pow(max(0.,sin(curtain)),5.);
+			col+=mist*(.05+glow*(zone==2?.26:.14))*haze;
+			col+=vec3(.15,.04,.17)*glow*float(zone==2);
+		}else if(look==2){
+			vec2 flow=coord*vec2(5.,9.)+vec2(.055*TIME,0.);
+			float field=cloud(flow+2.*haze);
+			float rings=step(.92,cos(field*23.+TIME*.38));
+			col+=mist*(.12*field+.07*rings);
+			vec2 dust=coord*23.+vec2(.2,.38)*TIME;
+			col+=mist*step(.83,hash(floor(dust)))*step(length(fract(dust)-.5),.059);
+		}
 		ALBEDO = col;
 }

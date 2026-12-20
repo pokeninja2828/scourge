@@ -1,14 +1,22 @@
-# Scorge 0.11 • Rivals and field camps
+# Scorge 0.12 • Sound and scenery
 
 ## Play on PC
 
 1. Extract the whole archive into a new folder. Keep your earlier project if you want to compare builds.
 2. Open Godot 4.8 Standard. Choose Import, then the new Scorge/project.godot.
 3. Wait for the art import to finish. Press F5, Fn + F5 or the play triangle in the top right. The menu and levels are built at runtime.
-4. Pick a character slot. On the same computer version 0.11 copies existing 0.10 worlds into unused slots, with 0.9, 0.8, 0.7, 0.6, 0.5, 0.4 and 0.3 as fallbacks. Resume returns you to the expedition. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
+4. Pick a character slot. On the same computer version 0.12 copies existing 0.11 worlds into unused slots, with 0.10, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4 and 0.3 as fallbacks. Resume returns you to the expedition. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
 5. Try Regular mode first. Use WASD to walk through Stonehaven. Approach a shopkeeper and press E, or press Esc for the town menu. Take a contract with Q. Use M or the central portal to choose the Caverns. The field guide is available in town and on the character screen.
 
-## New in 0.11
+## New in 0.12
+
+- Each region cycles through three landscapes in depth order. The floor panel names the current landscape. Its appearance persists across extraction and reloading.
+- Stonehaven, the five regions and guardian fights have their own original looping arrangements. The music crossfades between areas. Esc in an expedition lets you toggle music and sound separately.
+- Select Male or Female in character creation, move the pitch slider by up to six semitones either way and press Preview. These are synthesized, nonverbal sounds for exertion and injury. Change an existing character’s voice at Town Hall after restoring the Tavern.
+- The six weapons have distinct sounds. Heavy strikes and finishers change the sound. All 25 creature types have hit reactions. Footsteps follow distance traveled and terrain.
+- Godot imports the rendered OGG and WAV files from audio. The optional synthesis tools in tools use Python with NumPy, SciPy and ffmpeg. Playing the game needs no Python installation.
+
+## Rivals and field camps
 
 - Each hunter remembers a signature ability. Inspect rivals in the Chronicle to learn their tells. Sidestep Rift Hunt, escape the slowing Rime Cage, avoid healing the hunter with Blood Tithe, and keep moving through Thunder Chase.
 - A fleeing hunter must reach the gold stairs. The minimap traces the route. Stun or intercept them before they get there. An escape breaks a sealed pact and costs the full clear.

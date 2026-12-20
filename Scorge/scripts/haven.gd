@@ -210,6 +210,7 @@ func tick(dt:float):
 	g.camera.position=g.xyz(view)+Vector3(0,14,12)
 	g.camera.look_at(g.xyz(view))
 	g.player.position=g.xyz(next)
+	g.audio.walk(next.distance_to(before),0)
 	g.player.animate(dt,(next-before)/maxf(.0001,dt),facing)
 	near=-1
 	var distance:=2.7
