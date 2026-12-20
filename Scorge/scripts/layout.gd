@@ -5,8 +5,11 @@ const START = Vector2i(5,5)
 const EXIT = Vector2i(25,25)
 const CAMP = Vector2i(15,15)
 
-static func generate(rng: RandomNumberGenerator, region: int, boss: bool,version:=5) -> Dictionary:
-	if version>=5:return realms(rng,region,boss)
+static func generate(rng: RandomNumberGenerator, region: int, boss: bool,version:=6) -> Dictionary:
+	if version>=5:
+		var base:=realms(rng,region,boss)
+		if version>=6 and not boss:expand(base,rng,region)
+		return base
 	var tiles := {}
 	if boss:
 		for x in range(3,28):
@@ -148,3 +151,25 @@ static func passage(tiles:Dictionary,a:Vector2i,b:Vector2i,region:int,rng:Random
 		if region!=2:p+=bend*sin(t*PI*(2 if region==3 else 1))*(2.4 if region==3 else 1.7)
 		var cell:=Vector2i(p.round()).clamp(Vector2i(1,1),Vector2i(28,28))
 		for off in [Vector2i.ZERO,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.ONE]:tiles[cell+off]=true
+
+static func expand(tiles:Dictionary,rng:RandomNumberGenerator,region:int):
+	# A bent outer gallery joins multiple inner chambers. Vary its cross-links by seed.
+	var last:=nearest(tiles,Vector2i(25,5))
+	var finish:=nearest(tiles,Vector2i(5,25))
+	for anchor in [Vector2i(35,5),Vector2i(35,15),Vector2i(35,25),Vector2i(35,35),Vector2i(25,35),Vector2i(15,35),Vector2i(5,35)]:
+		var center:Vector2i=anchor+Vector2i(rng.randi_range(-1,1),rng.randi_range(-1,1))
+		var shape:Dictionary={}
+		room(shape,CAMP,rng.randi_range(2,4),rng.randi_range(2,4),(region+rng.randi_range(0,3))%5)
+		for p in shape:tiles[center+p-CAMP]=true
+		var bend:=Vector2i((last+center)/2)+Vector2i(rng.randi_range(-3,3),rng.randi_range(-3,3))
+		connect_rooms(tiles,last,bend,rng)
+		connect_rooms(tiles,bend,center,rng)
+		if rng.randf()<.32:connect_rooms(tiles,center,nearest(tiles,anchor.min(Vector2i(25,25))),rng)
+		last=center
+	connect_rooms(tiles,last,finish,rng)
+
+static func nearest(tiles:Dictionary,p:Vector2i)->Vector2i:
+	var answer:=START
+	for cell:Vector2i in tiles:
+		if cell.distance_squared_to(p)<answer.distance_squared_to(p):answer=cell
+	return answer

@@ -49,7 +49,7 @@ func run():
 	await process_frame
 	var found:=false
 	for cell in g.ui.find_children("*","Button",true,false):
-		if cell.tooltip_text==g.record.name_of(helm):
+		if cell.tooltip_text.begins_with(g.record.name_of(helm)):
 			await click(cell.get_global_rect().get_center())
 			found=true
 			break
@@ -76,6 +76,8 @@ func run():
 	await click(Vector2(835,361))
 	assert(g.shots.size()==1)
 	await press_key(KEY_SPACE)
+	assert(g.roll_buffer>0 and g.dodge==0)
+	g._physics_process(.05)
 	assert(g.dodge>0)
 	g.warp.visible=true # Fixture for crystal interaction
 	g.pos=Vector2(Layout.CAMP)

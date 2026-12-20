@@ -3,7 +3,7 @@ const Form=preload("res://scripts/form.gd")
 const POSTS=[Vector2(-3,-2.25),Vector2(3,-2.25),Vector2(-3,2.05),Vector2(3,2.05),Vector2(0,4)]
 const ROLE=["Blacksmith","Merchant","Storage","Healer","Guard"]
 const PEOPLE=["Darra","Silas","Nim","Vera","Olan"]
-const TALK=["Hold it near the coals. I can still see an edge in there.","I brought what I could carry. The way back was worse.","That chest opens in Stonehaven too. Leave something for tomorrow.","Sit down. The ward will hold while I tend your wounds.","The mint stones mark our boundary. The post at the center is your only way home."]
+const TALK=["Hold it near the coals. I can still see an edge in there.","I brought what I could carry. The way back was worse.","That chest opens in Stonehaven too. Leave something for tomorrow.","Sit down. Keep watch while I tend your wounds.","The mint stones mark our boundary. When monsters breach the line, we run for the stairs."]
 const TARGET=["Forge","Trade","Storage","",""]
 
 static func furnish(g):
@@ -69,6 +69,7 @@ static func talk(g,post:Dictionary):
 	g.camp_open=true
 	g.lodge.tab="Camp"
 	var box=g.lodge.frame(PEOPLE[i]+"   /   "+ROLE[i])
+	g.lodge.Wardrobe.portrait(box,g.haven.resident([0,3,7,6,4][i]))
 	g.lodge.text(box,TALK[i],17,g.MINT)
 	if TARGET[i]:g.lodge.btn(box,"Open "+TARGET[i],g.lodge.open.bind(TARGET[i]),true)
 	if i==3:

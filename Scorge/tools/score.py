@@ -96,3 +96,8 @@ def score(idx,spec):
     render.cache_clear()
 if __name__=='__main__':
     for idx,spec in enumerate(scores):score(idx,spec)
+
+if __name__=='__main__':
+    for i,(key,bpm,meter,scale,chords,cells) in enumerate(scores[1:6],7):
+        answer=[''.join(str((8-int(c)+j%3)%9) if c.isdigit() else '-' for c in cells[k]) for j,k in enumerate([4,6,1,3,0,5,2,7])]
+        score(i,(key-2,bpm+13,meter,scale,[chords[k] for k in (0,4,6,5,3,1,2,0)],answer))

@@ -61,7 +61,7 @@ func swing(index:int,strong:bool,combo:int,data:Dictionary):
 
 func creature(kind:int,distance:float,critical:bool):
 	if reaction_delay>0. or distance>12.:return
-	cue("beast%d"%kind,(-10. if critical else -13.)-distance*.88,.96+.06*sin(Time.get_ticks_msec()*.021))
+	cue(("snarl%d" if randf()<.46 else "beast%d")%kind,(-10. if critical else -13.)-distance*.88,.96+.06*sin(Time.get_ticks_msec()*.021))
 	reaction_delay=.057
 
 func walk(distance:float,surface:int):

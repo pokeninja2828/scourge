@@ -133,6 +133,7 @@ func slot(l,parent,entry:Dictionary,caption:="",size:=60):
 		b.add_theme_font_size_override("font_size",12)
 		return
 	b.tooltip_text=entry.title
+	if entry.type=="item":b.tooltip_text+="\n"+l.info(entry.data)
 	b.pressed.connect(pick.bind(entry.key,l))
 	var art:Texture2D
 	var count:=""
@@ -233,13 +234,14 @@ func draw(l):
 	l.btn(controls,"◀",rotate.bind(-PI/4),false,true,29)
 	l.btn(controls,"Show armor" if d.get("hide",false) else "Hide armor",toggle.bind(l),false,true,29)
 	l.btn(controls,"▶",rotate.bind(PI/4),false,true,29)
-	l.text(left,"RINGS     %d / 5"%r.ring_count(),13,MUTED)
+	l.text(left,"RINGS  %d / 5     PARTY  %d / 2"%[r.ring_count(),d.members.size()],13,MUTED)
 	var sockets=l.row(left)
 	for i in 5:slot(l,sockets,equipped[4+i],str(i+1),49)
 	l.text(left,"%d attack    •    %d armor    •    %d HP"%[r.damage(),r.armor(),r.limits()[0]],14,TEAL)
 	var mid:=card(body,410)
 	var top=l.row(mid)
 	l.text(top,"BACKPACK    %d / %d"%[r.used(),r.capacity()],14,GOLD)
+	if d.get("bones",0)>0:l.text(top,"H • Bone ×%d"%d.bones,13,TEAL)
 	l.gap(top)
 	var pages:=ceili(maxi(r.capacity(),bag.size())/30.0)
 	page=clampi(page,0,pages-1)
@@ -329,3 +331,10 @@ func transfers(l):
 			pic.position=Vector2(4,4)
 			pic.size=Vector2.ONE*46
 			pic.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+
+static func portrait(parent:Control,data:Dictionary):
+	var hero:=preview(parent,data,86,86,-.24,false)
+	var view:=hero.get_viewport()
+	var cam:=view.get_camera_3d()
+	cam.size=1.12
+	cam.position.y+=.46

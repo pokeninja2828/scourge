@@ -1,3 +1,25 @@
 # Scorge
 
-Godot 0.12.1. Import Scorge/project.godot.
+A single-player extraction RPG set across five fractured worlds. Rebuild Stonehaven, bind creatures and confront rivals who remember you.
+
+**Current build 0.13** • Open [Scorge/project.godot](Scorge/project.godot) in Godot 4.8 Standard and press F5. See the [field guide](Scorge/START-HERE.md) and [master plan](plan.md).
+
+## Source builds
+
+Each link opens a complete source snapshot. Use Code → Download ZIP on the selected revision. The browser prototype starts the game history. The first unnumbered Godot archive is indexed as 0.1. Browser plan files that differ only by capitalization are separated for Windows compatibility.
+
+- [Godot 0.13](Scorge/) • Current project
+- [0.12.1](https://github.com/pokeninja2828/scourge/tree/ab3aef2310836121e720c03b53dd74f0afd2f961)
+- [0.12](https://github.com/pokeninja2828/scourge/tree/473cd56e44f6f95b79238a7c6dba7071674a4d28)
+- [0.11](https://github.com/pokeninja2828/scourge/tree/fd36c3478126267e28319ea1dcee0fbbf535363d)
+- [0.10](https://github.com/pokeninja2828/scourge/tree/0c3bdc7007718104b71c53f26b46931b0f272a9b)
+- [0.9](https://github.com/pokeninja2828/scourge/tree/52fed702d11ec57a76fca4cd343ae98a19b16a7c)
+- [0.8](https://github.com/pokeninja2828/scourge/tree/8e9e8bd7c26c56ef6a56b269d8e60a76f30c95b4)
+- [0.7](https://github.com/pokeninja2828/scourge/tree/b0742c4fdbda6eaddc7ac68e85a23302f9f661ae)
+- [0.6](https://github.com/pokeninja2828/scourge/tree/1fc4a1196d621287e4ac9858c60dca48e5398c40)
+- [0.5](https://github.com/pokeninja2828/scourge/tree/243353ae34baec5d34d8eede1d705719b131b3d0)
+- [0.4](https://github.com/pokeninja2828/scourge/tree/2383db04a416c354058880ec507d5cde4b1509f4)
+- [0.3](https://github.com/pokeninja2828/scourge/tree/be87944ebe09f311348c17220bd7ca67bca90bb7)
+- [0.2](https://github.com/pokeninja2828/scourge/tree/6cf3200a32dec76453526f351b965d4bb51e9831)
+- [0.1](https://github.com/pokeninja2828/scourge/tree/60e0d6056ded8c65dc715d601f176c7aa6c0fbc2)
+- [browser](https://github.com/pokeninja2828/scourge/tree/667fa21715a2f2935a5f08896783f447b68e209b)

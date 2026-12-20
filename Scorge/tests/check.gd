@@ -39,6 +39,8 @@ func run():
 		g.enter(i)
 		var e=g.enemies[0]
 		e.pos=Vector2(6,5)
+		e.defiant=false
+		e.hp=20
 		g.aim=Vector2.RIGHT
 		g.strike(true)
 		if g.melee:
@@ -119,7 +121,9 @@ func run():
 	g.bind_pet(g.enemies[0],1.0)
 	assert(g.d.members.size()==1)
 	g.companions(.05)
-	for e in g.enemies.duplicate():g.hit(e,1000)
+	for e in g.enemies.duplicate():
+		e.defiant=false
+		g.hit(e,1000)
 	g.finish_floor()
 	assert(g.frozen and g.d.pending.picks.size()==3)
 	g.reroll()
@@ -272,7 +276,9 @@ func run():
 	g.enter(0)
 	assert(g.pact.state=="sealed" and g.enemies[0].rank==rank)
 	assert(g.wilds.supplies.all(func(box):return box.key!=supply.key))
-	for enemy in g.enemies.duplicate():g.hit(enemy,1000)
+	for enemy in g.enemies.duplicate():
+		enemy.defiant=false
+		g.hit(enemy,1000)
 	assert(g.pact.state=="paid" and g.loot.any(func(l):return l.data.get("quality")==3))
 	g.select_slot(0)
 	assert(g.pact.state=="paid")

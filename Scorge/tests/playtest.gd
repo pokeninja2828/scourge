@@ -36,7 +36,7 @@ func run():
 	g.select_slot(0)
 	assert(g.hunter_used and g.enemies.all(func(e):return not e.id))
 	print("PASS one hunter across ambush, revenge and reload, Rift Hunt warning")
-	assert(g.trap_plates.size()==10)
+	assert(g.trap_plates.size() in range(3,7))
 	var modes:={}
 	for trap in g.trap_plates:
 		modes[trap.kind]=true
@@ -58,7 +58,9 @@ func run():
 	g._physics_process(.016)
 	g.visit(survivor)
 	var who=g.survivor_data()
-	for foe in g.enemies.duplicate():g.hit(foe,99999)
+	for foe in g.enemies.duplicate():
+		foe.defiant=false
+		g.hit(foe,99999)
 	var items=g.d.bag.size()
 	g.finish_floor()
 	assert(g.d.residents.size()==1 and g.d.residents[0]==who and g.d.bag.size()==items+1)

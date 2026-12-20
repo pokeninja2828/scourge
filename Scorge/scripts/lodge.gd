@@ -271,16 +271,16 @@ func guide():
 	text(col,"Field guide",37,GOLD)
 	for info in [
 		"An unknown sorcerer fused five worlds. Stonehaven endures.",
-		"WASD moves. Shift sprints. Space dodges along movement or aim.",
+		"WASD moves. Shift sprints. Space rolls. T locks on.",
 		"Aim at the ground. Click to strike, hold and release to charge.",
-		"Keep the cursor near an edge to rotate. Scroll to zoom.",
+		"Edge to rotate. Scroll to zoom. Tap Space to break grips.",
 		"1 Health   2 Mana   3 Stamina   4 Smoke   5 Bind   6 Food",
 		"Weaken enemies, then press 5 nearby. Each attempt costs a ring.",
 		"I Pack   C Skills   P Party   Q Quests   Esc Pause",
 		"Gold stairs descend. Clear all foes to build your perk meter.",
-		"E at a mint crystal opens camp. Extract to keep your gear.",
+		"E extracts at crystals. H consumes a rare Homeward Bone.",
 		"Every tenth floor has a guardian. Defeat or bind it to leave.",
-		"Store gear before returning. Restore the bank to protect gold.",
+		"Learn Mercy Hit (right click) and Wayfinder (G) in Skills.",
 		"Death resets all depths. A hunter may steal your weapon.",
 		"Esc → Save & quit resumes at the entrance. Combat costs 5% HP."
 	]:
@@ -334,9 +334,13 @@ func open(which: String, message:="", keep:=false):
 	var tabs := row(inner)
 	for t in TABS:
 		if g.active and t in ["Farm","Town Hall","Chronicle"]:continue
-		if g.active and not g.camp_open and t in ["Forge","Storage","Trade"]:continue
+		if g.active and (not g.camp_open or g.camp_alarm) and t in ["Forge","Storage","Trade"]:continue
 		btn(tabs,t,open.bind(t),t==which,true)
-	status=text(inner,message if message else "%s   /   %s   •   Lv %d   •   %d skill points   •   %d / %d slots"%[d.name,R.CLASSES[d.job],d.level,d.points,r.used(),r.capacity()],15,MINT)
+	var speech:=row(inner)
+	if message and "   /   " in message:
+		if g.haven.live and g.haven.near>=0:Wardrobe.portrait(speech,g.haven.resident(g.haven.near))
+		elif g.active and g.post_nearby():Wardrobe.portrait(speech,g.haven.resident([0,3,7,6,4][g.post_nearby().index]))
+	status=text(speech,message if message else "%s   /   %s   •   Lv %d   •   %d skill points   •   %d / %d slots"%[d.name,R.CLASSES[d.job],d.level,d.points,r.used(),r.capacity()],15,MINT)
 	scroll=ScrollContainer.new()
 	scroll.custom_minimum_size=Vector2(1015,432) if which=="Pack" else Vector2(875,405)
 	inner.add_child(scroll)
@@ -458,7 +462,7 @@ func skills():
 	for key in R.SKILLS:
 		var need: String = R.SKILLS[key][1]
 		line=entry(r.skill_key(key)+"   "+str(r.skill(key)),R.SKILLS[key][0]+("   /   Requires "+need if need else ""))
-		btn(line,"Learn   •   %d SP"%(1+r.skill(key)),train.bind(key)).disabled=not can or d.points<=r.skill(key) or (need!="" and not r.skill(need))
+		btn(line,"Learn   •   %d SP"%(1+r.skill(key)),train.bind(key)).disabled=(key in ["Mercy Hit","Wayfinder"] and r.skill(key)>0) or not can or d.points<=r.skill(key) or (need!="" and not r.skill(need))
 	if d.spent and can:btn(stack,"Undo latest rank   /   %s   •   %d G"%[d.spent.back()[0],10*d.spent.size()],refund)
 
 func allocate(k):
@@ -553,6 +557,7 @@ func transfer_pet(a,store):
 		d.farm.append(a)
 		a.hp=a.max
 	else:
+		if d.members.size()>=2:return refresh("Two companions already active.")
 		if r.ring_count()>=5:return refresh("Free a ring slot first.")
 		d.farm.erase(a)
 		d.members.append(a)

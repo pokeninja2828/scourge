@@ -1,0 +1,95 @@
+extends RefCounted
+const Form=preload("res://scripts/form.gd")
+const STONE="77758a"
+const TRIM="b6afab"
+
+static func castle(parent:Node3D):
+	var k:=Form.new()
+	for side in [-1,1]:
+		var z:=15.8 if side>0 else -12.8
+		var h:=1.2 if side>0 else 3.7
+		k.box(0,h*.5,z,48,h,.85,STONE)
+		k.box(0,h,z,48,.26,1.,TRIM)
+		for x in range(-23,24):k.box(x,h+.38,z,.6,.64,.82,STONE)
+		k.box(side*23.5,1.4,1.5,.9,2.8,29.,STONE)
+		k.box(side*23.5,2.8,1.5,1,.25,29.,TRIM)
+		for i in range(-12,16):k.box(side*23.5,3.15,i,.84,.64,.61,STONE)
+		for x in [5,13,22]:
+			var top:=9. if x==5 else 5.3
+			var p:=Vector3(side*x,0,-14)
+			k.loft(p,[[0,2.,2.],[top-.8,1.5,1.5],[top,1.88,1.88]],STONE,12)
+			k.loft(p,[[top,2.1,2.1],[top+3.6,.05,.05]],"374969",12)
+			k.box(p.x,top+4,p.z,.09,1.8,.09,"daaf5b")
+			k.box(p.x+.7,top+4.45,p.z,1.35,.67,.09,"b1314a")
+			for y in range(2,int(top),2):
+				k.box(p.x,y,-12.34,.31,.92,.22,"342c42")
+	# Bonded masonry, portcullis and bronze lamps on the north curtain.
+	for course in 7:
+		for i in range(-16,17):
+			var x:=1.45*i+.72*(course%2)
+			if absf(x)>23.6:continue
+			var tint:String=["716c80","797587","68677d","827c8b"][(i*i+course*3+i+60)%4]
+			k.box(x,.27+course*.51,-12.35,1.405,.464,.08,tint)
+	for n in 15:
+		var angle:=PI*n/14.
+		k.box(cos(angle)*1.43,1.66+sin(angle)*1.43,-12.15,.38,.27,.33,TRIM,angle)
+	k.box(0,.84,-12.13,2.62,1.72,.27,"2a2030")
+	k.oval(Vector3(0,1.64,-12.13),Vector3(1.31,1.31,.16),"2a2030")
+	for n in range(-4,5):
+		var x:=n*.285
+		var h:=1.6+sqrt(1.68-x*x)
+		k.box(x,h*.5,-11.94,.22,h,.12,"633e35")
+	for h in [.46,1.42,2.09]:k.box(0,h,-11.82,2.4,.13,.11,"343146")
+	for side in [-1,1]:
+		k.box(side*1.44,.82,-12.15,.36,1.65,.32,TRIM)
+		k.box(side*2.24,1.58,-12.,.14,1.23,.22,"4a3141")
+		k.oval(Vector3(side*2.24,2.28,-12.),Vector3(.19,.35,.19),"ffc365")
+	k.box(0,4,-16,10,8,5,STONE)
+	for x in range(-4,5):
+		k.box(x,8.36,-16,.63,.74,5,TRIM)
+		k.box(x,6.3,-13.45,.36,1.15,.16,"ffc863")
+	for x in [-2,2]:
+		k.box(x,5,-12.2,1.16,3.5,.1,"952e4c")
+		k.box(x,5,-12.09,.59,.59,.09,"fdd576",PI*.25)
+	k.finish(parent,"citadel13")
+
+static func crest(parent:Node3D,i:int):
+	var k:=Form.new()
+	var hue:String=["cd5538","384e9a","70924d","cc8935","9869a5","507b97","ad405f","398276","469dd8"][i]
+	k.box(0,2.22,1.17,2.74,.15,1.2,hue,0,.27)
+	for x in range(-3,4):k.box(.39*x,2.02,1.78,.38,.24,.15,hue if x%2 else "f6db9d")
+	k.box(0,2.85,1.15,.83,.83,.17,"453249",PI*.25)
+	k.box(0,2.85,1.26,.64,.64,.12,hue,PI*.25)
+	if i in [0,6]:
+		k.box(1.05,3.16,-.2,.57,2.,.57,"89594d")
+		k.box(1.05,4.16,-.2,.75,.24,.75,TRIM)
+	elif i in [1,4,5]:
+		k.loft(Vector3(0,3.,0),[[0,.85,.85],[1.,.75,.75],[1.1,.95,.95],[2.5,0,0]],hue)
+	else:
+		for side in [-1,1]:
+			k.box(side*1.42,1.57,.1,.09,3.14,.09,"725442")
+			k.box(side*1.42,2.72,.1,.6,.81,.1,hue)
+	k.finish(parent).scale=Vector3.ONE/parent.scale.x
+
+static func prop(parent:Node3D,at:Vector3,kind:int)->MeshInstance3D:
+	var k:=Form.new()
+	match kind:
+		0:
+			for n in 3:k.box(0,.13+n*.23,0,1.3-n*.22,.24,1.3-n*.22,STONE if n!=1 else TRIM)
+			for s in [-1,1]:
+				k.box(s*.55,.94,0,.15,1.2,.2,"504b68")
+				k.box(s*.55,1.57,0,.22,.21,.24,"ffcf65")
+			k.loft(Vector3.ZERO,[[.76,0,0],[1.25,.36,.36],[1.83,0,0]],"51f9d4",6)
+		1:
+			for s in [-1,1]:
+				k.box(s*.42,.6,0,.09,1.5,1.4,"d09053" if s>0 else "a75037",s*.61)
+				k.box(s*.35,.23,.87,.27,.41,.24,"76482e")
+			k.box(0,1.23,0,.13,.15,1.78,"704537")
+			k.oval(Vector3(0,.29,1.),Vector3(.19,.34,.16),"ff913e")
+		2:
+			k.box(0,.39,0,.8,.78,.8,"915130")
+			for s in [-1,1]:
+				k.box(0,.39+s*.32,0,.91,.1,.91,"d59852")
+				k.box(s*.34,.4,0,.11,.78,.88,"efb66b")
+				k.box(0,.39,s*.416,.09,.86,.07,"d59852",.74)
+	return k.finish(parent,"landmark"+str(kind),at)

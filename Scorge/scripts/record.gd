@@ -31,11 +31,14 @@ static func reward(roll:float)->String:
 
 const ELEMS = ["Fire","Frost","Lightning","Light","Darkness","Heavy","Lightweight"]
 const PERKS = {
+	"Windrunner":"+12% sprint speed",
 	"Vigor":"+15 maximum health","Fury":"+10% damage","Stride":"+6% movement speed",
 	"Kinship":"+18% companion health","Clarity":"+0.65 mana per second","Breath":"+0.95 stamina per second",
 	"Foresight":"+1 explored map radius","Renewal":"+0.22 life per second"
 }
 const SKILLS = {
+	"Mercy Hit":["Right click to spare a creature at 1 HP","Binding"],
+	"Wayfinder":["G to warp to the stairs on a cleared floor","Pack"],
 	"Fortitude":["+8 life",""],"Mending":["+0.12 life per second","Fortitude"],
 	"Pack":["+5 inventory slots",""],"Vault":["+5 stash slots","Pack"],
 	"Binding":["+5% domination chance",""],"Bond":["+3 companion damage","Binding"],
@@ -130,6 +133,7 @@ func skill(key: String) -> int:
 	return d.skills.get(skill_key(key),0)
 
 func learn(key: String) -> bool:
+	if key in ["Wayfinder","Mercy Hit"] and skill(key)>0:return false
 	var cost := skill(key)+1
 	if d.points<cost or (SKILLS[key][1]!="" and not skill(SKILLS[key][1])): return false
 	d.spent.append([skill_key(key),cost])

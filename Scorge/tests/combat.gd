@@ -77,6 +77,7 @@ func go():
 	g.checkpoint()
 	g.select_slot(0)
 	assert(g.enemies[0].look.scar==0)
+	g.enemies[0].defiant=false
 	g.hit(g.enemies[0],99999)
 	assert(g.warp.visible and g.d.misses[0]==-1)
 	print("PASS absent camp on reload, six attack paths, saved injury and boss crystal")

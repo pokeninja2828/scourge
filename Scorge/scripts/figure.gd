@@ -291,12 +291,13 @@ func animate(dt:float,velocity:Vector2,facing:Vector2,charge:=0.0,dash:=0.0):
 	if speed>.01:
 		step_dir=step_dir.lerp(velocity.rotated(rotation.y).normalized(),1.-exp(-dt*24.))
 	var local:=step_dir
-	var roll:=sin(PI*clampf(dash/.22,0,1))
-	hip.position.y=6.46*leg_length+1.28-(.21+.19*cos(phase*2))*stride-roll*3.4
-	hip.rotation.x=.09*stride+.78*roll-.28*stumble
+	var running:=smoothstep(3.25,4.7,speed) if dash<=0 else 0.
+	var roll:=sin(PI*clampf(dash/.4,0,1))
+	hip.position.y=6.46*leg_length+1.28-(.21+.19*cos(phase*2))*stride+roll*1.4+running*.44*absf(wave)
+	hip.rotation.x=.09*stride-TAU*dash/.4+.22*running-.28*stumble
 	spine.position.y=3.73*chest_height+breath*.14
 	spine.rotation.y=wave*.14+(.35*swing-.21*prep)*(-1 if combo==1 else 1)
-	spine.rotation.x=.16*swing-.1*prep
+	spine.rotation.x=roll*.95+.16*swing-.1*prep
 	head.rotation=Vector3(-.14-.03*breath,-.58*spine.rotation.y,.027*wave)
 	eyes.scale.y=.05 if fmod(time,4.3)>4.16 else 1.0
 	cape.rotation.x=.17+.44*stride+.065*sin(time*4)+.08*wave
@@ -308,14 +309,14 @@ func animate(dt:float,velocity:Vector2,facing:Vector2,charge:=0.0,dash:=0.0):
 		var advance:=1.-4.*u if u<.5 else -1.+2.*smoothstep(.5,1.,u)
 		var lift:=pow(sin(TAU*u),2.)*stride if u>.5 else 0.
 		var offset:=local*advance*3.77*leg_length*stride*gait_scale
-		var drop:=maxf(1.,hip.position.y-1.28-1.74*lift)
+		var drop:=maxf(1.,hip.position.y-1.28-(1.74+running)*lift)
 		# Shorten the step near full extension by pushing off the toe.
 		drop=minf(drop,sqrt(maxf(.01,41.72*leg_length*leg_length-offset.length_squared())))
 		var flex:=acos(clampf((Vector3(offset.x,-drop,offset.y).length_squared()-22.05*leg_length*leg_length)/(19.68*leg_length*leg_length),-1.,1.))
 		var bend:=atan2(2.46*sin(flex),4.+2.46*cos(flex))
 		legs[i].rotation=Vector3(-atan2(offset.y,drop)-bend-.3*roll,0,atan2(offset.x,drop))
 		knees[i].rotation.x=flex
-		var toe:=maxf(0.,hip.position.y-1.28-1.74*lift-drop)
+		var toe:=maxf(0.,hip.position.y-1.28-(1.74+running)*lift-drop)
 		legs[i].position.y=-toe
 		shoes[i].basis=(legs[i].basis*knees[i].basis).inverse()*Basis(Vector3.RIGHT,lift*.28)
 		arms[i].rotation=Vector3(-.21+step*local.y*.54,0,(-1 if not i else 1)*.16)

@@ -1,18 +1,27 @@
-# Scorge 0.12.1 • Sound and scenery
+# Scorge 0.13 • The frontier
 
 ## Confirm the running copy
 
-Look for **Scorge 0.12.1** in Godot and **v0.12.1** on character selection, in Stonehaven or on the expedition pause screen. The Godot Output panel prints the running project path. This build shares the 0.12 save slots. Characters in earlier releases are copied into empty slots only. Keep your previous folder.
+Look for **Scorge 0.13** in Godot and **v0.13** on character selection, in Stonehaven or on the expedition pause screen. The Godot Output panel prints the running project path. This build uses separate 0.13 slots. Characters in earlier releases are copied into empty slots only. Keep your previous folder.
 
 ## Play on PC
 
 1. Extract the whole archive into a new folder. Keep your earlier project if you want to compare builds.
-2. Open Godot 4.8 Standard. Choose Import, then Scorge-0.12.1/project.godot.
+2. Open Godot 4.8 Standard. Choose Import, then Scorge-0.13/project.godot.
 3. Wait for the art import to finish. Press F5, Fn + F5 or the play triangle in the top right. The menu and levels are built at runtime.
-4. Pick a character slot. On the same computer version 0.12 copies existing 0.11 worlds into unused slots, with 0.10, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4 and 0.3 as fallbacks. Resume returns you to the expedition. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
+4. Pick a character slot. On the same computer version 0.13 copies existing 0.12.1 or 0.12 worlds into unused slots, with 0.11, 0.10, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4 and 0.3 as fallbacks. Resume returns you to the expedition. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
 5. Try Regular mode first. Use WASD to walk through Stonehaven. Approach a shopkeeper and press E, or press Esc for the town menu. Take a contract with Q. Use M or the central portal to choose the Caverns. The field guide is available in town and on the character screen.
 
-## New in 0.12
+## Playing 0.13
+
+- **T** locks on to a visible enemy near your aim. Press again to release. Breaking sight also releases the lock.
+- **Space** rolls through a crowd. Tap it four times to escape a grip. A standard bow shot needs 6 stamina. A full draw needs 16 stamina and 10 MP.
+- Learn Binding then Mercy Hit. **Right click** attacks without killing the target. Allies and traps can still kill it. Learn Pack then Wayfinder and press **G** after a full clear to reach the stairs.
+- **H** spends one Homeward Bone immediately. The pack shows your count. It saves the current floor and returns you to Stonehaven. Bones are rare drops and vanish on death.
+- Follow the blue diamonds to find your two allies. Extra allies from older characters move to the farm. Camp staff run for the stairs when monsters enter. The crystal still works.
+- New ordinary floors have outer rooms, fewer traps, and enemy-free starting rooms. An imported floor keeps its old layout until you descend. An escaped hunter costs the full clear, but clearing the rest awards one health potion.
+
+## Sound and landscapes
 
 - Each region cycles through three landscapes in depth order. The floor panel names the current landscape. Its appearance persists across extraction and reloading.
 - Stonehaven, the five regions and guardian fights have their own original looping arrangements. The music crossfades between areas. Esc in an expedition lets you toggle music and sound separately.
@@ -24,7 +33,7 @@ Look for **Scorge 0.12.1** in Godot and **v0.12.1** on character selection, in S
 
 - Each hunter remembers a signature ability. Inspect rivals in the Chronicle to learn their tells. Sidestep Rift Hunt, escape the slowing Rime Cage, avoid healing the hunter with Blood Tithe, and keep moving through Thunder Chase.
 - A fleeing hunter must reach the gold stairs. The minimap traces the route. Stun or intercept them before they get there. An escape breaks a sealed pact and costs the full clear.
-- Camp floors have a large protected room with a smith, a trader, linked storage, a healer and a guard. Speak with E. Healing is available once per camp. Only the central warp crystal extracts you. A defeated guardian unlocks an extraction post.
+- Camp floors have a room vulnerable to attack with a smith, a trader, linked storage, a healer and a guard. Speak with E. Healing is available once per camp. The central warp crystal extracts you. A rare Homeward Bone can also take you home. A defeated guardian unlocks an extraction post.
 - Style slots hold the Sunspire crown, Moonwing mantle and Ember sash. They work with any class, stay visible with armor hidden, and grant no stats. Store them before death to keep them.
 - Each ordinary kill gives one material, with 36% wood, 36% ore, 16% herbs and 12% parts. A separate roll grants at most one bonus, with 7% gear, 2% crystal, 1% cosmetic and 8% supplies. Boss gear, stolen items, rescues and pact rewards are separate. No equipment rarity ranks apply.
 
@@ -34,7 +43,7 @@ Look for **Scorge 0.12.1** in Godot and **v0.12.1** on character selection, in S
 - A survivor appears on about 12% of ordinary floors. Speak to them, clear the floor and descend. Their gift goes into your pack, then storage if the pack is full. If both are full, talk to them in town with an open slot.
 - One hunter or dispatched guard can appear on a floor. New challengers can join the roster for later floors. Rift Hunt marks a line through your position. Move sideways, then watch for delayed side strikes below half health.
 - Yellow and orange triangles mark discovered traps. The striped rails are safe. Pressure spikes rise after a short delay. Watch wall sockets flash before the lances extend or the fire jet erupts. Wait for retraction or dodge across.
-- Recovery per second starts at 0.18 HP, 5 stamina and 0.9 mana while moving or 2 mana while still. Enemies hit harder.
+- Recovery per second starts at 0.65 HP, 3.5 stamina and 0.55 mana while moving or 1.3 mana while still. Enemies hit harder.
 - Each new attack sequence alternates between two forms for that weapon. The second sword sequence starts with a narrow thrust with extra reach. Aim at the center of the target. Bow shots remain chargeable.
 - The Pack keeps its compact layout with higher-resolution models and stronger contrast.
 
@@ -58,7 +67,7 @@ Look for **Scorge 0.12.1** in Godot and **v0.12.1** on character selection, in S
 - Click three times in rhythm. The next strike can be queued during the final 0.24 seconds of recovery. Switching weapons resets the sequence.
 - Shortsword swings left, then right, then spins all the way around. Greatsword swings left, then right, then strikes overhead. A moving trail follows the blade. The spin can hit each nearby enemy once, including behind you, with line of sight.
 - Crossbow recoils on every shot. The third shot adds a small hop and landing. The hop does not grant invulnerability or replace a dodge.
-- Every Yew bow shot can be charged. Tap for a short 0.16-second draw, or hold to increase damage. At 0.60 seconds the full draw can pierce enemies for 18 stamina. Watch the draw percentage near the bottom of the screen. Release to fire.
+- Every Yew bow shot can be charged. Tap for a short 0.16-second draw, or hold to increase damage. At 0.60 seconds the full draw can pierce enemies for 16 stamina and 10 MP. Watch the draw percentage near the bottom of the screen. Release to fire.
 - Ash staff and Sun totem retain their original casts.
 
 ## Bosses and mutations
@@ -110,14 +119,14 @@ The white line on the minimap shows the direction W takes you. Red dots warn of 
 
 The **mint diamond** in the central room marks an active camp. Press E beside an attendant for service or beside the crystal to extract. New regions start at 10% camp chance. Each miss adds 5 percentage points up to 40%. The first ordinary floor after a crystal in that region has no camp, then the odds restart at 10%. Clearing a boss always unlocks its crystal. Extraction preserves the current floor. Return to that region at its entrance or start another one.
 
-The **gold stairs** in the far corner advance the floor. You can skip most fights, but clearing all foes builds your perk meter on descent. Choose one of three blessings after 1, 2, 4, 8 and 16 additional full clears, then every 20. Five blessings can be ranked repeatedly. Every tenth floor has a guardian or an Overlord. Defeat or bind it and use either exit to advance.
+The **gold stairs** on the minimap advance the floor. You can skip most fights, but clearing all foes builds your perk meter on descent. Choose one of three blessings after 1, 2, 4, 8 and 16 additional full clears, then every 20. Five blessings can be ranked repeatedly. Every tenth floor has a guardian or an Overlord. Defeat or bind it and use either exit to advance.
 
 ## Keep what matters
 
 - Restore the bank first at Town Hall for 20 gold, 2 wood and 1 ore. Bring materials in your pack. Until then, carried gold remains at risk. Town storage protects spare gear and materials. Each character has an independent stash and world.
 - Swap classes at the training yard in Town Hall with a matching weapon or 10 gold. Permanent skills can be purchased in town and at active camps. Spend life-level points on health, mana or stamina.
 - Use the Forge tab to improve equipment, reroll titles and install crystals. Failure costs gold and the new crystal. Existing sockets survive. The history and chance appear under Inspect.
-- Weaken a creature before pressing 5. Smoke and frost improve the odds. A failed attempt destroys the ring. Companions and stat rings share five slots. Use Party to assign orders and gear. Farm residents are protected and work as floors are completed.
+- Weaken a creature before pressing 5. Smoke and frost improve the odds. A failed attempt destroys the ring. Up to two companions and your stat rings share five slots. Use Party to assign orders and gear. Farm residents are protected and work as floors are completed.
 - Watch the Chronicle for rival promotions. A hunter that kills you can take your weapon. Defeating its holder can recover it. Get close to pick it up before leaving.
 - Regular death resets levels, perks, carried belongings, active quests and floor progress. Skills, stored equipment, town upgrades, farm residents, rivals and banked gold survive. Hardcore death closes the character permanently. You can archive its memorial to free the slot.
 

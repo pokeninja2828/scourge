@@ -6,10 +6,10 @@ func run():
 	root.add_child(g)
 	g.set_physics_process(false)
 	var a=g.audio
-	for n in 7:
+	for n in 12:
 		a.scene(n)
 		var music=a.decks[a.active].stream
-		assert(music.loop and music.get_length()>24)
+		assert(music.loop and music.get_length()>(22 if n==10 else 24))
 		a._process(1.)
 		assert(a.decks[a.active].playing)
 	a.music=false
@@ -20,7 +20,7 @@ func run():
 		assert(a.sample("weapon%d"%n).get_length()>.2)
 		assert(a.sample("step%d"%n).get_length()>.1)
 		assert(a.sample("voice%d_%d"%[n/3,n%3]).get_length()>.2)
-	print("PASS seven looping scores and all monster, weapon, terrain and voice cues")
+	print("PASS twelve looping scores and all monster, weapon, terrain and voice cues")
 	g.lodge.create(0)
 	var slider=g.ui.find_children("*","HSlider",true,false)[0]
 	var menu=g.ui.find_children("*","OptionButton",true,false)[0]
@@ -40,7 +40,7 @@ func run():
 	for i in 3:
 		g.depths[0]=i+1
 		g.enter(0)
-		assert(g.scenery_id==i and a.track==1)
+		assert(g.scenery_id==i and a.track==(7 if i==1 else 1))
 	g.checkpoint()
 	g.select_slot(0)
 	assert(g.scenery_id==2)

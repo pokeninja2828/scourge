@@ -120,3 +120,12 @@ func advance(dt:float,p:Vector2)->bool:
 	if not plate and (d.dot(front)<0 or d.dot(front)>reach*extension):return false
 	hit=true
 	return true
+
+func touches(at:Vector2)->bool:
+	var d:=at-origin
+	if absf(d.dot(front.orthogonal()))>=WIDTH:return false
+	if kind==Type.PLATE:
+		if absf(d.dot(front))>=WIDTH:return false
+		if timer<0:timer=0.
+	elif d.dot(front)<0 or d.dot(front)>reach*extension:return false
+	return extension>.28

@@ -69,6 +69,7 @@ func build(game,message):
 	floor_mesh.mesh=plane
 	floor_mesh.material_override=mat
 	g.dungeon.add_child(floor_mesh)
+	preload("res://scripts/masonry.gd").castle(g.dungeon)
 	var random:=RandomNumberGenerator.new()
 	random.seed=77
 	# Lit junctions and hanging street pennants.
@@ -87,6 +88,7 @@ func build(game,message):
 		g.dungeon.add_child(model)
 		model.position=g.xyz(where)
 		model.build(i)
+		if i!=8:preload("res://scripts/masonry.gd").crest(model,i)
 		var npc=g.make_figure(where+OFFSET[i],resident(i),i)
 		npc.scale=Vector3.ONE*.86
 		var nameplate=g.tag(npc.label_anchor,g.GOLD)
@@ -98,7 +100,7 @@ func build(game,message):
 		nameplate.pixel_size=.0085
 		houses.append([model,npc,nameplate])
 		if i!=8:
-			g.actor(where+Vector2(-1.32,.65),Art.prop(6),.61)
+			preload("res://scripts/masonry.gd").prop(g.dungeon,g.xyz(where+Vector2(-1.55,1.1)),2)
 		g.lantern(Vector2i(where.round()),Color("b687ff") if i==8 else Color("ffac5b"))
 		lamps.append(g.dungeon.get_child(-1))
 	var residents:Array=g.d.get("residents",[]).duplicate()
@@ -161,7 +163,7 @@ func build(game,message):
 		message_until=time+3.5
 
 func resident(i:int)->Dictionary:
-	return {"job":0,"kind":[1,0,0,2,0,2,0,1,2][i%9],"tone":[0,1,0,3,2,0,1,0,0][i%9],"cut":i%3,"hair":[0,4,2,1,4,3,2,5,4][i%9],"gear":[]}
+	return {"job":0,"kind":[1,0,0,2,0,2,0,1,2][i%9],"tone":[0,1,0,3,2,0,1,0,0][i%9],"head":i%4,"torso":(i+1)%4,"cut":i%9,"hair":[0,4,2,1,4,3,2,5,4][i%9],"gear":[]}
 
 func refresh():
 	for i in 9:
@@ -225,7 +227,8 @@ func tick(dt:float):
 		if dis<distance:
 			near=i
 			distance=dis
-		houses[i][0].transparency=.65 if next.y<SPOTS[i].y and absf(next.x-SPOTS[i].x)<1.7 and next.y>SPOTS[i].y-3.2 else 0
+		var behind:bool=next.y<SPOTS[i].y and absf(next.x-SPOTS[i].x)<1.75 and next.y>SPOTS[i].y-4.6
+		houses[i][0].visible=not behind
 	neighbor={}
 	for w in walkers:
 		walk(w,dt)
@@ -311,6 +314,7 @@ func map():
 func talk():
 	if neighbor:
 		var box=g.lodge.frame(neighbor.name+"   /   "+neighbor.origin)
+		g.lodge.Wardrobe.portrait(box,neighbor.look)
 		g.lodge.text(box,neighbor.line)
 		if neighbor.has("gift"):
 			if g.record.used()<g.record.capacity():

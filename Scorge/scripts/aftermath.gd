@@ -46,7 +46,7 @@ func tick(g,dt:float):
 	for f in fallen.duplicate():
 		f.t+=dt
 		var b=f.body
-		b.visible=g.clear_path(g.pos,f.at)
+		b.visible=g.pos.distance_to(f.at)<4.5 and g.clear_path(g.pos,f.at)
 		var t:=smoothstep(0.,.48,f.t)
 		var shrink:=1.-.999*smoothstep(10.,12.,f.t)
 		var low:bool=b.kind in [5,8,10,11,20,21,22,23,24]

@@ -53,6 +53,7 @@ func run():
 	g.select_slot(0)
 	assert(g.pets[g.d.members.back().id].body.kind==kind)
 	var mortal=g.enemies.filter(func(e):return e.skin>=19).front()
+	mortal.defiant=false
 	g.hit(mortal,10000)
 	assert(g.aftermath.fallen.size()==1 and g.aftermath.fallen.front().pool!=null)
 	for n in 30:g.aftermath.tick(g,.02)

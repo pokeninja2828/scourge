@@ -38,8 +38,7 @@ func place(game,walls):
 		if i==4 or g.boss:continue
 		var at:=room+Vector2(-1.45,1.17)
 		if g.tiles.has(Vector2i(at.round())) and not g.shrine_used.has(10+i):
-			var stack=g.actor(at,textures[2],.61)
-			Art.shadow(stack)
+			var stack=preload("res://scripts/masonry.gd").prop(g.dungeon,g.xyz(at),2)
 			supplies.append({"node":stack,"pos":at,"key":10+i})
 	weather=CPUParticles3D.new()
 	weather.amount=135
@@ -74,7 +73,7 @@ func tick():
 		item.visible=delta.length_squared()<245
 		if not item.visible:continue
 		var local:=delta.rotated(g.yaw)
-		item.transparency=.75 if local.y>0 and local.y<4.2 and absf(local.x)<1.52 else 0.0
+		item.transparency=.84 if local.y>0 and local.y<4.2 and absf(local.x)<2.25 else .36*smoothstep(12.,22.,g.camera.size)
 
 func smash(at:Vector2,radius:float,arc:=false):
 	for box in supplies.duplicate():

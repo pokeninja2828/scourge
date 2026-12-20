@@ -54,3 +54,11 @@ for name,f1,f2,dur in [('alert',205,694,.38),('gain',537,1080,.32),('bind',313,1
     init(dur)
     f=f1+(f2-f1)*u
     out(name,(tone(f)+.28*tone(f*2.01)+.2*tone(f*3))*np.exp(-u*2)+air(260,3100)*(.92 if name in ('step','hit') else .11)*np.exp(-u*4))
+init(.42)
+out('tumble',air(160,3400)*np.sin(np.pi*u)**2*(.6+.32*np.cos(15*u))+tone(104-55*u)*np.exp(-((u-.78)*12)**2)*.35)
+init(.31)
+out('wound',(tone(62+184*np.exp(-20*u))+.6*air(110,5700)+.27*tone(255-75*u))*np.exp(-6*u))
+for i in range(25):
+    init(.28+i%5*.042)
+    f=(90+(i*73)%490)*(.76+u*.6+.17*np.sin((i%6+2)*6*u))
+    out('snarl%d'%i,(tone(f)+.35*tone(2.08*f)+air(230,3400)*(i%4+.4))*np.sin(np.pi*u)**2)
