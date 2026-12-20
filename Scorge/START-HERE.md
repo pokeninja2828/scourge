@@ -20,3 +20,9 @@ This is a separate native GDScript starter with a single warrior. The browser ed
 This preview uses one central crystal per floor, a bank available from the start, and a simple full-clear bonus for early testing. The full skill, inventory, companion, town, boss hierarchy, character creation, perk and quest systems still need porting. Regions share a guardian battle pattern. Graphics and controls need playtesting on Windows.
 
 Open scenes/Stonehaven.tscn to inspect the main scene. The game builds the menu and dungeon during play, so press F5 to see them. Scripts live in scripts/. No external addons, C# or Blender setup required.
+
+## Visual update 0.2
+
+This edition uses the same Stonehaven save location as the starter. Close the previous game before launching. Extract to a separate folder to keep the earlier project files. The game title remains Scorge.
+
+The six sprites in art/wardens.png use one pose per character with left/right mirroring. Bosses have an enlarged regional silhouette with gold markers. Detailed walk cycles, eight-direction poses, equipment layers and individual boss artwork remain future work. Static scenery uses batched 3D meshes with separate surfaces for stone and glowing details. The minimap now reads the live game state.

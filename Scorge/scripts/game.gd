@@ -1,5 +1,6 @@
 extends Node3D
 
+const Scenery = preload("res://scripts/scenery.gd")
 const Layout = preload("res://scripts/layout.gd")
 const Art = preload("res://scripts/art.gd")
 const MapView = preload("res://scripts/map.gd")
@@ -51,6 +52,11 @@ var warp: MeshInstance3D
 var minimap: Control
 var slash: MeshInstance3D
 var power := 0
+var swing_time := 0.0
+var swing_angle := 0.0
+var hero_shade: MeshInstance3D
+var hp_bar: ProgressBar
+var stamina_bar: ProgressBar
 var boss := false
 var camp_open := false
 
@@ -65,11 +71,11 @@ func _ready():
 	environment.background_color = Color("10111c")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color("c0c3eb")
-	environment.ambient_light_energy = 0.63
+	environment.ambient_light_energy = 0.45
 	camera.environment = environment
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-52,32,0)
-	sun.light_energy = 0.84
+	sun.light_energy = 0.68
 	sun.shadow_enabled = true
 	add_child(sun)
 	town()
@@ -124,6 +130,11 @@ func panel(where: Vector2, width: float) -> VBoxContainer:
 func button(parent: Node, caption: String, callback: Callable):
 	var b := Button.new()
 	b.text = caption
+	if caption.contains("Floor"):
+		b.icon = Art.sprite(parent.get_child_count()-3)
+		b.expand_icon = true
+		b.add_theme_constant_override("icon_max_width",40)
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size.y = 46
 	b.add_theme_font_size_override("font_size",17)
 	b.add_theme_color_override("font_color",Color("f6e5c4"))
@@ -145,9 +156,9 @@ func town(message := ""):
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	ui.add_child(art)
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var menu := panel(Vector2(56,48),440)
-	label(menu,"S T O N E H A V E N     /     GODOT PREVIEW",13,GOLD)
-	label(menu,"SCORGE",58)
+	var menu := panel(Vector2(56,42),440)
+	label(menu,"S T O N E H A V E N     /     THE LAST REFUGE",13,GOLD)
+	label(menu,"SCORGE",54)
 	label(menu,"Choose your next expedition",21)
 	label(menu,"Banked gold  %d     •     Sword bonus  +%d" % [bank,power],16,GOLD)
 	for i in REGIONS.size():
@@ -185,7 +196,7 @@ func actor(point: Vector2, texture: Texture2D, factor := 1.0) -> Sprite3D:
 	var node: Sprite3D = Actor.instantiate()
 	node.texture = texture
 	node.scale = Vector3.ONE*factor
-	node.position = xyz(point,.91*factor)
+	node.position = xyz(point,.74*factor)
 	dungeon.add_child(node)
 	return node
 
@@ -200,6 +211,7 @@ func lantern(cell: Vector2i, color: Color):
 func enter(index: int):
 	clear_scene()
 	region = index
+	atmosphere()
 	active = true
 	boss = depths[index] % 10 == 0
 	tiles = Layout.generate(rng,region,boss)
@@ -209,56 +221,78 @@ func enter(index: int):
 	cooldown = 0
 	dodge = 0
 	invulnerable = 0.75
-	var base := Color(COLORS[index])
+	
 	var walls := {}
 	var candidates := []
 	for cell: Vector2i in tiles:
-		var tile_color := base.darkened(rng.randi_range(0,4)*.035)
-		block(xyz(Vector2(cell),-.09),Vector3(.99,.18,.99),tile_color)
+		
 		if cell != Layout.CAMP and cell != Layout.EXIT and cell.distance_to(Layout.START)>5 and cell.distance_to(Layout.CAMP)>3:
 			candidates.append(cell)
 		for offset in [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
 			var edge: Vector2i = cell+offset
 			if not tiles.has(edge):
 				walls[edge] = true
-	for edge: Vector2i in walls:
-		var center := Vector2(edge)
-		block(xyz(center,.45),Vector3(1,.9,1),base.darkened(.42))
-		block(xyz(center,.95),Vector3(.98,.12,.98),base.lightened(.08))
-		if rng.randf()<.09:
-			for n in 3:
-				var shard := block(xyz(center+Vector2((n-1)*.18,0),1.15),Vector3(.14,.3+rng.randf()*.43,.16),base.lightened(.4),true)
-				shard.rotation.z = (1-n)*.32
+	Scenery.new().build(dungeon,tiles,walls,index)
 	for n in 5:
 		block(xyz(Vector2(Layout.EXIT)+Vector2(0,n*.23-.46),.04+n*.07),Vector3(1.45,.09,.22),GOLD.darkened(n*.1),true)
-	block(xyz(Vector2(Layout.CAMP),.32),Vector3(.62,.64,.62),base.lightened(.2))
+	
 	warp = block(xyz(Vector2(Layout.CAMP),1.35),Vector3(.52,.52,.52),MINT,true)
-	warp.rotation.z = .785
+	var crystal := CylinderMesh.new()
+	crystal.radial_segments = 5
+	crystal.rings = 1
+	crystal.bottom_radius = .40
+	crystal.top_radius = 0
+	crystal.height = .75
+	warp.mesh = crystal
+	var lower := MeshInstance3D.new()
+	lower.mesh = crystal
+	lower.material_override = warp.material_override
+	lower.rotation.z = PI
+	lower.position.y = -.60
+	lower.scale.y = .60
+	warp.add_child(lower)
 	warp.visible = not boss
 	lantern(Layout.CAMP,MINT)
 	lantern(Layout.EXIT,GOLD)
-	player = actor(pos,Art.sprite(false,Color("96b6c6")))
+	player = actor(pos,Art.sprite(0))
+	hero_shade = Art.shadow(player)
 	var light := OmniLight3D.new()
 	light.light_color = Color("ffe1af")
 	light.light_energy = 2.3
 	light.omni_range = 5
 	player.add_child(light)
-	slash = block(xyz(pos),Vector3(.10,.10,1.45),GOLD,true)
+	slash = Art.slash_mesh()
+	dungeon.add_child(slash)
+	swing_time = 0
 	slash.visible = false
-	var enemy_texture := Art.sprite(true,Color("cd755f") if boss else base.lightened(.3))
+	var enemy_texture := Art.sprite(index+1)
 	for n in (1 if boss else mini(18,6+depths[index])):
 		var at := Vector2(candidates.pop_at(rng.randi_range(0,candidates.size()-1)))
 		if boss:
 			at = Vector2(Layout.CAMP)
 		elif n == 0:
 			at = Vector2(7,7)
-		var factor := 1.75 if boss else .86
+		var factor := 1.62 if boss else .91
 		var life: int = (155 if boss else 32) + depths[index]*4
-		enemies.append({"pos":at,"body":actor(at,enemy_texture,factor),"hp":life,"max":life,"wind":0.0,"rest":0.0,"scale":factor})
+		var body := actor(at,enemy_texture,factor)
+		var shade := Art.shadow(body)
+		if boss:
+			for k in 5:
+				var gem := block(Vector3.ZERO,Vector3(.092,.092,.092),GOLD,true)
+				gem.reparent(body,false)
+				gem.position = Vector3((k-2)*.14,1.08-.06*abs(k-2),0)
+				gem.rotation.z = PI/4
+		enemies.append({"pos":at,"body":body,"shade":shade,"hp":life,"max":life,"wind":0.0,"rest":0.0,"scale":factor})
 	var hud := panel(Vector2(22,20),295)
-	health = label(hud,"",17)
+	hud.get_parent().mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label(hud,"STONEHAVEN    /    WARRIOR",12,GOLD)
+	hp_bar = meter(hud,Color("d65854"),110)
+	stamina_bar = meter(hud,Color("69c6ad"),100)
+	health = label(hud,"",15)
 	floor_label = label(hud,"",15,GOLD)
 	minimap = MapView.new()
+	minimap.game = self
+	minimap.size = Vector2(166,166)
 	ui.add_child(minimap)
 	minimap.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	minimap.position = Vector2(get_viewport().get_visible_rect().size.x-188,22)
@@ -281,7 +315,23 @@ func say(message: String):
 	note.text = message
 	notice_time = 3.0
 
+func meter(parent: Node,color: Color,limit: int) -> ProgressBar:
+	var gauge := ProgressBar.new()
+	gauge.max_value = limit
+	gauge.show_percentage = false
+	gauge.custom_minimum_size = Vector2(235,10)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color("383142")
+	gauge.add_theme_stylebox_override("background",bg)
+	var ink := StyleBoxFlat.new()
+	ink.bg_color = color
+	gauge.add_theme_stylebox_override("fill",ink)
+	parent.add_child(gauge)
+	return gauge
+
 func refresh():
+	hp_bar.value = hp
+	stamina_bar.value = stamina
 	health.text = "HP %d / 110     STA %d / 100\n%d gold     •     %d potions" % [ceili(hp),ceili(stamina),gold,potions]
 	floor_label.text = "%s   /   F%d   /   %d foes" % [REGIONS[region],depths[region],enemies.size()]
 	if boss and enemies.size():
@@ -336,10 +386,12 @@ func strike(heavy: bool):
 		return
 	cooldown = (.63 if heavy else .33) * (1.4 if stamina < 5 else 1.0)
 	stamina = maxf(0,stamina-(18 if heavy else 4))
-	slash.position = xyz(pos+aim*.95,.73)
+	slash.position = xyz(pos,.56)
+	swing_time = .20
+	swing_angle = atan2(aim.x,aim.y)
 	slash.rotation.y = atan2(aim.x,aim.y)
 	slash.visible = true
-	slash.scale = Vector3(2,2,1.35) if heavy else Vector3.ONE
+	slash.scale = Vector3(1.29,1,1.29) if heavy else Vector3.ONE
 	for foe in enemies.duplicate():
 		var dir: Vector2 = foe.pos-pos
 		if dir.length() > (2.5 if heavy else 2.05) or dir.normalized().dot(aim)<(.15 if heavy else .42) or not clear_path(pos,foe.pos):
@@ -350,6 +402,13 @@ func strike(heavy: bool):
 			foe.rest = .45
 		if foe.hp <= 0:
 			var coin := block(xyz(foe.pos,.28),Vector3(.24,.24,.24),GOLD,true)
+			var token := CylinderMesh.new()
+			token.radial_segments = 10
+			token.top_radius = .17
+			token.bottom_radius = .17
+			token.height = .065
+			coin.mesh = token
+			coin.rotation.z = 1.18
 			loot.append({"node":coin,"pos":foe.pos})
 			foe.body.queue_free()
 			enemies.erase(foe)
@@ -371,11 +430,12 @@ func _physics_process(dt: float):
 	if holding:
 		charge += dt
 	if slash.visible:
-		slash.scale.z -= dt*5
-		if slash.scale.z <= .1:
+		swing_time -= dt
+		slash.rotation.y = swing_angle+(swing_time-.1)*4
+		if swing_time <= 0:
 			slash.visible = false
 	warp.rotation.y += dt*1.7
-	warp.position.y = 1.4+sin(clock*3)*.10
+	warp.position.y = 1.62+sin(clock*3)*.10
 	update_camera(dt)
 	var direction := Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W))).normalized().rotated(-yaw)
 	var sprint := Input.is_key_pressed(KEY_SHIFT) and stamina>2 and direction.length()>0
@@ -383,7 +443,8 @@ func _physics_process(dt: float):
 	hp = minf(110,hp+.75*dt)
 	var motion := dash_dir*9 if dodge>0 else direction*(5.5 if sprint else 3.6)
 	pos = move(pos,motion*dt,true)
-	player.position = xyz(pos,.91+absf(sin(clock*10))*.065*direction.length())
+	player.position = xyz(pos,.74+absf(sin(clock*10))*.065*direction.length())
+	hero_shade.position.y = .032-player.position.y
 	player.flip_h = aim.rotated(yaw).x<0
 	player.modulate = Color("ffa868") if holding and charge>.32 else Color("ff9184") if invulnerable>.35 else Color.WHITE
 	var cell := Vector2i(pos.round())
@@ -421,7 +482,9 @@ func _physics_process(dt: float):
 				var next := move(foe.pos,dir.normalized()*dt*1.75)
 				if next.distance_to(pos)>.65:
 					foe.pos = next
-		foe.body.position = xyz(foe.pos,.91*foe.scale+sin(clock*5)*.04)
+		foe.body.position = xyz(foe.pos,.74*foe.scale+sin(clock*5+foe.pos.x)*.032)
+		foe.shade.position.y = (.032-foe.body.position.y)/foe.scale
+		foe.body.flip_h = dir.rotated(yaw).x < 0
 	for i in enemies.size():
 		enemies[i].body.visible = clear_path(pos,enemies[i].pos)
 	refresh()
@@ -514,3 +577,27 @@ func _unhandled_input(event: InputEvent):
 					hp = minf(110,hp+45)
 			KEY_E:
 				interact()
+
+func atmosphere():
+	var backdrop := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(140,140)
+	backdrop.mesh = quad
+	backdrop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var shader := ShaderMaterial.new()
+	shader.shader = preload("res://art/depths.gdshader")
+	shader.set_shader_parameter("mist",Color(Scenery.PALETTES[region][3]))
+	backdrop.material_override = shader
+	dungeon.add_child(backdrop)
+	backdrop.position = Vector3(15,-28,15)
+	backdrop.rotation.x = -PI/2
+	var layer := CanvasLayer.new()
+	layer.layer = 0
+	dungeon.add_child(layer)
+	var rect := ColorRect.new()
+	layer.add_child(rect)
+	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vignette := ShaderMaterial.new()
+	vignette.shader = preload("res://art/vignette.gdshader")
+	rect.material = vignette

@@ -2,6 +2,6 @@
 
 [node name="Actor" type="Sprite3D"]
 billboard = 1
-texture_filter = 0
-pixel_size = 0.029
+texture_filter = 1
+pixel_size = 0.00390625
 shaded = false

@@ -1,48 +1,49 @@
 extends RefCounted
-# Small original pixel silhouettes on a 64 px canvas.
-const HERO = [
-"......gggg......",
-".....gssssg.....",
-"....gshhhssg....",
-"....gsggggsg....",
-"....gddddddg....",
-"....gdwddwdg....",
-".....gddddg...w.",
-"....rrggggr..ww.",
-"...rsrrrrrr..ws.",
-"..gssgsssgsg.ws.",
-"..ghsgsghgsg.ws.",
-"..gddgsssggdggg.",
-"..rddggbggdd.g..",
-".rrrgsdddsgr....",
-".rrrggdddggr....",
-"..r.bbg.gbb.....",
-"...gddg.gddg....",
-"...gggg.gggg...."]
-const BEAST = [
-"..g.........g...",
-"..gg..ggg..gg...",
-"..ghggsssgghg...",
-"...gsshhsssg....",
-"..gsssssssssg...",
-".gssgdddddgssg..",
-".gsgdwwdwwdgsg..",
-".gsgdddddddgsg..",
-"..ggdhddhdggg...",
-"..gsgsssssgrg...",
-".gssgggrgggssg..",
-".gshgsrrrsgshg..",
-".gssggsssggssg..",
-".gddgddgddgddg..",
-"..gggddgddggg...",
-"...gggg.gggg...."]
-static func sprite(monster: bool, tint: Color) -> Texture2D:
-	var image := Image.create(64,64,false,Image.FORMAT_RGBA8)
-	var colors := {"g":Color("181622"),"s":tint,"h":tint.lightened(.42),"d":Color("292532"),"b":Color("e9b357"),"r":Color("b43f3f"),"w":Color("ffdb73") if monster else Color("fff5d3")}
-	var rows: Array = BEAST if monster else HERO
-	for y in rows.size():
-		for x in rows[y].length():
-			var key: String = rows[y][x]
-			if colors.has(key):
-				image.fill_rect(Rect2i(8+x*3,64-(rows.size()-y)*3,3,3),colors[key])
-	return ImageTexture.create_from_image(image)
+const SHEET = preload("res://art/wardens.png")
+static func sprite(index: int) -> Texture2D:
+	var atlas := AtlasTexture.new()
+	atlas.atlas = SHEET
+	atlas.region = Rect2((index%3)*512,floori(index/3.0)*512,512,512)
+	atlas.filter_clip = true
+	return atlas
+
+static func shadow(body: Sprite3D) -> MeshInstance3D:
+	var shade := MeshInstance3D.new()
+	var circle := CylinderMesh.new()
+	circle.top_radius = .53
+	circle.bottom_radius = .53
+	circle.height = .012
+	circle.radial_segments = 20
+	shade.mesh = circle
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color("100c20a8")
+	shade.material_override = m
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body.add_child(shade)
+	shade.position.y = -.72
+	shade.scale.z = .78
+	return shade
+
+static func slash_mesh() -> MeshInstance3D:
+	var mesh := MeshInstance3D.new()
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 20:
+		var a := -.98 + .098*i
+		var b := a+.098
+		var u := Vector3(sin(a),0,cos(a))
+		var v := Vector3(sin(b),0,cos(b))
+		var x := 1.87-.29*sin(PI*i/20.0)
+		var y := 1.87-.29*sin(PI*(i+1)/20.0)
+		for point in [u*x,u*1.89,v*y,v*y,u*1.89,v*1.89]:
+			tool.add_vertex(point)
+	mesh.mesh = tool.commit()
+	var mat := StandardMaterial3D.new()
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color("ffe6ad")
+	mesh.material_override = mat
+	mesh.visible = false
+	return mesh
