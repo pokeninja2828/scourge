@@ -103,11 +103,11 @@ func page():
 	backdrop()
 	tab=""
 
-func profiles():
+func profiles(play_theme:=true):
 	wardrobe.selected=""
 	wardrobe.page=0
 	g.save_path=""
-	g.audio.scene(0)
+	if play_theme:g.audio.scene(0)
 	page()
 	var menu = g.panel(Vector2(54,66),490)
 	text(menu,"S T O N E H A V E N     /     THE LAST REFUGE",13,GOLD)

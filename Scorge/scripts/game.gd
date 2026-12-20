@@ -144,9 +144,9 @@ var roll_buffer:=0.
 var roll_lock:=0.
 var camp_alarm:=false
 var queued_mercy:=false
+@export var opening:=false
 func _ready():
 	add_child(audio)
-	audio.scene(0)
 	print("Scorge ",build_version," • ",ProjectSettings.globalize_path("res://project.godot"))
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
@@ -162,7 +162,12 @@ func _ready():
 	add_child(sun)
 	lodge.attach(self)
 	import_worlds()
-	lodge.profiles()
+	lodge.profiles(not opening)
+	if opening:
+		var intro=preload("res://scripts/opening.gd").new()
+		intro.name="Opening"
+		intro.music=audio
+		ui.add_child(intro)
 
 func path_for(i:int)->String:
 	return save_prefix+"%d.cfg"%i

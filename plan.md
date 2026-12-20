@@ -1,12 +1,16 @@
 # SCORGE — Master Game Design & Development Plan
 
-**Revision 0.15 · December 20, 2026 · Creative director Aydin**
+**Revision 0.15.1 · December 20, 2026 · Creative director Aydin**
 
 Scorge is a playable single-player Godot project. The build notes below describe the current implementation. Sections A–L preserve the broader design, including future goals. Open decisions remain open. When an older design description conflicts with the current build, this revision takes precedence.
 
-## Current build • 0.15
+## Current build • 0.15.1
 
 Import `Scorge/project.godot` in Godot 4.8 and press F5. Check the version on the character screen. The browser build is an earlier prototype. The GitHub repository is named `pokeninja2828/scourge`. The in-game name remains **Scorge**.
+
+### Opening sequence
+
+Launch the game with F5. A gold Scorge wordmark and hovering crystal emerge from a dark background with an original five-note chime. The logo fades away, then the character slots and Stonehaven music fade in. The entire opening lasts 4.12 seconds. Click, tap, or press Space, Enter or Esc to skip. Returning to Characters within the same session goes straight to the slots. This patch shares the 0.15 save directory and slot names.
 
 ### Stonehaven market square
 
@@ -743,3 +747,5 @@ Weapon combining, equipment rarity tiers, durability, encumbrance, armor-set bon
 - Rev 0.14 (2026-12-20) adds Blood Feuds, the field journal and scout encounters.
 
 - Rev 0.15 (2026-12-20) rebuilds Stonehaven and adds shared merchant counters.
+
+- Rev 0.15.1 adds a skippable logo and musical introduction.

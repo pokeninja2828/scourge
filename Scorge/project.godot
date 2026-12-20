@@ -2,9 +2,11 @@
 config_version=5
 
 [application]
-config/name="Scorge 0.15"
-config/version="0.15"
-run/main_scene="res://scenes/Stonehaven.tscn"
+config/name="Scorge 0.15.1"
+config/version="0.15.1"
+run/main_scene="res://scenes/Launch.tscn"
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0,0,0,1)
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Scorge-Godot-Preview"
