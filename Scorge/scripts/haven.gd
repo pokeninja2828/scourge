@@ -181,7 +181,7 @@ func tick(dt:float):
 	var dir:=Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W))).normalized()
 	if dir.length()>0:facing=dir
 	var before:Vector2=g.pos
-	g.travel=g.travel.move_toward(dir*(6 if Input.is_key_pressed(KEY_SHIFT) else 4),dt*48)
+	g.travel=g.steer(g.travel,dir*(4.72 if Input.is_key_pressed(KEY_SHIFT) else 3.17),dt)
 	var next:Vector2=g.pos+g.travel*dt
 	next=next.clamp(Vector2(-11,-5.9),Vector2(11,6.2))
 	for p in SPOTS:
@@ -190,6 +190,8 @@ func tick(dt:float):
 		if absf(dif.x)<edge.x and absf(dif.y)<edge.y:
 			if edge.x-absf(dif.x)<edge.y-absf(dif.y):next.x=p.x+signf(dif.x)*edge.x
 			else:next.y=p.y+signf(dif.y)*edge.y
+	if is_equal_approx(before.x,next.x):g.travel.x=0.
+	if is_equal_approx(before.y,next.y):g.travel.y=0.
 	g.pos=next
 	view=view.lerp(next-Vector2(0,1.85),minf(1,dt*8))
 	g.camera.position=g.xyz(view)+Vector3(0,14,12)

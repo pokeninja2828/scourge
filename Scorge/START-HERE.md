@@ -1,14 +1,29 @@
-# Scorge 0.8 • Weapon combinations and bow draw
+# Scorge 0.9 • Creature anatomy and movement
 
 ## Play on PC
 
 1. Extract the whole archive into a new folder. Keep your earlier project if you want to compare builds.
 2. Open Godot 4.8 Standard. Choose Import, then the new Scorge/project.godot.
 3. Wait for the art import to finish. Press F5, Fn + F5 or the play triangle in the top right. The menu and levels are built at runtime.
-4. Pick a character slot. On the same computer version 0.8 copies existing 0.7 worlds into unused slots, with 0.6, 0.5, 0.4 and 0.3 as fallbacks. Resume returns you to the expedition. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
+4. Pick a character slot. On the same computer version 0.9 copies existing 0.8 worlds into unused slots, with 0.7, 0.6, 0.5, 0.4 and 0.3 as fallbacks. Resume returns you to the expedition. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
 5. Try Regular mode first. Use WASD to walk through Stonehaven. Approach a shopkeeper and press E, or press Esc for the town menu. Take a contract with Q. Use M or the central portal to choose the Caverns. The field guide is available in town and on the character screen.
 
-## New in 0.8
+## New in 0.9
+
+- Rotate the character and choose a torso, leg build, head shape, hairstyle, hair color and skin tone. After restoring the Tavern, open Town Hall for the stylist. The stylist preview hides armor so you can see the changes. Body choices are cosmetic.
+- Walk speed is 3.17 tiles per second before bonuses. Sprint speed is 4.72. Let go to brake or reverse direction to turn sharply. Leg length and distance traveled drive the footwork.
+- Creature proportions come from the permanent appearance seed. Inspect a creature with View to see its build and relative size. Existing saved floors retain their enemies. New types appear as you advance.
+- In the expedition pause menu, Blood toggles brief droplets and small pools under fallen creatures. Up to ten fallen enemies remain for at most twelve seconds. These are temporary visuals and do not block the path or preserve equipment.
+
+| Region | New encounters |
+| --- | --- |
+| Caverns | Minotaur and vault spider |
+| Desert | Dune serpent and lamia |
+| Frostlands | Centaur and minotaur |
+| Forest | Scythe mantis and centaur |
+| Undead Settlement | Vault spider and lamia |
+
+## Weapon combinations
 
 - Click three times in rhythm. The next strike can be queued during the final 0.24 seconds of recovery. Switching weapons resets the sequence.
 - Shortsword swings left, then right, then spins all the way around. Greatsword swings left, then right, then strikes overhead. A moving trail follows the blade. The spin can hit each nearby enemy once, including behind you, with line of sight.
@@ -24,7 +39,7 @@
 
 ## Creatures and Stonehaven
 
-- Each of 14 wild species and five guardians has an animated 3D model. Color, proportions, side and markings follow an individual through reloads, taming, betrayal, promotion and return encounters. Old saves receive a look on first use.
+- Each of 20 wild species and five guardians has an animated 3D model. Color, proportions, side and markings follow an individual through reloads, taming, betrayal, promotion and return encounters. Old saves receive a look on first use.
 - Open Party with P and click View. Use View at the Farm or in the Chronicle for a rotating close-up of a resident or rival. A promoted hunter can carry the last weapon it stole.
 - Mutation growth follows one permanent visual path up to stage four. An escape can start pinions, a promotion after exposure to frost favors spines, and darkness favors tendrils. Otherwise the creature's seed decides. Every third paid training session at the Farm adds a stage. These triggers are provisional. See combat effects above.
 - All eight service buildings and the central gate use modular models. Restoring a service removes boards and lights the windows. The town map is still for departure. Live returns require the extraction crystal.
@@ -80,10 +95,10 @@ The **gold stairs** in the far corner advance the floor. You can skip most fight
 
 Use Esc, then Save and quit before stopping Godot. F8 is a hard stop. Floor starts and many menu actions create checkpoints. A normal resume returns you to the entrance and preserves floor state. Quitting in combat deducts 5% of maximum HP and can kill you. Repeated combat quits in Hardcore can attract hunters. A crash can lose progress since the last checkpoint.
 
-Saves live in the Scorge-Godot-Preview user folder. On Windows look under %APPDATA%/Scorge-Godot-Preview. Keep a backup before experimenting. The new files are scorge08-0.cfg to scorge08-2.cfg with rotating backups. The old stonehaven.cfg is read only for import. Browser progress is separate.
+Saves live in the Scorge-Godot-Preview user folder. On Windows look under %APPDATA%/Scorge-Godot-Preview. Keep a backup before experimenting. The new files are scorge09-0.cfg to scorge09-2.cfg with rotating backups. The old stonehaven.cfg is read only for import. Browser progress is separate.
 
 ## Current scope
 
 This is a playable development build. Character geometry and joint animation are generated in Godot. Monsters and settlement buildings use modular meshes. Trees and scenery props still use sprite artwork. The new procedural poses can clip in some combinations. Slot grids cover the Pack and stash. Specialists such as the forge still use lists. Balance, extended sessions, audio mix and performance on Windows need playtesting.
 
-The included tests use temporary names. Run after import with an isolated Godot user directory. Use godot --headless --path Scorge -s res://tests/check.gd and repeat with controls.gd, outfit.gd beasts.gd combat.gd and combos.gd. The gallery.gd test requires a graphical display and stages equipment and actors for inspection.
+The included tests use temporary names. Run after import with an isolated Godot user directory. Use godot --headless --path Scorge -s res://tests/check.gd and repeat with controls.gd, outfit.gd, beasts.gd, combat.gd, combos.gd and movement.gd. The gallery.gd test requires a graphical display and stages equipment and actors for inspection.

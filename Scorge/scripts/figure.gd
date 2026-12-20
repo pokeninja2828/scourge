@@ -1,5 +1,14 @@
 extends Node3D
 const Kit=preload("res://scripts/gear.gd")
+const Form=preload("res://scripts/form.gd")
+const Portrait=preload("res://scripts/portrait.gd")
+var leg_length:=1.
+var leg_width:=1.
+var chest_width:=1.
+var chest_height:=1.
+var gait_scale:=1.
+var step_dir:=Vector2.DOWN
+var shoes:=[]
 const CLOTH=["a33845","28745f","62439b","b83c42","27886c","3366ae"]
 const HAIR=["592e25","302435","eac77e","9b4a26","d5dee2","242033"]
 const SKIN=["eca370","7daa58","f4c69b","ad6449","7d463d","f1c393"]
@@ -45,14 +54,14 @@ func joint(parent:Node,point:=Vector3.ZERO)->Node3D:
 	return bone
 
 func dress(d:Dictionary,npc:=-1):
-	var fingerprint:=str([d.job,d.kind,d.get("tint",0),d.get("hair",0),d.get("tone",0),d.get("cut",0),d.get("hide",false),npc])
+	var fingerprint:=str([d.get("torso",0),d.get("legs",0),d.get("head",0),d.job,d.kind,d.get("tint",0),d.get("hair",0),d.get("tone",0),d.get("cut",0),d.get("hide",false),npc])
 	for item in d.gear:fingerprint+=str([item.name,item.title,item.rank,item.elem,item.unique])
 	if last_key==fingerprint:return
 	last_key=fingerprint
 	if is_instance_valid(base):
 		remove_child(base)
 		base.queue_free()
-	for a in [arms,hands,legs,knees,rings,equipped_names]:a.clear()
+	for a in [arms,hands,legs,knees,shoes,rings,equipped_names]:a.clear()
 	mode=d.job
 	role=npc
 	time=0.0 if npc<0 else npc*.73
@@ -61,20 +70,27 @@ func dress(d:Dictionary,npc:=-1):
 	var skin:String=SKIN[species if not d.get("tone",0) else 2+d.tone]
 	var hair:String=HAIR[d.get("hair",species)]
 	var cut:int=d.get("cut",species)
+	var body:int=d.get("torso",0)
+	var lower:int=d.get("legs",0)
+	chest_width=[1.,1.17,.91][species]*[1.,.86,1.19,1.12][body]
+	chest_height=[1.,1.03,1.05][species]*[1.,1.06,1.11,.88][body]
+	leg_length=[1.,.92,1.1][species]*[1.,1.19,.97,.82][lower]
+	leg_width=[1.,1.1,.92][species]*[1.,.9,1.18,1.04][lower]
 	var wear:={}
 	var bands:=[]
 	for it in d.gear:
 		if it.slot==4:bands.append(it)
 		elif not it.slot or not d.get("hide",false):wear[it.slot]=it
 	base=joint(self)
-	base.scale=Vector3(1.1 if species==1 else .96,1.04 if species==2 else 1.,1.)*.074
+	base.scale=Vector3.ONE*.074
 	hip=joint(base,Vector3(0,7.8,0))
 	spine=joint(hip,Vector3(0,3.75,0))
 	cape=joint(spine,Vector3(0,2.9,-2.8))
-	head=joint(spine,Vector3(0,7.7,0))
+	head=joint(spine,Vector3(0,3.89*chest_height+3.87,.52 if species==1 else 0.))
 	if not label_anchor:label_anchor=joint(self,Vector3.UP*2.12)
-	var k:=Kit.new()
-	k.box(0,-.5,0,8,7.4,5,cloth)
+	var k=Form.new()
+	k.loft(Vector3.ZERO,[[-4.18,0,0],[-3.94,4.21,2.8],[-1.7,3.32,2.44],[1.64,4.81,2.84],[2.93,4.1,2.35],[3.92,1.62,1.44]],cloth,10)
+	k.oval(Vector3(0,3.58,0),Vector3(1.93,1.88,1.83),skin)
 	k.box(0,-1.03,2.56,1.1,5,.47,BRASS)
 	k.box(0,-2.63,0,8.67,1.47,5.47,"4e3030")
 	k.box(0,-2.62,2.85,2.45,1.63,.51,BRASS)
@@ -82,73 +98,45 @@ func dress(d:Dictionary,npc:=-1):
 	for s in [-1,1]:
 		k.box(3.4*s,-4,0,2.2,2.3,5,cloth)
 		k.box(3.4*s,-5,0,2.25,.56,5.1,BRASS)
-	k.finish(spine)
-	k=Kit.new()
+	k.finish(spine).scale=Vector3(chest_width,chest_height,1.)
+	k=Form.new()
 	k.box(0,-3.5,0,8,7,1.3,cloth)
 	k.box(0,-8,-.25,9,3,1.16,cloth)
 	k.box(0,-9.44,-.25,9,.61,1.22,BRASS)
 	k.box(0,-5,-.76,3,3,.43,BRASS,.785)
 	k.box(0,-5,-1,1.77,1.77,.33,cloth,.785)
 	k.finish(cape)
-	k=Kit.new()
-	k.box(0,0,0,9.4,8.1,8.1,skin)
-	k.box(0,-3.86,0,7.5,1.17,7,skin)
-	k.box(0,-1.47,4.13,1.38,1.2,.74,Color(skin).darkened(.17).to_html(false))
-	k.box(0,-2.77,4.17,2,.35,.34,"8e4237")
-	for s in [-1,1]:
-		k.box(s*4.86,-.45,0,1.22,2.28,2.17,skin)
-		k.box(s*2.23,.78,4.2,2.52,.71,.5,DARK,.17*s)
-		if species==2:k.box(s*5.69,.35,-.36,3.39,1.35,1.7,skin,.49*s)
-		if species==1:k.box(s*2,-2.38,4.46,.72,1.71,.65,LINEN,.23*s)
-	k.finish(head)
-	k=Kit.new()
-	for s in [-1,1]:
-		k.box(s*2.14,0,4.21,1.69,1.91,.5,DARK)
-		k.box(s*2.14-.29,.48,4.56,.56,.61,.21,LINEN)
-	eyes=k.finish(head,"eyes",Vector3(0,-.51,0))
-	k=Kit.new()
-	k.box(0,0,0,9.46,1.54,6.21,cloth)
-	k.box(0,-.79,3.2,4.71,.82,1,cloth)
-	k.finish(spine,"scarf"+cloth,Vector3(0,3.21,.14))
-	if not wear.has(1):
-		k=Kit.new()
-		var shine:=Color(hair).lightened(.18).to_html(false)
-		k.box(0,3.87,0,10.4,2.86,9.33,hair)
-		k.box(0,1.47,-3.65,10,6.62,2.09,hair)
-		for s in [-1,1]:
-			k.box(s*4.62,2,1.25,1.47,4.2,5.8,hair)
-		for i in 5:
-			var high:float=[1.5,.4,1.07,1.75,.75][(i+cut)%5]
-			k.box(-4+i*2,3.36,4.28,2.08,2.2+high,1.5,hair)
-			k.box(-4+i*2,5.1,-.41,2.03,high,7.13,shine if i%3==0 else hair)
-		if cut==1:
-			k.box(0,6.22,-.65,3.37,2.6,7.2,hair)
-			k.box(0,7.76,-1,2.34,1,5.8,shine)
-		elif cut==2:
-			k.box(0,-.68,-4.7,8.43,9.25,2.26,hair)
-			k.box(0,-5.2,-5.2,5.5,2,1.91,hair)
-		k.finish(head)
+	eyes=Portrait.face(head,species,d.get("head",0),skin,hair,cut,wear.has(1))
+	k=Form.new()
+	k.oval(Vector3.ZERO,Vector3(5.,1.1,3.25),cloth)
+	k.oval(Vector3(0,-.59,2.86),Vector3(2.48,.59,.63),cloth)
+	k.finish(spine,"scarf9"+cloth,Vector3(0,3.13*chest_height,.14)).scale.x=chest_width
 	if npc>=0:profession(npc,cloth)
 	for s in [-1,1]:
-		var leg:=joint(hip,Vector3(s*2.16,0,0))
-		var knee:=joint(leg,Vector3(0,-4,0))
+		var leg:=joint(hip,Vector3(s*2.02*leg_width,0,0))
+		var knee:=joint(leg,Vector3(0,-4*leg_length,0))
+		var boot:=joint(knee,Vector3(0,-2.46*leg_length,0))
 		legs.append(leg)
 		knees.append(knee)
-		k=Kit.new()
-		k.box(0,-1.91,0,3.64,4.62,3.9,"383148")
-		k.finish(leg,"pants")
-		k=Kit.new()
-		k.box(0,-1.85,0,3.52,3.6,3.97,"63362a")
-		k.box(0,-2.45,.58,3.75,1.88,5.22,"773f2b")
-		k.box(0,-3.43,.58,3.81,.71,5.28,DARK)
-		k.box(0,-.64,0,3.72,.59,4.27,BRASS)
-		k.finish(knee,"boots")
-		var arm:=joint(spine,Vector3(5.04*s,2,0))
+		shoes.append(boot)
+		k=Form.new()
+		k.bone(Vector3.ZERO,Vector3.DOWN*4.35*leg_length,2.08*leg_width,1.41*leg_width,"383148")
+		k.finish(leg)
+		k=Form.new()
+		k.bone(Vector3.UP*.6,Vector3.DOWN*2.75*leg_length,1.62*leg_width,1.32*leg_width,"63362a")
+		k.bone(Vector3.DOWN*.13,Vector3.DOWN*.71,1.84*leg_width,1.83*leg_width,BRASS)
+		k.finish(knee)
+		k=Form.new()
+		k.oval(Vector3(0,0,.59),Vector3(1.89,1.36,2.79),"773f2b")
+		k.box(0,-.86,.56,3.96,.8,5.79,DARK)
+		k.finish(boot,"boot9").scale.x=leg_width
+		var arm:=joint(spine,Vector3(4.82*s*chest_width,1.98*chest_height,0))
 		var hand:=joint(arm,Vector3(0,-5.15,.94))
 		arms.append(arm)
 		hands.append(hand)
-		k=Kit.new()
-		k.box(0,-1,0,2.83,4.66,4.28,cloth)
+		k=Form.new()
+		k.oval(Vector3(0,-1,0),Vector3(1.95,2.63,2.22),cloth)
+		k.bone(Vector3(0,-1,0),Vector3(0,-4.62,.84),1.67,1.32,cloth)
 		k.box(0,-2.91,0,2.99,.73,4.38,BRASS)
 		k.box(0,-3.93,.35,2.4,1.66,3.27,"503138")
 		if wear.has(2):
@@ -156,10 +144,10 @@ func dress(d:Dictionary,npc:=-1):
 			k.box(.4*s,.98,0,3.97,1.6,6,Kit.PALE)
 			k.box(.4*s,-1.23,0,4.06,.75,6.1,BRASS)
 		k.finish(arm)
-		k=Kit.new()
+		k=Form.new()
 		k.box(0,0,0,2.7,2.57,3,skin)
 		k.box(0,.99,.1,2.91,.72,3.19,"442a30")
-		k.finish(hand,"grip"+skin)
+		k.finish(hand,"grip9"+skin)
 	weapon=joint(hands[0],Vector3(0,0,1.75))
 	if trail:
 		trail.queue_free()
@@ -194,9 +182,11 @@ func dress(d:Dictionary,npc:=-1):
 		var targets:Array=[[weapon],[head],[spine],knees][slot]
 		if slot==0:style=it.name
 		for target in targets:
-			k=Kit.new()
+			k=Form.new() if slot in [1,2,3] else Kit.new()
 			k.equip(it,true)
-			var part:=k.finish(target)
+			var part:MeshInstance3D=k.finish(target)
+			if slot==2:part.scale=Vector3(chest_width,chest_height,1.)
+			if slot==3:part.scale=Vector3(leg_width,leg_length,1.)
 			if not slot and style in ["Shortsword","Greatsword"]:
 				trail=preload("res://scripts/blade_trail.gd").new()
 				add_child(trail)
@@ -206,7 +196,7 @@ func dress(d:Dictionary,npc:=-1):
 	for i in bands.size():
 		k=Kit.new()
 		k.equip(bands[i])
-		var ring:=k.finish(hands[i%2],"",Vector3(0,.18-(i>>1)*.83,.05))
+		var ring:MeshInstance3D=k.finish(hands[i%2],"",Vector3(0,.18-(i>>1)*.83,.05))
 		ring.rotation.x=PI*.5
 		ring.scale=Vector3.ONE*.59
 		rings.append(ring)
@@ -266,8 +256,9 @@ func animate(dt:float,velocity:Vector2,facing:Vector2,charge:=0.0,dash:=0.0):
 	drink=maxf(0,drink-dt)
 	stumble=maxf(0,stumble-dt)
 	var speed:=velocity.length()
-	stride=move_toward(stride,minf(1,speed*.4),dt*11)
-	phase+=speed*dt*3.55
+	stride=move_toward(stride,clampf(speed/.95,0.,1.),dt*8.)
+	gait_scale=lerpf(gait_scale,1.+.23*smoothstep(2.,4.8,speed),1.-exp(-dt*10.))
+	phase=fposmod(phase+minf(speed,5.)*dt*TAU/(1.12*leg_length*gait_scale),TAU)
 	if facing.length_squared()>.001:
 		var angle:=atan2(facing.x,facing.y)
 		rotation.y=lerp_angle(rotation.y,angle,1.0-exp(-dt*(29 if attack or charge else 16)))
@@ -281,11 +272,13 @@ func animate(dt:float,velocity:Vector2,facing:Vector2,charge:=0.0,dash:=0.0):
 	spine.rotation.z=0.
 	for palm in hands:palm.position=Vector3(0,-5.15,.94)
 	spine.position.z=0.
-	var local:=velocity.rotated(rotation.y).normalized()
+	if speed>.01:
+		step_dir=step_dir.lerp(velocity.rotated(rotation.y).normalized(),1.-exp(-dt*24.))
+	var local:=step_dir
 	var roll:=sin(PI*clampf(dash/.22,0,1))
-	hip.position.y=7.84+absf(wave)*.69-roll*3.4
+	hip.position.y=6.46*leg_length+1.28-(.21+.19*cos(phase*2))*stride-roll*3.4
 	hip.rotation.x=.09*stride+.78*roll-.28*stumble
-	spine.position.y=3.73+breath*.14
+	spine.position.y=3.73*chest_height+breath*.14
 	spine.rotation.y=wave*.14+(.35*swing-.21*prep)*(-1 if combo==1 else 1)
 	spine.rotation.x=.16*swing-.1*prep
 	head.rotation=Vector3(-.14-.03*breath,-.58*spine.rotation.y,.027*wave)
@@ -293,9 +286,22 @@ func animate(dt:float,velocity:Vector2,facing:Vector2,charge:=0.0,dash:=0.0):
 	cape.rotation.x=.17+.44*stride+.065*sin(time*4)+.08*wave
 	for i in 2:
 		var step:=wave*(1 if i else -1)
-		legs[i].rotation.x=-step*local.y*.62-.18*stride-.7*roll
-		legs[i].rotation.z=step*local.x*.54
-		knees[i].rotation.x=maxf(0,.67*cos(phase+PI*i)*stride)+.11*stride+.78*roll
+		# Two-link leg solve. The supporting foot travels down the track at
+		# ground speed for half a stride, then lifts and swings forward.
+		var u:=fposmod(phase/TAU+.5*i,1.)
+		var advance:=1.-4.*u if u<.5 else -1.+2.*smoothstep(.5,1.,u)
+		var lift:=pow(sin(TAU*u),2.)*stride if u>.5 else 0.
+		var offset:=local*advance*3.77*leg_length*stride*gait_scale
+		var drop:=maxf(1.,hip.position.y-1.28-1.74*lift)
+		# Shorten the step near full extension by pushing off the toe.
+		drop=minf(drop,sqrt(maxf(.01,41.72*leg_length*leg_length-offset.length_squared())))
+		var flex:=acos(clampf((Vector3(offset.x,-drop,offset.y).length_squared()-22.05*leg_length*leg_length)/(19.68*leg_length*leg_length),-1.,1.))
+		var bend:=atan2(2.46*sin(flex),4.+2.46*cos(flex))
+		legs[i].rotation=Vector3(-atan2(offset.y,drop)-bend-.3*roll,0,atan2(offset.x,drop))
+		knees[i].rotation.x=flex
+		var toe:=maxf(0.,hip.position.y-1.28-1.74*lift-drop)
+		legs[i].position.y=-toe
+		shoes[i].basis=(legs[i].basis*knees[i].basis).inverse()*Basis(Vector3.RIGHT,lift*.28)
 		arms[i].rotation=Vector3(-.21+step*local.y*.54,0,(-1 if not i else 1)*.16)
 	# The swing starts on release. Set the grip in torso space, then solve
 	# the wrist against the moving shoulder so a raised bow still aims ahead.

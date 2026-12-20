@@ -1,9 +1,14 @@
 extends Node3D
 const Kit=preload("res://scripts/gear.gd")
+const Form=preload("res://scripts/form.gd")
+const Plan=preload("res://scripts/body_plan.gd")
+var plan:Plan
+var build_name:=""
+var frame_scale:=1.
 const Art=preload("res://scripts/art.gd")
-const NAMES=["Glimmerbat","Sunspitter","Rimewing","Sporecap","Grave wisp","Bronze scarab","Thorn archer","Cinder witch","Razorback","Shard brute","Dune stalker","Rime wolf","Briar elder","Crypt knight","Hollow Sentinel","Sand Colossus","Pale Behemoth","Ancient Briar","Forgotten King"]
-const COATS=["8351ba","d87832","599cca","b94743","51509c","b96c27","488552","812e52","884637","5c657f","c78e4b","95bdcf","765032","516080","514281","b27239","c1d4e8","4b6738","5e4368"]
-const TRIM=["ff83c5","ffe66e","aefcff","ffe6a4","52ffd3","55eacd","c4ef64","ff8431","f9c991","9f80ff","ffbf43","64edff","90d64f","72edc0","de84ff","57efcf","55dcff","f7a040","ff6369"]
+const NAMES=["Glimmerbat","Sunspitter","Rimewing","Sporecap","Grave wisp","Bronze scarab","Thorn archer","Cinder witch","Razorback","Shard brute","Dune stalker","Rime wolf","Briar elder","Crypt knight","Hollow Sentinel","Sand Colossus","Pale Behemoth","Ancient Briar","Forgotten King","Minotaur","Centaur","Vault spider","Dune serpent","Lamia","Scythe mantis"]
+const COATS=["8351ba","d87832","599cca","b94743","51509c","b96c27","488552","812e52","884637","5c657f","c78e4b","95bdcf","765032","516080","514281","b27239","c1d4e8","4b6738","5e4368","99472d","995537","624487","438c79","296e85","579c3e"]
+const TRIM=["ff83c5","ffe66e","aefcff","ffe6a4","52ffd3","55eacd","c4ef64","ff8431","f9c991","9f80ff","ffbf43","64edff","90d64f","72edc0","de84ff","57efcf","55dcff","f7a040","ff6369","ffb53a","a7f4ae","ff525e","ffd04e","70ffe5","e1ff77"]
 const MARKS=["Brow stripe","Brass hoop","War paint","Split horn","Silver iris","Twin tusks","Red wrap","Crest"]
 const PATHS=["Spines","Pinions","Tendrils"]
 const INK="231c31"
@@ -80,19 +85,32 @@ func build(l:Dictionary,role:="",ally:=false):
 	mid=Color(coat).lightened(.26).to_html(false)
 	trim=TRIM[kind]
 	air=kind in [0,2,4]
-	var quad:=kind in [1,5,8,10,11]
-	var bulk:=kind in [9,14,15,16,17]
 	var rig:=Node3D.new()
 	add_child(rig)
-	size_y=rng.randf_range(.94,1.07)*.076
-	rig.scale=Vector3(.076*rng.randf_range(.9,1.11),size_y,.076)
+	var frame:int=(l.seed/31)%4
+	build_name=["Lean","Heavy","Tall","Compact"][frame]
+	frame_scale=rng.randf_range(.88,1.13)
+	var unit:float=(.069 if kind>=19 else .076)*frame_scale
+	size_y=unit*[1.,1.,1.14,.86][frame]
+	rig.scale=Vector3(unit*[.86,1.18,.98,1.06][frame],size_y,unit*[.94,1.15,1.,.9][frame])
+	if kind>=19:
+		plan=Plan.new()
+		plan.variance=rng.randf_range(.72,1.31)
+		plan.build(self,rig,role,ally)
+	else:classic(rig,role,ally)
+	decorate(l)
+	if plan:plan.step(self,0.,Vector2.ZERO,0.,0.)
+
+func classic(rig:Node3D,role:String,ally:bool):
+	var quad:=kind in [1,5,8,10,11]
+	var bulk:=kind in [9,14,15,16,17]
 	height=12 if air else 6 if quad else 7 if kind==3 else 10
 	var w:=12 if bulk else 9 if quad else 7
 	var depth:=13 if quad else 6
-	var k:=Kit.new()
-	k.box(0,0,0,w,7,depth,coat)
-	k.box(0,1,0,w+.4,4,depth+.4,mid if quad else coat)
-	k.box(0,-2.7,0,w-.3,2,depth+.1,dark)
+	var k:=Form.new()
+	k.oval(Vector3.ZERO,Vector3(w*.57,4.42,depth*.59),coat)
+	k.oval(Vector3(0,1,0),Vector3(w*.61,3.17,depth*.55),mid if quad else coat)
+	k.oval(Vector3(0,-2.51,0),Vector3(w*.47,1.62,depth*.46),dark)
 	for j in rng.randi_range(2,5):
 		k.box(rng.randf_range(-w*.36,w*.36),3.55,rng.randf_range(-depth*.35,depth*.35),1.6,.25,1.5,mid if j%2 else dark)
 	if kind in [6,7,13,18]:
@@ -123,7 +141,7 @@ func build(l:Dictionary,role:="",ally:=false):
 	for s in [-1,1]:
 		if not air:
 			for j in (3 if kind in [5,10] else 2 if quad else 1):
-				var leg:=Kit.new()
+				var leg:=Form.new()
 				var length:=height-2
 				leg.box(0,-length*.5,0,3,length,3,dark)
 				leg.box(0,-length+1,.6,3.7,2.3,4.3,coat)
@@ -132,27 +150,33 @@ func build(l:Dictionary,role:="",ally:=false):
 				limbs.append([foot,s*(-1 if j%2 else 1),false])
 		if not quad and kind not in [0,2,4]:arm(s,w,bulk,role)
 		if kind in [0,2]:wing(s,0)
+	if quad and kind!=5:tail()
+	anatomy(rng.seed)
+
+func decorate(l:Dictionary):
+	for s in [-1,1]:
 		if l.stage and l.path==1:wing(s,l.stage)
 		if l.stage and l.path==2:
 			for j in ceili(l.stage*.5):tendril(s,j,l.stage)
-	if quad and kind!=5:tail()
 	if l.stage and l.path==0:
-		var spines:=Kit.new()
+		var spines:=Form.new()
 		for j in l.stage:
 			for s in [-1,1]:
 				var x:float=s*(4.7+j*1.35)
 				spines.box(x,7,-2-j,2.3,9+j,2,dark,-s*.41)
 				spines.box(x+s*2.15,12+j*.8,-2-j,1.85,4+j,1.55,trim,-s*.41)
 		piece(spines,torso)
-	anatomy(l.seed)
 	if l.has("scar"):scar(l.scar)
-	Art.shadow(self).position.y=.035
+	var shade:=Art.shadow(self)
+	shade.position.y=.035
+	shade.scale*=frame_scale
+	if kind in [20,22,23]:shade.scale.z*=1.75
 
 func face(at:Vector3,role:String)->Node3D:
-	var k:=Kit.new()
+	var k:=Form.new()
 	var skull:=kind in [4,13,18]
 	var fur:=BONE if skull else coat
-	k.box(0,0,0,9,7,7,fur)
+	k.oval(Vector3.ZERO,Vector3(5.02,4.37,4.01),fur)
 	k.box(0,-2.6,1,7,2.5,6,dark if skull else mid)
 	k.box(0,3,0,8,1.5,6,mid if not skull else BONE)
 	if kind in [1,8,11,16]:
@@ -236,7 +260,7 @@ func face(at:Vector3,role:String)->Node3D:
 	return piece(k,torso,at)
 
 func arm(s:int,w:int,bulk:bool,role:String):
-	var k:=Kit.new()
+	var k:=Form.new()
 	var width:=4.8 if bulk else 3.
 	k.box(0,-2,0,width,7,width,coat)
 	k.box(0,-5,1,width+.4,3,width+.6,dark)
@@ -264,7 +288,7 @@ func arm(s:int,w:int,bulk:bool,role:String):
 	limbs.append([joint,-s,true])
 
 func wing(s:int,stage:int):
-	var k:=Kit.new()
+	var k:=Form.new()
 	var n:=4+stage
 	for j in n:
 		var x:=s*(j*2+1)
@@ -277,13 +301,13 @@ func wing(s:int,stage:int):
 func tendril(s:int,j:int,stage:int):
 	var parent:=torso
 	for i in 3+stage:
-		var k:=Kit.new()
+		var k:=Form.new()
 		k.box(0,1,0,1.7,2.6,1.7,trim if i==2+stage else dark if i%2 else mid)
 		parent=piece(k,parent,Vector3(s*(5+j*2),4,-2) if not i else Vector3.UP*2)
 		tails.append([parent,s,i,j])
 
 func tail():
-	var k:=Kit.new()
+	var k:=Form.new()
 	for j in 5:
 		k.box(0,j*.9,-j*1.6,3 if kind==11 else 1.8,2.3,2.5,BONE if j==4 else coat,0,.4)
 	if kind==10:
@@ -292,15 +316,17 @@ func tail():
 	tails.append([piece(k,torso,Vector3(0,1,-6)),0,0,0])
 
 func animate(dt:float,at:Vector2,direction:Vector2,wind:=0.,rest:=0.,flash:=0.):
-	var speed:=at.distance_to(last)/maxf(dt,.001)
+	var velocity:=(at-last)/maxf(dt,.001)
+	if velocity.length()>10.:velocity=Vector2.ZERO
+	var speed:=velocity.length()
 	position=Vector3(at.x,0,at.y)
 	last=at
 	if not visible:return
 	time+=dt
-	pace=move_toward(pace,clampf(speed*.6,0,1),dt*10)
-	stride+=dt*(5+pace*8)
+	pace=move_toward(pace,clampf(speed/.74,0,1),dt*8)
+	stride=fposmod(stride+minf(5.,speed)*dt*TAU/maxf(.36,size_y*scale.y*13.),TAU)
 	if direction.length_squared()>.001:
-		rotation.y=lerp_angle(rotation.y,atan2(direction.x,direction.y),1-exp(-dt*14))
+		rotation.y=lerp_angle(rotation.y,atan2(direction.x,direction.y),1-exp(-dt*(9 if kind in [19,20,22,23] else 14)))
 	var strike:=clampf((rest-.76)*4,0,1)
 	var charge:=minf(wind*3,1.)
 	torso.position.y=height+(.26*sin(time*3)+absf(sin(stride))*.83*pace if not air else 1.4*sin(time*5))-charge
@@ -310,8 +336,17 @@ func animate(dt:float,at:Vector2,direction:Vector2,wind:=0.,rest:=0.,flash:=0.):
 	for f in feelers:f.rotation.x=.23*sin(time*5+f.position.x)
 	head.rotation.y=.13*sin(time*2)*(1-pace)
 	head.rotation.x=.055*sin(time*3)-.19*charge
+	if plan:plan.step(self,dt,velocity,charge,strike)
+	var travel:=velocity.rotated(rotation.y).normalized()
 	for pair in limbs:
-		pair[0].rotation.x=sin(stride)*pace*.61*pair[1]-(charge*.7+strike*1.4 if pair[2] else 0.)
+		if pair[2]:
+			pair[0].rotation.x=sin(stride)*pace*.48*pair[1]-charge*.7-strike*1.4
+		else:
+			var phi:=stride+(PI if pair[1]<0 else 0.)
+			var lift:=maxf(0,sin(phi))*pace
+			pair[0].position.y=-2.+lift*1.2
+			pair[0].rotation.x=-cos(phi)*pace*.49*travel.y
+			pair[0].rotation.z=cos(phi)*pace*.49*travel.x
 	for pair in wings:pair[0].rotation.z=pair[1]*sin(time*(12 if air else 5))*.67
 	for pair in tails:
 		if pair[1] and strike>0:pair[0].rotation.x=strike*.46
@@ -357,7 +392,7 @@ static func wound(e:Dictionary,roll:float)->bool:
 	return true
 
 func scar(index:int):
-	var k:=Kit.new()
+	var k:=Form.new()
 	var s:=-side
 	if index==0:
 		k.box(s*2.27,.43,4.46,2.36,1.56,.45,"dbebff")
@@ -370,13 +405,13 @@ func scar(index:int):
 	piece(k,head)
 
 func anatomy(token:int):
-	var k:=Kit.new()
+	var k:=Form.new()
 	var large:=1.+.11*((token/16)%4)
 	match kind:
 		5,10:
 			# Separate jointed feelers above the mandibles.
 			for s in [-1,1]:
-				var feeler:=Kit.new()
+				var feeler:=Form.new()
 				feeler.box(s,2,1,.56,5.1,.6,INK,-s*.45,.38)
 				feeler.box(2*s,4.15,2,1.15,1.15,1.15,trim)
 				var tip:=piece(feeler,head,Vector3(3*s,2,2))
@@ -385,7 +420,7 @@ func anatomy(token:int):
 				k.box(s*3,-2,5,1.6,1.5,4,dark)
 				k.box(s*2.2,-2,7,2.5,1,1.5,BONE)
 		0,1,2,8,11,16:
-			var jaw:=Kit.new()
+			var jaw:=Form.new()
 			var long_face:=kind in [1,8,11,16]
 			jaw.box(0,-.5,1.5,4.6,1.3,3.3,dark)
 			jaw.box(0,.16,1.5,3.8,.36,2.7,"b44b5b")

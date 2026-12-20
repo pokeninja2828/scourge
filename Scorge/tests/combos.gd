@@ -57,6 +57,7 @@ func run():
 	g.d.job=1
 	item.name="Crossbow"
 	g.equipment_effects()
+	var standing_height:float=f.hip.position.y
 	for step in 3:
 		g.cooldown=0
 		g.strike(false)
@@ -66,8 +67,8 @@ func run():
 			f.animate(f.duration/60.,Vector2.ZERO,g.aim)
 			top=maxf(top,f.hip.position.y)
 			kick=minf(kick,f.hip.position.z)
-		assert(kick<-.8 and (top>10.)==(step==2))
-		assert(is_equal_approx(f.hip.position.y,7.84))
+		assert(kick<-.8 and (top>standing_height+2.)==(step==2))
+		assert(is_equal_approx(f.hip.position.y,standing_height))
 		g.fly(1.)
 	print("PASS crossbow recoil, third-shot hop and landing")
 	item.name="Yew bow"

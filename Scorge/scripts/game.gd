@@ -31,6 +31,7 @@ var looking:=Vector2.DOWN
 var aim_hold:=0.0
 var queued:=-1
 var queue_time:=0.0
+var aftermath:=preload("res://scripts/aftermath.gd").new()
 var enemies := []
 var tiles := {}
 var seen := {}
@@ -75,7 +76,7 @@ var wilds:=preload("res://scripts/wilds.gd").new()
 var haven:=preload("res://scripts/haven.gd").new()
 var slot:=0
 var save_path:=""
-var save_prefix:="user://scorge08-"
+var save_prefix:="user://scorge09-"
 var floor_seed:int
 var layout_version:=5
 var depths:Array
@@ -125,11 +126,16 @@ func path_for(i:int)->String:
 	return save_prefix+"%d.cfg"%i
 
 func import_worlds():
-	if save_prefix!="user://scorge08-":return
+	if save_prefix!="user://scorge09-":return
 	for i in 3:
 		var target:=path_for(i)
 		if FileAccess.file_exists(target) or FileAccess.file_exists(target+".bak") or FileAccess.file_exists(target+".archived"):continue
 		var old:=R.new()
+		var current:="user://scorge08-%d.cfg"%i
+		if FileAccess.file_exists(current+".archived") and not FileAccess.file_exists(current):continue
+		if old.load_slot(current):
+			old.store(target)
+			continue
 		var previous:="user://scorge07-%d.cfg"%i
 		if FileAccess.file_exists(previous+".archived") and not FileAccess.file_exists(previous):continue
 		if old.load_slot(previous):
@@ -171,6 +177,7 @@ func select_slot(i:int):
 
 func sync_in():
 	d=record.d
+	if not d.has("blood"):d.blood=true
 	audio.music=d.music
 	audio.sound=d.sound
 	lodge.attach(self)
@@ -208,6 +215,7 @@ func town(message:=""):
 
 func clear_scene():
 	haven.clear()
+	aftermath.clear()
 	lodge.overlay=null
 	lodge.tab=""
 	shots.clear()
@@ -585,20 +593,22 @@ func populate(candidates:Array):
 		if n==0:at=Vector2(7,7)
 		elif n==1:at=Vector2(3,3)
 		var skin:int=[-1,region,5+((n+region)%4),region][n%4]
+		if n in [3,7,11]:
+			var local:Array=[[19,21],[22,23],[20,19],[24,20],[21,23]][region]
+			skin=local[(floor_seed+(n-3)/4)%2]
 		make_enemy(at,{},false,skin)
 	var guards:=record.rivals(ruler.region if ruler else region,"Guard")
 	if (depth==2 or randf()<.34) and (not record.rings("Warding ring") or randf()<.2):
 		make_enemy(Vector2(candidates.pick_random()),guards.pick_random() if guards and randf()<.3 else hunters.pick_random())
 
-const BESTIARY=["Glimmerbat","Sunspitter","Rimewing","Sporecap","Grave wisp","Bronze scarab","Thorn archer","Cinder witch","Razorback"]
 func make_enemy(at:Vector2,h:={},guardian:=false,skin:=-1):
 	var rank:int=maxi(depths[region],h.get("strength",0))
 	var life:int=(160 if guardian else 68 if h else 30)+rank*(13 if guardian else 6)
 	if h.get("title","")=="Mad":life+=20
 	if skin in [0,2,4,6,7]:life=roundi(life*.74)
-	if skin in [5,8]:life=roundi(life*1.32)
+	if skin in [5,8,19]:life=roundi(life*1.32)
 	spawn({"skin":skin,"pos":at,"hp":life,"max":life,"wind":0.0,"rest":0.0,"scale":1.75 if guardian else 1.22 if h else .91,
-		"guardian":guardian,"id":h.get("id",0),"rank":rank,"name":h.get("name",GUARDIANS[region] if guardian else R.MOB[region] if skin<0 else BESTIARY[skin]),
+		"guardian":guardian,"id":h.get("id",0),"rank":rank,"name":h.get("name",GUARDIANS[region] if guardian else R.MOB[region] if skin<0 else Beast.NAMES[skin]),
 		"fire":0.0,"ice":0.0,"stun":0.0,"flash":0.0,"met":false,"flee":0.0,"tested":false,"pulse":3.0})
 
 func tag(body:Node3D,tint:Color)->Label3D:
@@ -632,7 +642,7 @@ func dress_enemy(e:Dictionary,rival:Dictionary):
 	model.animate(0,e.pos,pos-e.pos)
 	e.body=model
 	e.tag=tag(model,GOLD if e.id or e.guardian else Color("ff9282"))
-	e.tag.position.y=2.25 if rival or e.guardian else 1.91
+	e.tag.position.y=maxf(2.25 if rival or e.guardian else 1.91,(model.height+model.head.position.y+6.)*model.size_y)
 
 func inherit_beast(h:Dictionary,source:Dictionary):
 	if not h:return
@@ -760,6 +770,11 @@ func valid(point: Vector2, is_player: bool) -> bool:
 			if point.distance_to(e.pos)<.62:
 				return false
 	return true
+
+func steer(current:Vector2,target:Vector2,dt:float)->Vector2:
+	if target==Vector2.ZERO:return current.move_toward(Vector2.ZERO,dt*56.)
+	var rate:=29. if current.dot(target)>=0 else 53.
+	return current.move_toward(target,dt*rate)
 
 func move(point: Vector2, amount: Vector2, is_player := false) -> Vector2:
 	if valid(point+Vector2(amount.x,0),is_player):
@@ -942,6 +957,7 @@ func hit(e:Dictionary,power:int,elem:="",heavy:=false,crit:=false):
 		e.rest=.45
 	power=Beast.defense(e.look,power)
 	e.hp-=power
+	if heavy or crit or e.hp<=0:aftermath.bleed(self,e.pos,e.body.kind)
 	if (h or e.guardian) and e.hp>0 and e.hp<=.30*e.max and not e.get("checked_wound",false) and Beast.wound(e,randf()):
 		e.body.scar(e.look.scar)
 		var event:String=e.name+" suffered a permanent injury — "+Beast.SCARS[e.look.scar]
@@ -986,7 +1002,8 @@ func collect():
 func remove_enemy(e:Dictionary,bound:bool):
 	var h:=record.find_hunter(e.id)
 	enemies.erase(e)
-	e.body.queue_free()
+	if bound:e.body.queue_free()
+	else:aftermath.down(self,e)
 	if h:
 		for it in h.stolen:drop(e.pos,it)
 		if h.role=="Overlord":record.vacate(h)
@@ -1142,6 +1159,7 @@ func _physics_process(dt: float):
 	warp.position.y = 1.62+sin(clock*3)*.10
 	update_camera(dt)
 	wilds.tick()
+	aftermath.tick(self,dt)
 	var direction := Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W))).normalized().rotated(-yaw)
 	var sprint := Input.is_key_pressed(KEY_SHIFT) and stamina>2 and direction.length()>0
 	stamina=clampf(stamina+(-18 if sprint else 12+3*record.perk("Breath"))*dt,0,cap[2])
@@ -1151,10 +1169,13 @@ func _physics_process(dt: float):
 	combat=maxf(0,combat-dt)
 	chain-=dt
 	d.slow-=dt
-	var motion:=dash_dir*9 if dodge>0 else direction*(5.5 if sprint else 3.6)*(1+.06*record.perk("Stride"))*(.52 if d.slow>0 else 1.0)
+	var motion:=dash_dir*9 if dodge>0 else direction*(4.72 if sprint else 3.17)*(1+.06*record.perk("Stride"))*(.52 if d.slow>0 else 1.0)
 	var before:=pos
-	travel=travel.move_toward(motion,dt*(45 if direction.length()>0 else 60)) if dodge<=0 else Vector2.ZERO
+	travel=steer(travel,motion,dt) if dodge<=0 else Vector2.ZERO
 	pos=move(pos,(motion if dodge>0 else travel)*dt,true)
+	if dodge<=0:
+		if is_equal_approx(before.x,pos.x):travel.x=0.
+		if is_equal_approx(before.y,pos.y):travel.y=0.
 	player.position=xyz(pos)
 	if melee or (player.attack>0 and d.job==1):looking=release_aim
 	elif dodge>0:looking=dash_dir
@@ -1248,13 +1269,13 @@ func think(e:Dictionary,dt:float):
 	if depths[region]==1 and pos.distance_to(Vector2(Layout.START))<.4 and combat<=0 and e.hp==e.max:sight=false
 	if sight:
 		combat=3
-		if skin in [1,3,4,6,7] and e.stun<=0 and dist>1.2:
+		if skin in [1,3,4,6,7,23] and e.stun<=0 and dist>1.2:
 			e.pulse-=dt*1.55
 			if e.pulse<=0:
 				e.pulse=4.2
 				e.rest=.75
 				warn_zone(pos,1.35 if skin in [3,7] else .85,.87,e)
-				if skin==7:warn_zone(pos+aim*1.7,.82,1.25,e)
+				if skin in [7,23]:warn_zone(pos+aim*1.7,.82,1.25,e)
 		if e.guardian and e.stun<=0:
 			e.pulse-=dt
 			if e.pulse<=0:
@@ -1321,12 +1342,12 @@ func think(e:Dictionary,dt:float):
 			if sight and dist<reach and invulnerable<=0:hurt(damage,e)
 	elif sight and e.rest<=0:
 		if dist<(2.0 if e.guardian else 1.19)+Beast.extension(e.look):e.wind=.57
-		elif skin in [1,3,4,6,7] and dist<4.5:
+		elif skin in [1,3,4,6,7,23] and dist<4.5:
 			var kite:Vector2=delta.normalized().orthogonal()*.81
 			if dist<2.7:kite-=delta.normalized()
 			e.pos=move(e.pos,kite*dt)
-		elif skin==8 and dist>2.3:
-			e.pos=move(e.pos,delta.normalized()*dt*4.2*Beast.pursuit(e.look))
+		elif skin in [8,19,20] and dist>2.3:
+			e.pos=move(e.pos,delta.normalized()*dt*(4.2 if skin==8 else 2.84 if skin==20 else 2.17)*Beast.pursuit(e.look))
 		else:
 			var next:=move(e.pos,delta.normalized()*dt*Beast.pursuit(e.look)*(2.45 if h or e.guardian or skin in [0,2] else 1.05 if skin==5 else 1.7)*(.4 if e.ice>0 else 1.0))
 			if next.distance_to(pos)>.65:e.pos=next
@@ -1337,6 +1358,7 @@ func hurt(amount:int,e:Dictionary):
 	audio.cue("hit")
 	player.stumble=.33
 	hp-=damage
+	aftermath.bleed(self,pos,-1)
 	invulnerable=.54
 	popup(pos,"−"+str(damage),Color("ff8275"))
 	if hp<=0:fall(e)
@@ -1542,7 +1564,7 @@ func interact():
 func pause_menu():
 	var box=lodge.frame("Expedition paused")
 	var toggles=lodge.row(box)
-	for key in ["music","sound"]:lodge.btn(toggles,key.capitalize()+("   On" if d[key] else "   Off"),toggle.bind(key),d[key],true)
+	for key in ["music","sound","blood"]:lodge.btn(toggles,key.capitalize()+("   On" if d[key] else "   Off"),toggle.bind(key),d[key],true)
 	lodge.btn(box,"Resume",lodge.close,true)
 	for key in ["Pack","Skills","Party","Quests"]:lodge.btn(box,key,lodge.open.bind(key))
 	lodge.btn(box,"Save and quit"+("   •   Combat costs 5% health" if combat>0 else ""),save_quit)

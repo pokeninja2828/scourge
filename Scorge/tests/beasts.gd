@@ -2,7 +2,7 @@ extends SceneTree
 const B=preload("res://scripts/beast.gd")
 func _initialize():run.call_deferred()
 func run():
-	for i in 19:
+	for i in B.NAMES.size():
 		for p in 3:
 			var l=B.identity({"skin":i},0,100+i)
 			for j in 5:
@@ -14,7 +14,7 @@ func run():
 				b.free()
 				B.grow(l,p if not j else (p+1)%3)
 			assert(l.stage==4)
-	print("PASS 285 models, stable mutation paths, cap and pose")
+	print("PASS 375 models, stable mutation paths, cap and pose")
 	var g=load("res://scenes/Stonehaven.tscn").instantiate()
 	g.save_prefix="user://beast-test-%d-"%Time.get_ticks_usec()
 	root.add_child(g)

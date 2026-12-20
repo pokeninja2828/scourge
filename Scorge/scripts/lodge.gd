@@ -24,6 +24,11 @@ var scroll_y := 0
 var selected := -1
 const Wardrobe=preload("res://scripts/wardrobe.gd")
 var wardrobe:=Wardrobe.new()
+const Portrait=preload("res://scripts/portrait.gd")
+var torso:=0
+var legs:=0
+var head:=0
+var turn:=0.
 var cut:=0
 var hair:=0
 var tone:=0
@@ -129,8 +134,22 @@ func create(index: int):
 	var card := row(box)
 	var sample:=R.new()
 	sample.fresh("Preview",job,kind,hard)
-	sample.d.merge({"cut":cut,"hair":hair,"tone":tone},true)
-	Wardrobe.preview(card,sample.d,148,152,-.34)
+	sample.d.merge({"cut":cut,"hair":hair,"tone":tone,"torso":torso,"legs":legs,"head":head},true)
+	var dressing=g.panel(Vector2(648,42),436)
+	text(dressing,"APPEARANCE",15,GOLD)
+	var stage:=row(dressing)
+	gap(stage)
+	var model=Wardrobe.preview(stage,sample.d,284,250,-.34+turn)
+	gap(stage)
+	var rotation:=row(dressing)
+	btn(rotation,"‹   Rotate",func():turn-=PI/4;model.rotation.y=turn-.34,false,true,32)
+	btn(rotation,"Rotate   ›",func():turn+=PI/4;model.rotation.y=turn-.34,false,true,32)
+	for i in Portrait.FEATURES.size():
+		var line:=row(dressing)
+		text(line,Portrait.LABELS[i],16,MUTED).custom_minimum_size.x=88
+		btn(line," ‹ ",cycle.bind(index,i,-1),false,false,35)
+		btn(line,Portrait.OPTIONS[i][get(Portrait.FEATURES[i])],cycle.bind(index,i),false,true,35)
+		btn(line," › ",cycle.bind(index,i),false,false,35)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	card.add_child(col)
@@ -149,18 +168,14 @@ func create(index: int):
 		for i in names.size():
 			btn(options,names[i],set_option.bind(index,group,i),[job,kind,int(hard)][group]==i,true,42)
 		if group==1:text(box,["Balanced, with more stamina","High health and physical strength","Larger mana pool and fast casting"][kind],15,MUTED)
-	var appearance:=row(box)
-	for i in 3:
-		btn(appearance,["Hair style","Hair color","Skin tone"][i]+"   ›",cycle.bind(index,i),false,true,35)
 	text(box,"One life. Death leaves a memorial." if hard else "Skills, town and bank survive death.",15,RED if hard else MINT)
 	var actions := row(box)
 	btn(actions,"Back",profiles,false,true)
 	btn(actions,"Enter Stonehaven",begin.bind(index),true,true,48)
 
-func cycle(index:int,key:int):
-	if key==0:cut=(cut+1)%3
-	if key==1:hair=(hair+1)%6
-	if key==2:tone=(tone+1)%4
+func cycle(index:int,key:int,step:=1):
+	var prop:String=Portrait.FEATURES[key]
+	set(prop,posmod(int(get(prop))+step,Portrait.OPTIONS[key].size()))
 	create(index)
 
 func set_option(index: int,group: int,value: int):
@@ -178,7 +193,7 @@ func begin(index: int):
 	g.save_path=g.path_for(index)
 	r.fresh(field.text.strip_edges() if field.text.strip_edges() else "Wanderer",job,kind,hard)
 	d=r.d
-	d.merge({"cut":cut,"hair":hair,"tone":tone},true)
+	d.merge({"cut":cut,"hair":hair,"tone":tone,"torso":torso,"legs":legs,"head":head},true)
 	g.sync_in()
 	g.town("Welcome to Stonehaven. Walk with WASD and press E near a resident.")
 
@@ -582,8 +597,17 @@ func buildings():
 		else:text(line,"Open",15,MINT)
 	if d.town.has("Tavern"):
 		var appearance:=row(stack)
-		for key in ["cut","hair","tone"]:
-			btn(appearance,{"cut":"Hair style","hair":"Hair color","tone":"Skin tone"}[key]+"   ›",restyle.bind(key),false,true)
+		var sample:=d.duplicate(true)
+		sample.hide=true
+		Wardrobe.preview(appearance,sample,178,178,-.36)
+		var shapes:=VBoxContainer.new()
+		shapes.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		appearance.add_child(shapes)
+		for j in 3:
+			var pair:=row(shapes)
+			for i in [j,j+3]:
+				var key:String=Portrait.FEATURES[i]
+				btn(pair,Portrait.LABELS[i]+"   /   "+Portrait.OPTIONS[i][d.get(key,0)]+"   ›",restyle.bind(key),false,true)
 		var line := entry("Stylist   /   equipment finish")
 		for j in 4:btn(line,["Original","Ruby","Jade","Azure"][j],tint.bind(j),d.tint==j)
 
@@ -607,7 +631,7 @@ func change_job(id:int):
 	refresh("Equipped "+r.name_of(next))
 
 func restyle(key):
-	d[key]=(d.get(key,0)+1)%{"cut":3,"hair":6,"tone":4}[key]
+	d[key]=(d.get(key,0)+1)%Portrait.OPTIONS[Portrait.FEATURES.find(key)].size()
 	refresh("Look updated. Open Pack to inspect.")
 
 func tint(j):
@@ -731,6 +755,7 @@ func inspect_beast(a:Dictionary):
 	var stats=wardrobe.card(line,420)
 	text(stats,g.Beast.NAMES[look.kind],25,GOLD)
 	text(stats,a.get("role","Companion")+"   •   "+g.Beast.MARKS[look.seed%8],18,MINT)
+	text(stats,model.build_name+" build   •   %d%% size"%roundi(model.frame_scale*100),16,MUTED)
 	if look.stage:
 		text(stats,g.Beast.PATHS[look.path]+"   /   Stage %d of 4"%look.stage,18)
 		text(stats,g.Beast.ability(look),15,MINT)

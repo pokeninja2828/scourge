@@ -39,3 +39,7 @@ scripts/figure.gd constructs the base bodies, faces, hair, cloth, joint animatio
 ## 0.6
 
 Original procedural voxel meshes in scripts/beast.gd and scripts/house.gd use the shared SurfaceTool builder. The model seed controls local geometry and colors independently of the floor RNG. Positive Z is forward. Each limb is built in local model coordinates. Add mutation meshes at the torso and keep the base seed stable. The three paths use stage 0 for the base and 1 through 4 for visible development. Run tests/specimens.gd with a graphical display for two field guide sheets in user://.
+
+## 0.9
+
+The Form builder adds faceted lofts, ovals and tapered links. Portrait owns the face and hair modules. Figure assembles clothing, hands, armor, proportions and a two-link leg solve. BodyPlan builds the six new species. It calculates foot targets from distance traveled and poses the joints independently from the upper body. Beast keeps persistent seed, mutation and injury layers. Aftermath owns temporary visual effects only.
