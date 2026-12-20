@@ -1,12 +1,41 @@
 # SCORGE — Master Game Design & Development Plan
 
-**Revision 0.13 · December 20, 2026 · Creative director Aydin**
+**Revision 0.14 · December 20, 2026 · Creative director Aydin**
 
 Scorge is a playable single-player Godot project. The build notes below describe the current implementation. Sections A–L preserve the broader design, including future goals. Open decisions remain open. When an older design description conflicts with the current build, this revision takes precedence.
 
-## Current build • 0.13
+## Current build • 0.14
 
 Import `Scorge/project.godot` in Godot 4.8 and press F5. Check the version on the character screen. The browser build is an earlier prototype. The GitHub repository is named `pokeninja2828/scourge`. The in-game name remains **Scorge**.
+
+### Blood Feuds
+
+#### Rivals
+
+- Hunters keep a personal account of meetings, retreats, escaped hunts, broken rings, kills and stolen weapons. The opponent who ends a run appears on the death screen. Former rivals retain their history if bound and later turned against you.
+- Four fighting styles share a visual identity with their signature moves. Duelists circle, Sentinels brace, Reavers rush wounded targets and Stalkers flank. After four player hits the rival learns a response to the current class. Switch tactics, use a heavy strike against a sword guard, break pursuit behind cover or avoid the echo.
+- Overlords alternate regional attacks with their old signature. Their colors appear on crowned standards. A nearby witness can seek vengeance later. Every fourth floor, two available hunters in that region can clash off screen. A hunter saved on a suspended floor cannot enter that duel.
+- Unique equipment records its previous owner. A third encounter can raise the unique bonus to tier two. Overlords award tier three. Stolen gear remains separate from that reward.
+
+#### Combat and movement
+
+Weapon stances, breathing, cloth and banner motion, wounded postures, heavy knockback against ordinary enemies and brief critical hit pauses. The full-clear and partial-clear reward rules are unchanged.
+
+#### Exploration
+
+Read the scout’s orders with E near the entrance. Learn about the hunter and choose between tracking them or taking eight gold. Only one choice can be claimed per floor. Regional scenery includes crystal clusters, exposed ribs, snow-laden pines, broadleaf trees and grave markers. Small flocks scatter near landmarks. Rescued townspeople comment on the hunt.
+
+#### Interface
+
+Press R in Stonehaven for Rivals. Select View for a rotating portrait and encounter history. Track a hunter or guard to prioritize them on eligible new floors. The journal records sightings, kills, tames and highest level for 25 species. The last 32 settled hunts are available for review.
+
+#### Performance and saves
+
+The near scenery reuses meshes and skips visibility calculations while the camera is still. Esc offers reduced particles. New saves use scorge14- slots. Older worlds copy into empty slots only. Basic structural checks allow recovery from a backup when a saved slot is incomplete.
+
+#### Remaining work
+
+A full visual redesign, new room generation, additional quest chains, a full menu and skill tree rebuild, and performance measurements on the target laptop remain open. The rejected visual preview is excluded.
 
 ### Combat and visibility
 
@@ -618,7 +647,7 @@ Retro chiptune soundtrack. Unique region music and recognizable, calmer Stonehav
 
 ## M. Technical architecture and build history
 
-The project uses Godot 4.8, GDScript, the Compatibility renderer, generated low-poly meshes, original audio and a camera-relative 2.5D presentation. Versioned character saves use local ConfigFile records with backups. The 0.13 save prefix is `scorge13-`. Missing slots import prior saves in descending version order. Existing snapshots keep their generator version. New ordinary floors use layout 6.
+The project uses Godot 4.8, GDScript, the Compatibility renderer, generated low-poly meshes, original audio and a camera-relative 2.5D presentation. Versioned character saves use local ConfigFile records with backups. The 0.14 save prefix is `scorge14-`. Missing slots import prior saves in descending version order. Existing snapshots keep their generator version. New ordinary floors use layout 6.
 
 ### M.1 Proposed architecture principles
 
@@ -702,3 +731,5 @@ Weapon combining, equipment rarity tiers, durability, encumbrance, armor-set bon
 - Rev 0.13 (2026-12-20) records the current Godot build, previous prototypes, new expedition mechanics and presentation changes. Two active companions, vulnerable camps and Homeward Bones supersede the earlier limits.
 
 **Next playtest**. Compare floors 1, 5 and 10 from a new character with an imported save. Check target-lock visibility, early stamina pressure, escape opportunities, party behavior and the legibility of overlapping attackers at maximum zoom.
+
+- Rev 0.14 (2026-12-20) adds Blood Feuds, the field journal and scout encounters.

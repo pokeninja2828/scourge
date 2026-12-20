@@ -229,6 +229,8 @@ func hunter(z: int,depth: int,who := "") -> Dictionary:
 	if others.size()>=3:
 		# A hunter still on the floor cannot be displaced by an off-screen duel.
 		var present:Array=d.get("snapshot",{}).get("mobs",[]).map(func(e):return e.id)
+		for snap in d.get("shelved",{}).values():
+			for e in snap.mobs:present.append(e.id)
 		others=others.filter(func(a):return not present.has(a.id))
 		if not others:return {}
 		others.sort_custom(func(a,b):return a.strength<b.strength)
@@ -236,6 +238,9 @@ func hunter(z: int,depth: int,who := "") -> Dictionary:
 			log_event(h.name+" fell in a challenge against "+others[0].name+".")
 			return {}
 		log_event(h.name+" defeated "+others[0].name+" in a duel.")
+		h.stolen.append_array(others[0].stolen)
+		if d.get("quarry",-1)==others[0].id:d.quarry=h.id
+		h.memory.append("Claimed the trail of "+others[0].name+".")
 		d.rivals.erase(others[0])
 	var choices:=[0,1,2,3]
 	for existing in rivals(z,"Hunter"):choices.erase(signature(existing))
@@ -252,7 +257,7 @@ func find_hunter(id: int) -> Dictionary:
 	return {}
 
 func promotion(h: Dictionary):
-	h.memory.append("Victory")
+	if h.get("last","")!="victory":h.memory.append("Victory")
 	h.strength+=2
 	h.stage=mini(4,h.stage+1)
 	if h.role!="Hunter":return
@@ -295,12 +300,24 @@ func store(path: String) -> bool:
 		if DirAccess.rename_absolute(path,path+".bak")!=OK: return false
 	return DirAccess.rename_absolute(path+".tmp",path)==OK
 
+func valid_record(data)->bool:
+	if not data is Dictionary or data.get("version",0)!=3:return false
+	for key in ["name","job","kind","hard","dead","cash","level","skills","town","snapshot"]:
+		if not data.has(key):return false
+	if not data.job in range(3) or not data.kind in range(3):return false
+	for key in ["gear","bag","rivals","members","farm","stash","items","depths","stats"]:
+		if not data.get(key) is Array:return false
+	if data.depths.size()!=5 or data.stats.size()!=3 or data.items.size()<6:return false
+	if not data.snapshot is Dictionary:return false
+	if data.snapshot and (not data.snapshot.get("mobs") is Array or not data.snapshot.get("region") in range(5)):return false
+	return true
+
 func load_slot(path: String) -> bool:
 	for suffix in ["",".bak"]:
 		var cfg := ConfigFile.new()
 		if cfg.load(path+suffix)==OK:
 			var candidate = cfg.get_value("save","record",{})
-			if candidate is Dictionary and candidate.get("version",0)==3:
+			if valid_record(candidate):
 				d=candidate
 				return true
 	return false
@@ -315,7 +332,12 @@ func vacate(h:Dictionary):
 		if d.occupied[z]==h.id:d.occupied.erase(z)
 	for guard in rivals(h.region,"Guard"):
 		if rivals(h.region,"Hunter").size()<3:guard.role="Hunter"
-		else:d.rivals.erase(guard)
+		else:
+			var successor:Dictionary=rivals(h.region,"Hunter").front()
+			successor.stolen.append_array(guard.stolen)
+			successor.memory.append("Drove off "+guard.name+" after the throne fell.")
+			if d.get("quarry",-1)==guard.id:d.quarry=successor.id
+			d.rivals.erase(guard)
 
 func conquest():
 	var candidates:Array=d.rivals.filter(func(h):return h.role=="Overlord")

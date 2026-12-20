@@ -284,7 +284,7 @@ func animate(dt:float,velocity:Vector2,facing:Vector2,charge:=0.0,dash:=0.0):
 	var swing:=sin(PI*attack/duration)
 	hip.rotation.y=0.
 	hip.position.z=0.
-	cape.rotation.z=0.
+	cape.rotation.z=.08*sin(time*2.1)+.13*wave
 	spine.rotation.z=0.
 	for palm in hands:palm.position=Vector3(0,-5.15,.94)
 	spine.position.z=0.
@@ -364,6 +364,13 @@ func animate(dt:float,velocity:Vector2,facing:Vector2,charge:=0.0,dash:=0.0):
 				spine.rotation.x-=.48*impact
 				arms[1].rotation.z+=1.54*lift
 	if role<0 and mode==2:weapon.basis=hand.basis.inverse()*Basis.from_euler(pose)
+	if role<0 and dash<=0 and drink<=0:
+		var settle:float=(1.-stride)*(1.-prep)*(1.-smoothstep(0.,.18,attack/duration))
+		var lean:float=[.24,-.29,.12][mode]*settle
+		spine.rotation.y+=lean
+		head.rotation.y-=lean
+		arms[0].rotation.x+=(-.26 if mode==0 else -.12)*settle+.034*breath
+		arms[1].rotation.z-=.11*settle
 	if drink>0:arms[1].rotation=Vector3(-2.25,0,-.47)*sin(drink/.62*PI)
 	if role>=0:
 		arms[0].rotation.x-=maxf(0,sin(time*1.35)-.74)*7.2

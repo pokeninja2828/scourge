@@ -2,8 +2,8 @@
 config_version=5
 
 [application]
-config/name="Scorge 0.13.1"
-config/version="0.13.1"
+config/name="Scorge 0.14"
+config/version="0.14"
 run/main_scene="res://scenes/Stonehaven.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/use_custom_user_dir=true

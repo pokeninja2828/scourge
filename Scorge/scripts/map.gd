@@ -27,6 +27,10 @@ func _draw():
 			if trail.size()>1:draw_polyline(trail,Color("ffb14a"),1.8)
 			draw_arc(Vector2(101,101),8+2*sin(game.clock*9),0,TAU,20,Color("ffbf56"),2.)
 			draw_circle(point,4.,Color("ff5646"))
+		elif enemy.id and enemy.body.visible and enemy.has("art_id"):
+			var center:Vector2=enemy.pos*3.8+Vector2(6,6)
+			draw_circle(center,4.,Color("130f20"))
+			draw_arc(center,4.,0.,TAU,12,Color(game.Feud.COLORS[enemy.art_id]),2.)
 		elif enemy.pos.distance_to(game.pos)<5:
 			draw_circle(enemy.pos*3.8+Vector2(6,6),2,Color("fa8168"))
 	if game.warp.visible:draw_circle(Vector2(63,63),4,Color("68efcd"))

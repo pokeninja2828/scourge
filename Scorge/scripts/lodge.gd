@@ -389,6 +389,7 @@ func info(it: Dictionary) -> String:
 	var desc: String = R.CLASSES[it.job] if it.slot==0 else R.SLOTS[it.slot]
 	desc+="   •   %d power   •   F%d"%[r.value(it),it.depth]
 	if it.traits:desc+="   •   "+", ".join(it.traits)
+	if it.get("taken_from",""):desc+="   •   Won from "+it.taken_from
 	if it.unique:desc+="   •   Undying +%d HP"%(it.unique*8)
 	return desc
 
@@ -776,12 +777,45 @@ func buyback(it):
 		d.bag.append(it)
 	refresh()
 
+const Feud=preload("res://scripts/feud.gd")
+
+func mark_rival(id:int):
+	d.quarry=-1 if d.get("quarry",-1)==id else id
+	refresh("Trail marked. Hunters are easier to find on new floors." if d.quarry!=-1 else "Trail released.")
+
 func chronicle():
-	section("Rivals across the five realms")
-	for h in d.rivals:
-		g.Beast.identity(h,h.region,h.id)
-		var line:=entry("%s   •   %s the %s"%[h.role,h.name,h.title],"%s   •   Strength %d   •   %d memories   •   %d stolen items"%[g.REGIONS[h.region],h.strength,h.memory.size(),h.stolen.size()]+"   "+g.Beast.describe(h))
-		btn(line,"View",inspect_beast.bind(h))
+	var controls:=row(stack)
+	text(controls,"The hunt   /   Active rivals   "+str(d.rivals.size()),20,GOLD)
+	gap(controls)
+	btn(controls,"Field journal   %d / 25"%d.get("journal",{}).size(),journal.bind(0))
+	if d.get("dispatch",""):text(stack,d.dispatch,15,GOLD)
+	if not d.rivals:text(stack,"Travel through a gate to pick up the first trail.",16,MINT)
+	for z in 5:
+		var local:Array=d.rivals.filter(func(h):return h.region==z)
+		if not local:continue
+		section(g.REGIONS[z])
+		for rank in ["Overlord","Guard","Hunter"]:
+			for h in local:
+				if h.role!=rank:continue
+				Feud.prepare(h)
+				var look=g.Beast.identity(h,h.region,h.id)
+				var line:=row(stack)
+				beast_icon(line,look,h.role,78,h.art_id)
+				var col:=VBoxContainer.new()
+				line.add_child(col)
+				col.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+				text(col,h.name+"   /   "+rank+"   ·   "+h.title,17,Color(Feud.COLORS[h.art_id]))
+				text(col,"%s   ·   %s   ·   Strength %d"%[g.Beast.NAMES[look.kind],R.ARTS[h.art_id],h.strength],14)
+				text(col,("Stolen   /   "+h.stolen.back().name if h.stolen else "Met  %d    /    Killed you  %d    /    Escaped  %d"%[h.meetings,h.wins,h.escapes]),14,MINT)
+				var marked:bool=d.get("quarry",-1)==h.id
+				if rank!="Overlord":btn(line,"Tracking" if marked else "Track",mark_rival.bind(h.id),marked)
+				else:text(line,"Gate battle",14,GOLD)
+				btn(line,"View",inspect_beast.bind(h))
+	if d.get("legends",[]):
+		section("Settled feuds")
+		for h in d.legends:
+			var line:=entry(h.name+"   /   "+h.outcome,h.memory.back())
+			btn(line,"View",inspect_beast.bind(h))
 	section("Library")
 	if not d.town.has("Library"):return text(stack,"Restore the Library to unlock the chronicle.",15)
 	for l in d.history:text(stack,l,15,MUTED)
@@ -795,11 +829,14 @@ func inspect_beast(a:Dictionary):
 	var view=Wardrobe.studio(image,Vector2i(360,360),Vector3.UP*1.04,3.1,true)
 	var model=g.Beast.new()
 	view.add_child(model)
-	model.build(look,a.get("role",""),ally)
+	model.build(look,a.get("role",""),ally,a.get("art_id",-1))
 	model.display=true
 	model.rotation.y=-.48
 	image.texture=view.get_texture()
-	var stats=wardrobe.card(line,420)
+	var detail_scroll:=ScrollContainer.new()
+	detail_scroll.custom_minimum_size=Vector2(479,360)
+	line.add_child(detail_scroll)
+	var stats=wardrobe.card(detail_scroll,450)
 	text(stats,g.Beast.NAMES[look.kind],25,GOLD)
 	text(stats,a.get("role","Companion")+"   •   "+g.Beast.MARKS[look.seed%8],18,MINT)
 	text(stats,model.build_name+" build   •   %d%% size"%roundi(model.frame_scale*100),16,MUTED)
@@ -810,14 +847,64 @@ func inspect_beast(a:Dictionary):
 	if look.has("scar"):text(stats,"Battle injury   •   "+g.Beast.SCARS[look.scar],16,RED)
 	if ally:
 		text(stats,"Loyalty %d   •   Training %d"%[a.loyalty,a.training])
+		if a.has("former"):
+			text(stats,"Former "+a.former.role+"   /   "+R.ARTS[a.former.art_id],15,GOLD)
+			text(stats,a.former.memory.back(),14,MINT)
 		if a.get("weapon",{}):model.trophy(a.weapon)
 	else:
+		Feud.prepare(a)
 		var signature:int=r.signature(a)
+		text(stats,Feud.STYLES[signature]+"   /   "+a.origin,14,MUTED)
+		text(stats,Feud.tell(a),14,GOLD)
+		var foe=r.find_hunter(a.get("enemy",-1))
+		if foe:text(stats,"Contested by "+foe.name,14,RED)
+		for element in a.resist:
+			text(stats,"%s resistance   %d%%"%[element,roundi(a.resist[element]*100)],13,MINT)
 		text(stats,"Signature   •   "+R.ARTS[signature],16,GOLD)
 		text(stats,R.TELLS[signature],15,MINT)
-		text(stats,"Strength %d   •   Encounters logged %d"%[a.strength,a.memory.size()])
+		text(stats,"Strength %d   •   Encounters logged %d"%[a.strength,a.meetings])
 		if a.stolen:
 			model.trophy(a.stolen.back())
 			text(stats,"Carrying "+a.stolen.back().name)
-		if a.memory:text(stats,a.memory.back(),15,MUTED)
+		if a.memory:
+			var book:=ScrollContainer.new()
+			book.custom_minimum_size=Vector2(0,78)
+			panel.add_child(book)
+			var events:=VBoxContainer.new()
+			book.add_child(events)
+			for i in range(a.memory.size()-1,-1,-1):text(events,a.memory[i],15,MUTED if i<a.memory.size()-1 else MINT)
 	btn(panel,"Back to "+tab,open.bind(tab),true,true)
+
+func beast_icon(parent,look:Dictionary,rank:String,size_px:int,sigil:=-1):
+	var badge=icon(parent,null,size_px)
+	var view=Wardrobe.studio(badge,Vector2i(size_px,size_px),Vector3.UP*.95,2.8,false)
+	var model=g.Beast.new()
+	view.add_child(model)
+	model.build(look,rank,false,sigil)
+	model.rotation.y=-.46
+	badge.texture=view.get_texture()
+
+func journal(first:int):
+	var notes:Dictionary=d.get("journal",{})
+	var box=frame("Field journal   /   %d of 25 species"%notes.size())
+	if notes.is_empty():text(box,"Sight a creature in the dungeon to record its likeness.")
+	var species:=notes.keys()
+	for i in range(first,mini(first+4,species.size())):
+		var k:int=species[i]
+		var data:Dictionary=notes[k]
+		var line:=row(box)
+		beast_icon(line,data.look,"",92)
+		var card:=VBoxContainer.new()
+		line.add_child(card)
+		text(card,g.Beast.NAMES[k]+"   /   Highest level "+str(data.peak),18,Color(g.Beast.TRIM[k]))
+		text(card,"Seen  %d    •    Slain  %d    •    Bound  %d"%[data.seen,data.slain,data.bound],15)
+		var advice:="Keep a roll in reserve for the last step of its approach."
+		if k in [0,2,4]:advice="Wait for the dive, then roll across its path."
+		if k in [3,7,23]:advice="Break sight before the spell seals your attacks."
+		if k in [19,20]:advice="Watch for the charge line. Step sideways."
+		if k in [21,22,23]:advice="Tap dodge repeatedly to break its grip."
+		text(card,advice,15,MINT)
+	var nav:=row(box)
+	if first>0:btn(nav,"Previous",journal.bind(first-4))
+	btn(nav,"Back to Rivals",open.bind("Chronicle"),true,true)
+	if first+4<species.size():btn(nav,"Next",journal.bind(first+4))

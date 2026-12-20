@@ -144,6 +144,7 @@ func build(game,message):
 	g.lodge.btn(shortcuts,"Pack   I",g.lodge.open.bind("Pack"))
 	g.lodge.btn(shortcuts,"World map   M",map,true)
 	g.lodge.btn(shortcuts,"Quests   Q",g.lodge.open.bind("Quests"))
+	g.lodge.btn(shortcuts,"Rivals   R",g.lodge.open.bind("Chronicle"))
 	g.lodge.btn(shortcuts,"Town services",g.lodge.open.bind("Town Hall"))
 	g.lodge.btn(shortcuts,"Characters",g.lodge.profiles)
 	cursor=g.label(g.ui,"",19,g.MINT)
@@ -309,6 +310,8 @@ func map():
 		g.lodge.icon(line,Art.prop(i),60)
 		var owner:Dictionary=g.record.ruler(i)
 		var desc:String=owner.get("name","Unclaimed")
+		var rival=g.record.find_hunter(g.d.get("quarry",-1))
+		if rival and rival.region==i:desc+="    /    Tracking "+rival.name
 		g.lodge.btn(line,"%s     /     Floor %d     •     %s"%[g.REGIONS[i],g.depths[i],desc],g.enter.bind(i),false,true,55)
 
 func talk():
@@ -316,6 +319,10 @@ func talk():
 		var box=g.lodge.frame(neighbor.name+"   /   "+neighbor.origin)
 		g.lodge.Wardrobe.portrait(box,neighbor.look)
 		g.lodge.text(box,neighbor.line)
+		var quarry=g.record.find_hunter(g.d.get("quarry",-1))
+		if quarry:
+			g.lodge.text(box,"I saw the colors of "+quarry.name+" on the "+g.REGIONS[quarry.region]+" road. "+("They still carry your "+quarry.stolen.back().name+"." if quarry.stolen else g.Feud.tell(quarry)+"."),16,g.GOLD)
+		elif g.d.get("dispatch",""):g.lodge.text(box,g.d.dispatch,16,g.GOLD)
 		if neighbor.has("gift"):
 			if g.record.used()<g.record.capacity():
 				g.d.bag.append(neighbor.gift)
@@ -338,6 +345,7 @@ func input(event):
 		match event.keycode:
 			KEY_E:talk()
 			KEY_M:map()
+			KEY_R:g.lodge.open("Chronicle")
 			KEY_ESCAPE:g.lodge.home("")
 			KEY_I:g.lodge.open("Pack")
 			KEY_C:g.lodge.open("Skills")

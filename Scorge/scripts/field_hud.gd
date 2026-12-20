@@ -20,8 +20,10 @@ func _draw():
 		if not e.body.visible:continue
 		var p:=point(e.pos,1.68*e.scale)+Vector2.UP*10
 		var boss:bool=e.guardian or e.id!=0
+		if boss:p.y-=14.
 		var w:=90 if boss else 42
 		var color:=Color("ffbc52") if boss else Color("ff6458")
+		if e.id and e.has("art_id"):color=Color(g.Feud.COLORS[e.art_id])
 		draw_rect(Rect2(p.x-w*.5-2,p.y-2,w+4,9),INK)
 		draw_rect(Rect2(p.x-w*.5,p.y,w,5),Color("552934"))
 		draw_rect(Rect2(p.x-w*.5,p.y,ceilf(w*float(e.hp)/e.max),5),color)
@@ -47,6 +49,20 @@ func _draw():
 			if g.clear_path(g.pos,m.cell):caption(point(m.cell,.35),"▲",16,Color("ff922e"))
 	if g.grip>0:caption(point(g.pos,2.4),"Tap SPACE × %d"%g.grip,21,Color("ffdc68"))
 	elif g.silence>0:caption(point(g.pos,2.4),"Silenced  %.1f"%g.silence,18,Color("ed9aff"))
+	if g.rival_time>0 and g.banner_time<=0:
+		var mid:=Vector2(size.x*.5,101)
+		if g.rival_intro.get("low",false):mid.y=size.y-183
+		var tint:=Color(g.rival_intro.color)
+		var half:=minf(size.x*.24,300.)*smoothstep(0.,.26,4.21-g.rival_time)
+		draw_rect(Rect2(mid.x-half,mid.y-25,half*2,65),Color("0c0c17eb"))
+		draw_line(mid-Vector2(half,25),mid+Vector2(half,-25),tint,2.)
+		for s in [-1,1]:
+			var jewel:=mid+Vector2(s*half,7)
+			draw_colored_polygon(PackedVector2Array([jewel+Vector2.UP*14,jewel+Vector2.RIGHT*7,jewel+Vector2.DOWN*14,jewel+Vector2.LEFT*7]),tint)
+			draw_circle(jewel,3.7,INK)
+		if g.rival_time<4.02:
+			caption(mid,g.rival_intro.title,19,tint)
+			caption(mid+Vector2(0,24),g.rival_intro.quote,15,Color("fff0cf"))
 	if g.banner_time>0:
 		var pulse:=.74+.26*sin(g.clock*9.)
 		var mid:=Vector2(size.x*.5,99)

@@ -2,6 +2,8 @@ extends Node3D
 const Kit=preload("res://scripts/gear.gd")
 const Form=preload("res://scripts/form.gd")
 const Plan=preload("res://scripts/body_plan.gd")
+var flag:MeshInstance3D
+var hurt_pose:=0.
 var plan:Plan
 var build_name:=""
 var frame_scale:=1.
@@ -70,7 +72,7 @@ func piece(k:RefCounted,parent:Node3D,at:=Vector3.ZERO)->MeshInstance3D:
 	m.material_override=tint
 	return m
 
-func build(l:Dictionary,role:="",ally:=false):
+func build(l:Dictionary,role:="",ally:=false,sigil:=-1):
 	kind=l.kind
 	rng.seed=l.seed
 	time=rng.randf_range(0,6)
@@ -99,6 +101,7 @@ func build(l:Dictionary,role:="",ally:=false):
 		plan.build(self,rig,role,ally)
 	else:classic(rig,role,ally)
 	decorate(l)
+	if role in ["Hunter","Guard","Overlord"]:preload("res://scripts/standard.gd").dress(self,l,role,sigil if sigil>=0 else l.seed%4)
 	if plan:plan.step(self,0.,Vector2.ZERO,0.,0.)
 
 func classic(rig:Node3D,role:String,ally:bool):
@@ -337,7 +340,13 @@ func animate(dt:float,at:Vector2,direction:Vector2,wind:=0.,rest:=0.,flash:=0.):
 	torso.position.y=height+(.26*sin(time*3)+absf(sin(stride))*.83*pace if not air else 1.4*sin(time*5))-charge
 	torso.position.z=(5.5 if bite else 3.7)*strike-2.1*charge
 	torso.rotation.x=(.39 if not caster else .18)*strike-.34*charge-flash*2
-	torso.rotation.y=twist
+	torso.rotation.y=twist+side*flash*1.9
+	torso.scale=Vector3(1.,1.+.024*sin(time*3.4)*(1.-pace),1.)
+	if flag:
+		flag.rotation.x=-.16-pace*.23+.095*sin(time*5.)
+		flag.rotation.z=side*(.19+.044*sin(time*3.))
+	torso.position.y-=hurt_pose*(.8+.46*sin(stride))
+	torso.rotation.x+=hurt_pose*.18
 	if air:torso.position.y+=3.1*charge-3.2*strike
 	if mandible:mandible.rotation.x=.08+.06*sin(time*3)+charge*.65+strike*.26
 	for f in feelers:f.rotation.x=.23*sin(time*5+f.position.x)

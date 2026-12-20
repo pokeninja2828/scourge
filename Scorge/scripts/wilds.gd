@@ -4,6 +4,8 @@ var g
 var decor:=[]
 var supplies:=[]
 var random:=RandomNumberGenerator.new()
+const Traces=preload("res://scripts/traces.gd")
+var trail:Traces
 var weather:CPUParticles3D
 
 func place(game,walls):
@@ -11,6 +13,9 @@ func place(game,walls):
 	decor.clear()
 	supplies.clear()
 	random.seed=g.floor_seed
+	trail=Traces.new()
+	trail.build(g)
+	trail.nest()
 	var textures:=[Art.prop(g.region),Art.prop(5 if g.region==0 else g.region),Art.prop(6)]
 	var taken:={}
 	# Deep rows and a brighter near layer give the walls a physical setting.
@@ -27,6 +32,9 @@ func place(game,walls):
 			taken[key]=true
 			var size:=random.randf_range(1.5,2.4) if not pass_id else random.randf_range(1.04,1.65)
 			var choice:=1 if pass_id and random.randf()<.21 else 0
+			if pass_id and (tile.x+tile.y)%3!=0:
+				decor.append(Traces.border(g.dungeon,g.xyz(at,.26),g.region,absi(tile.x+tile.y*7)%3,size*.86))
+				continue
 			var prop=g.actor(at,textures[choice],size)
 			prop.position.y=size*.67+(-1.22 if not pass_id else .52)
 			prop.modulate=Color("635879") if not pass_id else Color("cebeda")
@@ -66,8 +74,15 @@ func place(game,walls):
 	g.dungeon.add_child(weather)
 	tick()
 
-func tick():
+func tick(dt:=0.):
+	trail.flutter(dt)
+	trail.update()
+	weather.emitting=not g.d.get("lean",false)
 	weather.position=g.xyz(g.pos,1.3 if g.region in [0,4] else 4.1)
+	if trail.last.distance_squared_to(g.pos)<.014 and absf(trail.yaw-g.yaw)<.025 and absf(trail.zoom-g.camera.size)<.15:return
+	trail.last=g.pos
+	trail.yaw=g.yaw
+	trail.zoom=g.camera.size
 	for item in decor:
 		var delta:=Vector2(item.position.x,item.position.z)-Vector2(g.pos)
 		item.visible=delta.length_squared()<245

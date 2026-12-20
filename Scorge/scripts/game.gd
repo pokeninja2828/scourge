@@ -78,7 +78,7 @@ var haven:=preload("res://scripts/haven.gd").new()
 var slot:=0
 var save_path:=""
 var build_version:String=ProjectSettings.get_setting("application/config/version","unversioned")
-var save_prefix:="user://scorge13-"
+var save_prefix:="user://scorge14-"
 var floor_seed:int
 var layout_version:=5
 var depths:Array
@@ -92,6 +92,7 @@ var camp_room:=false
 const Trap=preload("res://scripts/trap.gd")
 var trap_plates:=[]
 var sites:=[]
+var impact_pause:=0.
 var shrine_used:={}
 var pact:={}
 var altar:Node3D
@@ -113,7 +114,30 @@ var stamina:float:
 var locked:Dictionary={}
 var silence:=0.
 var grip:=0
+const Feud=preload("res://scripts/feud.gd")
+var rival_intro:={}
+var rival_time:=0.
 var banner:=""
+func location()->String:
+	return REGIONS[region]+" F"+str(depths[region])
+
+func leave_rivals(how:String):
+	for e in enemies:
+		if not e.id or not e.met:continue
+		var h:=record.find_hunter(e.id)
+		if h:Feud.remember(record,h,how,location())
+		if how in ["crystal","bone"]:e.met=false
+
+func announce_rival(h:Dictionary,quote:String):
+	rival_intro={"title":h.name+"  /  "+h.role,"quote":quote,"color":Feud.COLORS[h.art_id]}
+	for e in enemies:
+		if e.id==h.id:
+			var projected:=camera.unproject_position(xyz(e.pos,1.68*e.scale))
+			rival_intro.low=projected.y<209.
+			break
+	rival_time=4.2
+	audio.cue("alert",-15.,.84)
+
 var banner_time:=0.
 var nav:=AStarGrid2D.new()
 var roll_buffer:=0.
@@ -144,11 +168,16 @@ func path_for(i:int)->String:
 	return save_prefix+"%d.cfg"%i
 
 func import_worlds():
-	if save_prefix!="user://scorge13-":return
+	if save_prefix!="user://scorge14-":return
 	for i in 3:
 		var target:=path_for(i)
 		if FileAccess.file_exists(target) or FileAccess.file_exists(target+".bak") or FileAccess.file_exists(target+".archived"):continue
 		var old:=R.new()
+		var v13:="user://scorge13-%d.cfg"%i
+		if FileAccess.file_exists(v13+".archived") and not FileAccess.file_exists(v13):continue
+		if old.load_slot(v13):
+			old.store(target)
+			continue
 		var v12:="user://scorge12-%d.cfg"%i
 		if FileAccess.file_exists(v12+".archived") and not FileAccess.file_exists(v12):continue
 		if old.load_slot(v12):
@@ -259,6 +288,7 @@ func clear_scene():
 	if not banner.begins_with("FLOOR FAILED"):
 		banner=""
 		banner_time=0.
+	rival_time=0.
 	haven.clear()
 	aftermath.clear()
 	lodge.overlay=null
@@ -277,6 +307,7 @@ func clear_scene():
 	staff.clear()
 	sites.clear()
 	shrine_used.clear()
+	impact_pause=0.
 	pact={}
 	altar=null
 	for root in [ui,dungeon]:
@@ -448,12 +479,7 @@ func enter(index:int,restoring:=false):
 	light.position.y=1.8
 	player.add_child(light)
 	var owner:=record.ruler(region)
-	if owner:
-		for place in [Layout.START,Layout.CAMP,Layout.EXIT]:
-			var pole:=xyz(Vector2(place)+Vector2(-1.6,-1.45),1)
-			block(pole,Vector3(.065,2,.065),GOLD)
-			block(pole+Vector3(.32,.55,0),Vector3(.58,.78,.06),Color(COLORS[owner.region]))
-			block(pole+Vector3(.32,.55,.05),Vector3(.18,.18,.08),Color("ff7142"),true).rotation.z=PI/4
+	if owner:preload("res://scripts/standard.gd").occupation(self,owner)
 	if not boss:
 		for n in 10:
 			var location:Vector2=candidates.pop_at(rng.randi_range(0,candidates.size()-1))
@@ -574,7 +600,10 @@ func rejoin(a:Dictionary,accept:bool):
 	else:
 		var h:=record.hunter(region,depths[region],a.name)
 		inherit_beast(h,a)
-		if h:make_enemy(Vector2(7,6),h)
+		if h:
+			h.last="refused"
+			h.memory.append("Refused a second chance in "+location())
+			make_enemy(Vector2(7,6),h)
 		record.log_event(a.name+" turned against you.")
 	if frozen:lodge.close()
 	checkpoint()
@@ -726,8 +755,10 @@ func populate(candidates:Array):
 			skin=local[(floor_seed+(n-3)/4)%2]
 		make_enemy(at,{},false,skin)
 	var guards:=record.rivals(ruler.region if ruler else region,"Guard")
-	if (depth==2 or randf()<.34) and (not record.rings("Warding ring") or randf()<.2):
-		make_enemy(hunter_point(candidates),guards.pick_random() if guards and randf()<.3 else hunters.pick_random())
+	var quarry:=record.find_hunter(d.get("quarry",-1))
+	var tracked:bool=quarry and (hunters.has(quarry) or guards.has(quarry))
+	if (depth==2 or randf()<(.68 if tracked else .34)) and (not record.rings("Warding ring") or randf()<.2):
+		make_enemy(hunter_point(candidates),quarry if tracked else Feud.select(record,guards if guards and randf()<.3 else hunters))
 
 func make_enemy(at:Vector2,h:={},guardian:=false,skin:=-1):
 	if protected(at):at=Vector2(15,10)
@@ -760,6 +791,8 @@ func spawn(e:Dictionary):
 	e.next_rush=0.
 	e.trap_time=0.
 	e.alert=false
+	if rival:Feud.prepare(rival)
+	if rival and e.guardian:e.art_id=rival.art_id
 	if rival and not e.guardian:
 		e.art_id=record.signature(rival)
 		if hunter_used or boss:return
@@ -782,7 +815,7 @@ func dress_enemy(e:Dictionary,rival:Dictionary):
 	var model:=Beast.new()
 	dungeon.add_child(model)
 	model.scale=Vector3.ONE*e.scale
-	model.build(e.look,rival.get("role",""))
+	model.build(e.look,rival.get("role",""),false,rival.get("art_id",-1))
 	if rival and rival.stolen:model.trophy(rival.stolen.back())
 	model.last=e.pos
 	model.animate(0,e.pos,pos-e.pos)
@@ -796,6 +829,16 @@ func inherit_beast(h:Dictionary,source:Dictionary):
 	if not source.has("look"):Beast.identity(source,source.zone,source.id,source.get("art",-1) in range(5))
 	h.look=source.look.duplicate(true)
 	h.stage=h.look.stage
+	if source.has("loyalty"):
+		if source.has("former"):
+			var previous:Dictionary=source.former
+			for key in ["title","origin","memory","art_id","resist","reads","counter","meetings","escapes","wins","retreats","feud"]:
+				h[key]=previous[key]
+			h.strength=maxi(h.strength,previous.strength)
+			h.last="parted"
+		else:h.origin="Once fought beside "+d.name
+		h.memory.append("Served "+d.name+" before returning to the wild.")
+		Feud.prepare(h)
 
 func pet_model(a:Dictionary,at:Vector2,factor:float)->Beast:
 	var body:=Beast.new()
@@ -877,6 +920,7 @@ func refresh():
 	belt.queue_redraw()
 	if player.style=="Yew bow" and (holding or quick_draw):
 		hint.text="Full draw   •   Release to pierce   /   16 stamina + 10 MP" if charge>=Figure.DRAW_TIME else "Drawing   %d%%   •   Release for 6 stamina"%floori(100.*charge/Figure.DRAW_TIME)
+	elif wilds.trail.near():hint.text="[E]  Read the fallen scout’s orders"
 	elif post_nearby():
 		hint.text="[E]  Talk to "+Camp.PEOPLE[post_nearby().index]+"   •   "+Camp.ROLE[post_nearby().index]
 	elif at_crystal():
@@ -1041,7 +1085,7 @@ func contact():
 			target=.61 if m.over or m.thrust else .5+.5*angle*m.side/arc
 		if target<previous-.07 or target>phase+.07:continue
 		m.hit.append(e)
-		hit(e,m.power,m.elem,m.heavy,m.crit,m.get("mercy",false))
+		hit(e,m.power,m.elem,m.heavy,m.crit,m.get("mercy",false),true)
 	if phase>=1.:melee={}
 
 func draw_input(dt:float):
@@ -1097,8 +1141,8 @@ func fly(dt:float):
 					t.tween_property(wave,"scale",Vector3(15,1,15),.13)
 					t.tween_callback(wave.queue_free)
 					for other in enemies.duplicate():
-						if other.pos.distance_to(s.pos)<2.25 and clear_path(other.pos,s.pos):hit(other,s.power,s.elem,true,s.crit,s.get("mercy",false))
-				else:hit(e,s.power,s.elem,s.heavy,s.crit,s.get("mercy",false))
+						if other.pos.distance_to(s.pos)<2.25 and clear_path(other.pos,s.pos):hit(other,s.power,s.elem,true,s.crit,s.get("mercy",false),true)
+				else:hit(e,s.power,s.elem,s.heavy,s.crit,s.get("mercy",false),true)
 				if not s.physical or not s.heavy:
 					s.time=0
 					break
@@ -1106,8 +1150,18 @@ func fly(dt:float):
 		s.node.queue_free()
 		shots.erase(s)
 
-func hit(e:Dictionary,power:int,elem:="",heavy:=false,crit:=false,mercy:=false):
+func hit(e:Dictionary,power:int,elem:="",heavy:=false,crit:=false,mercy:=false,player_hit:=false):
 	var h:=record.find_hunter(e.id)
+	if h and player_hit:
+		if Feud.learn(h,d.job):
+			announce_rival(h,Feud.ANSWERS[d.job])
+			popup(e.pos,Feud.READS[d.job],GOLD)
+			record.log_event(h.name+" learned "+Feud.READS[d.job]+".")
+		if h.counter==0 and not heavy and d.job==0:power=roundi(power*.68)
+		if h.art_id==1 and heavy:power=roundi(power*.84)
+		if h.counter==2 and d.job==2 and clock>=e.get("next_echo",0.):
+			e.next_echo=clock+4.
+			warn_zone(pos,1.12,.96,e)
 	if h and elem:
 		power=roundi(power*(1.0-h.resist.get(elem,0.0)))
 		h.resist[elem]=minf(.55,h.resist.get(elem,0.0)+.04)
@@ -1127,6 +1181,10 @@ func hit(e:Dictionary,power:int,elem:="",heavy:=false,crit:=false,mercy:=false):
 		e.fire=0.
 		power=mini(power,e.hp-1)
 	e.hp-=power
+	if player_hit and power>0:
+		if crit:impact_pause=.042
+		if heavy and not h and not e.guardian and e.hp>0:
+			e.push=pos.direction_to(e.pos)*3.6
 	if e.hp<=0 and e.get("defiant",false) and not e.get("revived",false):
 		e.revived=true
 		e.hp=ceili(e.max*.25)
@@ -1181,11 +1239,14 @@ func collect():
 		loot.erase(l)
 
 func remove_enemy(e:Dictionary,bound:bool):
+	Feud.observe(d,e,"bound" if bound else "slain")
 	var h:=record.find_hunter(e.id)
 	enemies.erase(e)
 	if bound:e.body.queue_free()
 	else:aftermath.down(self,e)
 	if h:
+		Feud.remember(record,h,"bound" if bound else "slain",location())
+		Feud.settle(record,h,bound)
 		for it in h.stolen:drop(e.pos,it)
 		if h.role=="Overlord":record.vacate(h)
 		d.rivals.erase(h)
@@ -1196,6 +1257,8 @@ func remove_enemy(e:Dictionary,bound:bool):
 				var avenger:=record.hunter(region,e.rank+1)
 				if avenger:
 					inherit_beast(avenger,other)
+					avenger.feud=h.name
+					avenger.origin="Witnessed the fall of "+h.name
 					avenger.memory.append("Swore vengeance in "+REGIONS[region])
 					say(avenger.name+" will hunt you on a later floor.")
 				break
@@ -1213,7 +1276,11 @@ func remove_enemy(e:Dictionary,bound:bool):
 		if award=="supply" and record.used()<record.capacity():d.items[[0,1,2,3,4,5].pick_random()]+=1
 		if award=="accessory":drop(e.pos,record.accessory(depths[region],randi_range(0,2)))
 		if h or e.guardian or award=="gear":
-			drop(e.pos,record.item(depths[region],randi()%5,false,3 if h and e.guardian else 1 if h else 0))
+			var prize:=record.item(depths[region],randi()%5,false,3 if h and e.guardian else 2 if h and h.meetings>=3 else 1 if h else 0)
+			if h:
+				prize.taken_from=h.name
+				prize.history.append("Won from "+h.name+" in "+location())
+			drop(e.pos,prize)
 		if award=="crystal" or (e.guardian and randf()<.25):drop(e.pos,{"elem":R.ELEMS.pick_random(),"quality":randi_range(1,3),"id":record.serial()})
 		if e.guardian or h:record.progress(3)
 		sync_in()
@@ -1253,13 +1320,22 @@ func bind_pet(e:Dictionary,chance:float):
 		var a:={"id":record.serial(),"zone":region,"name":e.name,"title":record.find_hunter(e.id).get("title",R.PERSONALITY.pick_random()),"hp":life,"max":life,"loyalty":50,"training":0,"trait":"","cmd":"Follow","skin":e.get("skin",-1),"art":5 if e.id else region if e.guardian else -1}
 		a.defiant=e.get("defiant",false)
 		a.look=e.look.duplicate(true)
+		var former=record.find_hunter(e.id)
+		if former:
+			Feud.prepare(former)
+			a.former=former.duplicate(true)
+			a.former.stolen=[]
+			a.former.memory.append("Bound to "+d.name+" at "+location())
 		d.members.append(a)
 		add_pet(a)
 		audio.cue("bind")
 		remove_enemy(e,true)
 		record.progress(2)
 		say(a.name+" joined your party.")
-	else:say("The ring shattered.")
+	else:
+		var rival:=record.find_hunter(e.id)
+		if rival:Feud.remember(record,rival,"ring",location())
+		say("The ring shattered.")
 	checkpoint()
 
 func add_pet(a:Dictionary):
@@ -1296,6 +1372,7 @@ func companions(dt:float):
 			if betrayer:
 				inherit_beast(betrayer,a)
 				betrayer.betrayed=true
+				betrayer.memory.append("Crushed the ring in "+location())
 				make_enemy(p.pos,betrayer)
 			record.log_event(a.name+" betrayed you and crushed the ring.")
 			say(a.name+" betrayed you!")
@@ -1339,6 +1416,9 @@ func _physics_process(dt: float):
 		return
 	if not active or frozen:
 		return
+	if impact_pause>0.:
+		impact_pause-=dt
+		return
 	clock += dt
 	silence=maxf(0,silence-dt)
 	roll_lock=maxf(0,roll_lock-dt)
@@ -1346,6 +1426,7 @@ func _physics_process(dt: float):
 		if roll_lock<=0:roll()
 		roll_buffer=maxf(0.,roll_buffer-dt)
 	banner_time-=dt
+	rival_time=maxf(0,rival_time-dt)
 	cooldown = maxf(0,cooldown-dt)
 	aim_hold=maxf(0,aim_hold-dt)
 	queue_time-=dt
@@ -1364,7 +1445,7 @@ func _physics_process(dt: float):
 	if locked:
 		if not enemies.has(locked) or not clear_path(pos,locked.pos):locked={}
 		else:aim=pos.direction_to(locked.pos)
-	wilds.tick()
+	wilds.tick(dt)
 	aftermath.tick(self,dt)
 	var direction := Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W))).normalized().rotated(-yaw)
 	if grip>0:direction=Vector2.ZERO
@@ -1533,9 +1614,15 @@ func think(e:Dictionary,dt:float):
 	var dist:=delta.length()
 	var h:=record.find_hunter(e.id)
 	var species:int=e.body.kind
+	if e.has("push"):
+		e.pos=move(e.pos,e.push*minf(dt,.04))
+		e.push*=exp(-dt*9.)
+		if e.push.length()<.2:e.erase("push")
+	e.body.hurt_pose=move_toward(e.body.hurt_pose,1. if e.hp<e.max*.25 else 0.,dt*4)
 	e.body.visible=clear_path(pos,e.pos)
 	var sight:bool=e.body.visible and (e.alert or dist<(35 if e.guardian else 19 if h else 14))
 	e.alert=sight
+	if sight and not e.get("recorded",false):Feud.observe(d,e,"seen")
 	if depths[region]==1 and pos.distance_to(Vector2(Layout.START))<.4 and combat<=0 and e.hp==e.max:sight=false
 	if e.get("echoes",0)>0:
 		if not sight or e.stun>0 or e.flee>0:e.echoes=0
@@ -1566,13 +1653,16 @@ func think(e:Dictionary,dt:float):
 			if e.pulse<=0 and e.rest<=0:
 				e.rest=1.05
 				e.pulse=3.4 if e.hp>e.max*.5 else 2.5
-				barrage(e)
+				if h and e.get("signature_next",false):
+					cast_hunt(e)
+				else:barrage(e)
+				e.signature_next=not e.get("signature_next",false)
 	if h and sight and not e.met:
 		for a in d.members:
 			if a.loyalty<35 and randf()<.4:a.loyalty=0
 		e.met=true
-		say(h.name+"   /   "+("I remember you." if h.memory else "Your weapon will be mine."))
-		h.memory.append("Encounter on floor "+str(depths[region]))
+		announce_rival(h,Feud.greeting(h))
+		Feud.remember(record,h,"met",location())
 	if h and h.role=="Hunter" and not e.tested and e.hp<e.max*.27:
 		e.tested=true
 		if randf()<{"Mad":0,"Coward":.9,"Brave":.12,"Cunning":.55}[h.title]:
@@ -1607,7 +1697,7 @@ func think(e:Dictionary,dt:float):
 			if e.pos==goal:escape_path.pop_front()
 		if e.pos.distance_to(Vector2(Layout.EXIT))<.47:
 			escape_path.clear()
-			h.memory.append("Escaped via stairs")
+			Feud.remember(record,h,"escaped",location())
 			record.log_event(e.name+" escaped down the stairs.")
 			Beast.grow(h.look,1)
 			h.stage=h.look.stage
@@ -1646,7 +1736,7 @@ func think(e:Dictionary,dt:float):
 						if randf()<.22:
 								var revenant:=record.hunter(region,e.rank,a.name)
 								inherit_beast(revenant,a)
-								if revenant:revenant.memory.append("Once fought at your side.")
+								if revenant:revenant.last="revenant"
 						say(a.name+" has fallen.")
 			if sight and dist<reach and invulnerable<=0:
 				if species in [21,22,23] and grip==0:grip=4
@@ -1654,6 +1744,16 @@ func think(e:Dictionary,dt:float):
 				if not active:return
 	elif sight and e.rest<=0:
 		if dist<(2.0 if e.guardian else 1.19)+Beast.extension(e.look):e.wind=.57
+		elif h and not e.guardian:
+			var pace:=3.45*Beast.pursuit(e.look)*(.4 if e.ice>0 else 1.)
+			var way:=delta.normalized()
+			if h.counter==1 and dist>3.:pace*=1.34
+			if h.art_id==2 and hp<cap[0]*.5:pace*=1.26
+			if h.art_id in [0,3] and dist>2. and dist<(5. if h.art_id==0 else 9.):
+				way=way.rotated((1 if h.id%2 else -1)*(.59 if h.art_id==0 else .83))
+			var step:=move(e.pos,way*pace*dt)
+			if step==e.pos:step=move(e.pos,delta.normalized()*pace*dt)
+			e.pos=step
 		elif skin in [1,3,4,6,7,23] and dist<4.5:
 			var kite:Vector2=delta.normalized().orthogonal()*.81
 			if dist<2.7:kite-=delta.normalized()
@@ -1687,14 +1787,22 @@ func hurt(amount:int,e:Dictionary):
 
 func fall(e:={}):
 	active=false
+	d.last_killer=-1
 	var cause:String=e.get("name","The depths")
 	if e:
 		var h:=record.find_hunter(e.id)
 		if h:
+			Feud.remember(record,h,"victory",location())
 			record.promotion(h)
+			Feud.dispatch(record,h if record.find_hunter(h.id) else record.ruler(h.region))
 			Beast.grow(h.look,0 if h.resist.has("Frost") else 2 if h.resist.has("Darkness") else h.look.seed%3,h.stage-h.look.stage)
 		else:
-			inherit_beast(record.hunter(region,e.rank+1,cause),e)
+			var new_hunter:=record.hunter(region,e.rank+1)
+			if new_hunter:
+				inherit_beast(new_hunter,e)
+				new_hunter.origin="Once a "+cause+" in "+location()
+				Feud.remember(record,new_hunter,"victory",location())
+				Feud.dispatch(record,new_hunter)
 	audio.cue("fall")
 	d.bones=0
 	d.deaths+=1
@@ -1723,7 +1831,16 @@ func report():
 	warning.tween_property(failed,"modulate:a",.45,.22)
 	warning.tween_property(failed,"modulate:a",1.,.22)
 	lodge.text(box,d.fallen.front(),21)
-	lodge.text(box,"%d kills   •   %d floors   •   %d deaths"%[d.kills,d.total,d.deaths],18,GOLD)
+	var killer=record.find_hunter(d.get("last_killer",-1))
+	if killer:
+		var row=lodge.row(box)
+		lodge.beast_icon(row,killer.look,killer.role,96,killer.art_id)
+		var report_box:=VBoxContainer.new()
+		row.add_child(report_box)
+		lodge.text(report_box,d.dispatch,17,Color(Feud.COLORS[killer.art_id]))
+		lodge.text(report_box,Feud.victory_line(killer,d.hard),16)
+		lodge.text(report_box,Feud.tell(killer),14,GOLD)
+	lodge.text(box,"Kills  %d   •   Floors  %d   •   Deaths  %d"%[d.kills,d.total,d.deaths],18,GOLD)
 	lodge.text(box,"Hardcore   /   This journey has ended." if d.dead else "Gear and perks lost. Your skills, stash, town and rivals remain.")
 	lodge.btn(box,"Characters" if d.dead else "Return to Stonehaven",lodge.profiles if d.dead else town,true)
 	if d.dead:lodge.btn(box,"Archive memorial",archive_confirm)
@@ -1750,6 +1867,8 @@ var rescue_notice:=""
 func finish_floor(returning:=false):
 	if returning and not (boss and crystal_dialogue()):return
 	if boss and enemies:return
+	leave_rivals("fled")
+	if depths[region]%4==0:Feud.challenge(record,region)
 	if enemies:flash("FLOOR FAILED  /  LEFT UNCLEARED")
 	var full:=full_clear()
 	audio.cue("gain")
@@ -1855,6 +1974,7 @@ func extract(bone:=false):
 	elif not crystal_dialogue():return
 	if boss and not bone:finish_floor(true)
 	else:
+		leave_rivals("bone" if bone else "crystal")
 		checkpoint()
 		if not d.has("shelved"):d.shelved={}
 		d.snapshot.rescue=d.get("rescue",false)
@@ -1898,6 +2018,7 @@ func pay_pact(at:Vector2):
 	checkpoint()
 
 func interact():
+	if wilds.trail.near():return wilds.trail.read()
 	if at_altar():return bargain()
 	if post_nearby():return Camp.talk(self,post_nearby())
 	if at_crystal():
@@ -1917,6 +2038,8 @@ func pause_menu():
 	lodge.text(box,"H   Homeward Bone  × %d    •    Consumes one to return to Stonehaven"%d.bones,16)
 	var toggles=lodge.row(box)
 	for key in ["music","sound","blood"]:lodge.btn(toggles,key.capitalize()+("   On" if d[key] else "   Off"),toggle.bind(key),d[key],true)
+	d.lean=d.get("lean",false)
+	lodge.btn(toggles,"Particles   "+("Low" if d.lean else "Full"),toggle.bind("lean"),not d.lean,true)
 	lodge.btn(box,"Resume",lodge.close,true)
 	for key in ["Pack","Skills","Party","Quests"]:lodge.btn(box,key,lodge.open.bind(key))
 	lodge.btn(box,"Save and quit"+("   •   Combat costs 5% health" if combat>0 else ""),save_quit)
