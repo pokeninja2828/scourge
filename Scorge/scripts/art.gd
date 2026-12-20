@@ -55,3 +55,17 @@ static func pet(a:Dictionary)->Texture2D:
 	if a.art>=0:return guardian(a.art)
 	if a.get("skin",-1)>=0:return monster(a.skin)
 	return sprite(a.zone+1)
+
+# Depth-tested amber and spectral light around existing lamp positions.
+static func halo(parent:Node3D,p:Vector3,size:float,hue:Color):
+	var plane:=QuadMesh.new()
+	plane.size=Vector2.ONE*size
+	var node:=MeshInstance3D.new()
+	var mat:=ShaderMaterial.new()
+	mat.shader=preload("res://art/lamplight.gdshader")
+	mat.set_shader_parameter("hue",Vector3(hue.r,hue.g,hue.b))
+	node.mesh=plane
+	node.material_override=mat
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.position=p
+	parent.add_child(node)

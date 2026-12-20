@@ -13,9 +13,9 @@ const COATS=["8351ba","d87832","599cca","b94743","51509c","b96c27","488552","812
 const TRIM=["ff83c5","ffe66e","aefcff","ffe6a4","52ffd3","55eacd","c4ef64","ff8431","f9c991","9f80ff","ffbf43","64edff","90d64f","72edc0","de84ff","57efcf","55dcff","f7a040","ff6369","ffb53a","a7f4ae","ff525e","ffd04e","70ffe5","e1ff77"]
 const MARKS=["Brow stripe","Brass hoop","War paint","Split horn","Silver iris","Twin tusks","Red wrap","Crest"]
 const PATHS=["Spines","Pinions","Tendrils"]
-const INK="231c31"
-const BONE="fff0cb"
-const GOLD="f4b54f"
+const INK="181424"
+const BONE="e3cfad"
+const GOLD="c58c4c"
 var mandible:Node3D
 var feelers:=[]
 var torso:Node3D
@@ -23,12 +23,12 @@ var head:Node3D
 var limbs:=[]
 var wings:=[]
 var tails:=[]
-var tint:StandardMaterial3D
+var tint:ShaderMaterial
 var modulate:=Color.WHITE:
 	set(value):
 		if modulate!=value:
 			modulate=value
-			tint.albedo_color=value
+			tint.set_shader_parameter("dye",Vector3(value.r,value.g,value.b))
 var kind:int
 var time:=0.
 var stride:=0.
@@ -78,13 +78,11 @@ func build(l:Dictionary,role:="",ally:=false,sigil:=-1):
 	time=rng.randf_range(0,6)
 	mask=l.seed%8
 	side=1 if l.seed%16<8 else -1
-	tint=Kit.material.duplicate() if Kit.material else StandardMaterial3D.new()
-	tint.vertex_color_use_as_albedo=true
-	tint.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	tint=Kit.surface().duplicate()
 	var base:=Color(COATS[kind])
-	coat=Color.from_hsv(fposmod(base.h+rng.randf_range(-.043,.043),1),base.s,clampf(base.v*rng.randf_range(.83,1.12),0,1)).to_html(false)
+	coat=Color.from_hsv(fposmod(base.h+rng.randf_range(-.043,.043),1),base.s*.85,clampf(.87*base.v*rng.randf_range(.83,1.12),0,1)).to_html(false)
 	dark=Color(coat).lerp(Color(INK),.53).to_html(false)
-	mid=Color(coat).lightened(.26).to_html(false)
+	mid=Color(coat).lerp(Color("c7ac9a"),.31).to_html(false)
 	trim=TRIM[kind]
 	air=kind in [0,2,4]
 	var rig:=Node3D.new()
@@ -241,11 +239,14 @@ func face(at:Vector3,role:String)->Node3D:
 			k.sweep([bend,Vector3(s*6.18,6.32,-1.22),Vector3(s*5.56,8.85,.2)],[1.18,.94,.04],horn)
 			if forked or kind in [12,17]:k.bone(bend,Vector3(s*8.47,7.32,-1.38),1.06,.03,trim if not forked else BONE)
 		k.oval(Vector3(s*2.27,.13,3.59),Vector3(1.77,1.59,.77),INK)
-		k.oval(Vector3(s*2.19,.26,4.16),Vector3(.91,.96,.42),"eef8ff" if mask==4 and side==s else trim)
+		k.oval(Vector3(s*2.19,.16,4.16),Vector3(1.12,.68,.42),"eef8ff" if mask==4 and side==s else trim)
 		if mask!=4 or side!=s:
 			k.oval(Vector3(s*2,.14,4.52),Vector3(.29 if kind in [1,5,8,10,11] else .48,.71,.2),INK)
 			k.oval(Vector3(s*2-.26,.6,4.71),Vector3.ONE*.17,"fffaca",Basis.IDENTITY,5)
-		k.sweep([Vector3(s*.47,.76,4.29),Vector3(s*2.31,1.31,4.49),Vector3(s*4.4,1.95,2.86)],[.39,.54,.11],dark,6)
+		k.sweep([Vector3(s*.39,.25,4.44),Vector3(s*2.31,1.,4.59),Vector3(s*4.7,2.22,2.86)],[.31,.58,.04],INK,6)
+		if kind in [0,3,4,5,9,10,12,14,17]:
+			k.bone(Vector3(s*.26,-1.94,4.13),Vector3(s*2.73,-1.46,4.06),.21,.32,INK)
+			k.bone(Vector3(s*.91,-1.86,4.26),Vector3(s*.79,-2.64,4.37),.32,.015,BONE)
 		if mask==5 or kind==0:k.bone(Vector3(s*2,-1.48,4.21),Vector3(s*1.49,-4.18,4.84),.72,.03,BONE)
 		if mask==2:
 			for j in 2:k.box(s*(2+j*1.3),-1.8,4.1,.68,2,.45,trim,-s*.3)
@@ -266,6 +267,9 @@ func face(at:Vector3,role:String)->Node3D:
 			var a:=TAU*j/10.
 			var p:=Vector3(5.11*sin(a),y,4.62*cos(a))
 			k.sweep([p,p+Vector3.UP,p+Vector3(sin(a),4 if j%2==0 else 2.51,cos(a))],[1.68,1.18,.02],GOLD,5)
+		for s in [-1,1]:
+			k.bone(Vector3(s*4.52,y,1),Vector3(s*7.12,y+4.75,-.81),1.04,.03,INK)
+			k.bone(Vector3(s*3.34,y,3.4),Vector3(s*2.98,y+2.67,3.84),.82,.01,"963345")
 		k.box(0,y,4.8,1.8,1.8,.5,"ff394d",.785)
 	elif role:
 		k.box(0,2,4.7,1.7,1.7,.6,"b9edff" if role=="Guard" else "ff542b",.785)

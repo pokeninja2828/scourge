@@ -1,18 +1,26 @@
 # SCORGE — Master Game Design & Development Plan
 
-**Revision 0.16 · December 20, 2026 · Creative director Aydin**
+**Revision 0.17 · December 20, 2026 · Creative director Aydin**
 
 Scorge is a playable single-player Godot project. The build notes below describe the current implementation. Sections A–L preserve the broader design, including future goals. Open decisions remain open. When an older design description conflicts with the current build, this revision takes precedence.
 
-## Current build • 0.16
+## Current build • 0.17
 
 Import `Scorge/project.godot` in Godot 4.8 and press F5. Check the version on the character screen. The browser build is an earlier prototype. The GitHub repository is named `pokeninja2828/scourge`. The in-game name remains **Scorge**.
+
+### Dark fantasy art direction
+
+The first dark fantasy build keeps the 0.16 rigs and layout. Weathered metal, worn leather and cool edge lighting carry through the character screen, pack and world. Warriors wear a riveted mantle, rangers carry a decorative quiver and mages wear a crystal clasp. The quiver adds no ammunition requirement.
+
+Hunters carry bone trophies. Overlords bear a broken halo in their own colors. Narrower eyes, new fangs and darker coats keep creature markings, mutation paths and hit feedback visible. Stonehaven has slate paving, peaked windows, iron roof ornaments, house pennants and lanterns. The five regions have mineral fissures and new border details including rib bones, snow-laden branches, hanging moss and votive candles.
+
+The changes are visual. The save directory, controls, combat rules and progression are unchanged.
 
 ### 3D models
 
 The same character rigs now wear fitted helmets, moving shoulder plates, contoured greaves and layered clothing. The six weapons have individual profiles, including tapered blades, a curved bow, a forked staff and a sunburst totem. Stonehaven workers have shaped hats and the smith wears goggles.
 
-Creature families use improved eyes, muzzles, wings, horns, claws, legs and tails. Shrine bases, abandoned camps, supply crates and traps have new details. Shared meshes use directional highlights, beveled edges and indexed geometry. The existing palette, saves, combat timing and collision rules remain in place. Dark fantasy styling is a separate future step.
+Creature families use improved eyes, muzzles, wings, horns, claws, legs and tails. Shrine bases, abandoned camps, supply crates and traps have new details. Shared meshes use directional highlights, beveled edges and indexed geometry. The original 0.16 palette is preserved in the previous source snapshot.
 
 ### Opening sequence
 
@@ -754,5 +762,6 @@ Weapon combining, equipment rarity tiers, durability, encumbrance, armor-set bon
 
 - Rev 0.15 (2026-12-20) rebuilds Stonehaven and adds shared merchant counters.
 
+- Rev 0.17 adds weathered equipment, class silhouettes, rival regalia and regional lighting.
 - Rev 0.16 refines 3D models across characters, creatures, gear and props.
 - Rev 0.15.1 adds a skippable logo and musical introduction.

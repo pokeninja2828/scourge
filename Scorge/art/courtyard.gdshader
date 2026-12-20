@@ -21,11 +21,11 @@ void fragment(){
 	b.x+=mod(floor(b.y),2.)*.5;
 	vec2 f=abs(fract(b)-.5);
 	float line=max(f.x,f.y)+.27*min(f.x,f.y)*min(f.x,f.y)+.04*(r-.5);
-	vec3 stone=mix(vec3(.275,.237,.239),vec3(.515,.461,.396),h(floor(b)))+.042*grit;
+	vec3 stone=mix(vec3(.15,.139,.184),vec3(.345,.32,.328),h(floor(b)))+.042*grit;
 	stone+=.098*step(fract(b.y),.13);
 	stone*=1.-step(.471,line)*.42;
 	if(abs(a-2.15)<.1||abs(a-1.91)<.033)stone=vec3(.78,.52,.243)*(1.-step(.47,line)*.32);
-	vec3 grass=mix(vec3(.079,.232,.069),vec3(.315,.535,.127),grit*.4+h(floor(p*1.6))*.6);
+	vec3 grass=mix(vec3(.035,.096,.085),vec3(.135,.278,.167),grit*.4+h(floor(p*1.6))*.6);
 	grass+=vec3(.15,.155,.09)*step(.932,r);
 	if(r>.987&&grit>.63)grass=vec3(.96,.72,.28);
 	if(abs(edge)<.14)stone=vec3(.58,.49,.39)*(1.-.33*step(.47,line));
@@ -38,6 +38,16 @@ void fragment(){
 		if(wall>4.36+.14*grit)ground=grass*.6;
 		if(p.y>15.85&&abs(p.x)<1.72)ground=wall<4.6? vec3(.35,.18,.092)*(.65+.42*h(floor(p*vec2(.42,3.7)))):stone;
 	}
+	// Cool slate setts, pool of reflected light and a broken ward around the well.
+	float arc=atan(p.y+.85,p.x+.0001);
+	float radius=length(p+vec2(0.,.85));
+	float rays=abs(fract(arc*3.81972+.5)-.5);
+	if(abs(radius-1.64)<.16 && rays<.087)ground=vec3(.6,.387,.157);
+	float spring=exp(-radius*radius*.25);
+	float lamps=length(vec2(abs(p.x)-2.9,min(abs(p.y+1.86),abs(p.y-1.76))));
+	float lamp=exp(-lamps*lamps*.56);
+	ground*=.81+.19*h(floor(p*1.3));
 	ALBEDO=ground;
-	EMISSION=ground*.36;
+	EMISSION=vec3(.063,.29,.29)*spring+vec3(.255,.112,.03)*lamp+ground*.135;
+	
 }

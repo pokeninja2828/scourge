@@ -187,6 +187,9 @@ func brazier(p: Vector3):
 	prism(p+Vector3.UP*.14,.18,.51,.12,dark)
 	prism(p+Vector3.UP*.65,.14,.19,.34,brass)
 	prism(p+Vector3.UP*.84,.35,.08,.34,dark)
+	for j in 4:
+		var tip:=Vector3.RIGHT.rotated(Vector3.UP,j*PI*.5)*.32
+		prism(p+tip+Vector3.UP*.82,.067,.45,0,brass,5)
 	var flame := Color("ff8036") if zone!=4 else shine
 	prism(p+Vector3.UP*.92,.24,.51,0,flame,6,.2,true,Vector2.ONE,Vector3(.08,0,0))
 	prism(p+Vector3.UP*.94,.19,.30,0,Color("ffdf7e"),6,.4,true,Vector2.ONE,Vector3(-.19,0,.08))
@@ -261,7 +264,8 @@ func build(root: Node3D,tiles: Dictionary,walls: Dictionary,index: int,look:=0):
 	for point in lamps:
 		var lamp := OmniLight3D.new()
 		lamp.light_color = Color("ffa25e") if zone!=4 else shine
-		lamp.light_energy = 1.4
+		lamp.light_energy = 1.84
+		preload("res://scripts/art.gd").halo(root,point+Vector3.UP*.14,3.28,lamp.light_color)
 		lamp.omni_range = 3.85
 		lamp.position = point
 		root.add_child(lamp)

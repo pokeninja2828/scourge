@@ -3,14 +3,20 @@ extends RefCounted
 const R=preload("res://scripts/record.gd")
 const ITEMS=["Shortsword","Greatsword","Yew bow","Crossbow","Ash staff","Sun totem","Helm","Cuirass","Greaves","Life band","Warding ring","Focus band","Haste ring"]
 const INK="211e32"
-const GOLD="efae4b"
-const EDGE="ffdf87"
-const IRON="607696"
-const PALE="c5e1ee"
-const WOOD="884d35"
+const GOLD="cb8c44"
+const EDGE="f4d393"
+const IRON="435575"
+const PALE="98b0bf"
+const WOOD="673d32"
 const JEWELS=["eb575c","52deca","a58bfe","6bbcfa"]
 var tool:=SurfaceTool.new()
-static var material:StandardMaterial3D
+static var material:ShaderMaterial
+static func surface()->ShaderMaterial:
+	if not material:
+		material=ShaderMaterial.new()
+		material.shader=preload("res://art/relic.gdshader")
+	return material
+
 static var cache:={}
 func _init():
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -19,8 +25,8 @@ func _init():
 func finish_color(tint:Color,n:Vector3)->Color:
 	var key:=maxf(0.,n.dot(Vector3(-.46,.71,.53)))
 	var rim:=maxf(0.,n.dot(Vector3(.67,.43,-.61)))
-	var gain:=.69+.20*n.y+.34*key+.23*rim
-	var sheen:=.09*pow(key,9.)+.062*pow(rim,7.)
+	var gain:=.62+.17*n.y+.43*key+.29*rim
+	var sheen:=.13*pow(key,11.)+.09*pow(rim,8.)
 	return Color(tint.r*gain+sheen,tint.g*gain+sheen,tint.b*(gain+.055*(1.-key))+sheen).clamp()
 
 func quad(a:Vector3,b:Vector3,c:Vector3,d:Vector3,tint:Color):
@@ -100,17 +106,13 @@ func spindle(x:float,z:float,rows:Array,hex:String,sides:=12):
 	sweep(points,radii,hex,sides,rows[0][2] if rows[0].size()>2 else 1.)
 
 func finish(parent:Node3D,key:="",where:=Vector3.ZERO)->MeshInstance3D:
-	if not material:
-		material=StandardMaterial3D.new()
-		material.vertex_color_use_as_albedo=true
-		material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	var model:=MeshInstance3D.new()
 	if key and cache.has(key):model.mesh=cache[key]
 	else:
 		tool.index()
 		model.mesh=tool.commit()
 		if key:cache[key]=model.mesh
-	model.material_override=material
+	model.material_override=surface()
 	model.position=where
 	parent.add_child(model)
 	return model
@@ -167,6 +169,7 @@ func equip(it:Dictionary,animated:=false):
 			sweep([Vector3(-.4,-2.4,0),Vector3(-2,-1.65,0),Vector3(-2.85,.36,0),Vector3(-2.75,2.62,0),Vector3(0,2.12,0),Vector3(2.22,2.43,0),Vector3(3.4,3.4,0)],[.23,.36,.34,.53,.69,.51,.05],trim)
 			spindle(0,0,[[2.24,1.22,.42],[4,1.08],[8.35,1.6],[10,1.32],[12.7,.01]],blade,4)
 			spindle(0,0,[[2.5,.74,1.02],[4,.42],[8,.57],[11,.01]],steel,4)
+			for j in 3:box(0,4.4+j*1.35,0,.35,.35,1.19,jewel,.785)
 			box(0,2.5,0,1.94,1.94,2,trim,.785)
 			box(0,2.5,0,1.32,1.32,2.12,jewel,.785)
 		"Greatsword":
@@ -181,6 +184,8 @@ func equip(it:Dictionary,animated:=false):
 				box(s*3.35,3.4,0,.86,.86,1.86,steel,.785)
 			for j in 5:
 				box(0,5.65+j*1.94,0,.93-.08*j,.93-.08*j,3.02 if j==0 else 2.36,jewel,.785)
+			for s in [-1,1]:
+				for j in 4:box(s*.41,6.45+j*1.94,0,.21,1.16,1.96,trim,s*.76)
 			box(0,3.4,0,2.84,2.84,2.28,trim,.785)
 			box(0,3.4,0,1.74,1.74,2.36,jewel,.785)
 		"Yew bow":
@@ -227,6 +232,11 @@ func equip(it:Dictionary,animated:=false):
 			spindle(0,0,[[.94,5.71,.93],[3.68,5.62],[5.25,4.87],[6.33,2.55],[6.54,.65]],steel,16)
 			spindle(0,0,[[.83,5.68,.94],[1.29,6.01],[1.79,5.96],[2,5.68]],trim,16)
 			sweep([Vector3(0,.01,5.66),Vector3(0,3.68,5.25),Vector3(0,5.45,4.48),Vector3(0,6.49,2.15),Vector3(0,6.58,-2.1)],[.04,.68,.66,.58,.49],trim)
+			for s in [-1,1]:
+				for j in 3:
+					var x:float=(j+1)*1.37*s
+					spindle(x,sqrt(31.-x*x)*.95,[[1.08,.13],[1.43,.235],[1.72,.1]],EDGE,6)
+				sweep([Vector3(s*4.53,-2.68,2.6),Vector3(s*4.12,-1.,3.43),Vector3(s*3.72,.85,3.88)],[.21,.63,.72],INK,6,.45)
 			box(0,1.95,5.63,1.53,1.53,.8,jewel,.785)
 			for s in [-1,1]:
 				spindle(s*4.72,0,[[-2.91,.63,2.9],[-1.77,1.27],[1.4,1.32]],steel,8)
@@ -237,6 +247,9 @@ func equip(it:Dictionary,animated:=false):
 			spindle(0,0,[[-3.5,4.81,.74],[-3.28,4.96],[-2.56,4.66]],trim)
 			for s in [-1,1]:
 				sweep([Vector3(0,-1,3.53),Vector3(2.66*s,.33,3.25),Vector3(4.55*s,2.23,1.96)],[.26,.47,.12],trim)
+			for j in 3:
+				for s in [-1,1]:
+					sweep([Vector3(0,-2.6+j*.72,3.36),Vector3(2.69*s,-1.83+j*.72,2.74),Vector3(4.34*s,-1+j*.72,1.46)],[.17,.22,.1],PALE)
 			box(0,.62,3.86,2.35,2.35,.62,trim,.785)
 			box(0,.62,4.22,1.55,1.55,.52,jewel,.785)
 		"Greaves":

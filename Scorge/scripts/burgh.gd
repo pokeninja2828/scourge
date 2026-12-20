@@ -2,10 +2,10 @@ extends Node3D
 const K=preload("res://scripts/gear.gd")
 const F=preload("res://scripts/form.gd")
 const INK="39232b"
-const WOOD="754134"
+const WOOD="593637"
 const GOLD="efab4d"
 const CREAM="ffedb5"
-const TILE=["b44b30","377188","edac40","c35434","576783","40766d","ae3729","b85f37"]
+const TILE=["803439","334964","b17d43","863938","485671","34585b","832c38","785141"]
 const DYE=["ac3721","216b79","739133","bb3c42","525a95","33695f","a53949","4d807e"]
 const STONE=["75646a","928083","b39785","99847b","806e6d"]
 var index:int
@@ -26,6 +26,9 @@ func build(i:int):
 		house(k,lit,i)
 	k.finish(self,key)
 	lamp=lit.finish(self,key+"lit")
+	for s in [-1,1]:
+		preload("res://scripts/art.gd").halo(lamp,Vector3(s*1.36,1.4,1.68),2.49,Color("ff802e"))
+	preload("res://scripts/art.gd").halo(lamp,Vector3(0,4.71 if i in [1,4,5,6] else 3.54,1.69),2.25,Color("ff913a"))
 	var board:=K.new()
 	for s in [-1,1]:board.box(0,.86,1.57,1.38,.15,.09,"ae7951",s*.66)
 	closed=board.finish(self,"barred15")
@@ -103,12 +106,15 @@ func window(k,lit,x:float,y:float,z:float,dye:String):
 	k.box(x,y,z+.15,.067,.94,.08,WOOD)
 	k.box(x,y+.06,z+.16,.73,.066,.08,WOOD)
 	k.box(x,y-.53,z,.99,.12,.4,WOOD)
+	for s in [-1,1]:
+		k.box(x+s*.19,y+.49,z+.12,.53,.088,.14,INK,-s*.68)
+		k.box(x+s*.16,y+.26,z+.14,.055,.49,.065,WOOD,-s*.57)
 
 func house(k,lit,i:int):
 	var high:bool=i in [1,4,5,6]
 	var y:=3.92 if high else 2.72
 	var dye:String=DYE[i]
-	var plaster:String=["e4ae76","e9d8af","c38a52","f8d08e","b7b2a3","f0ca9d","f3c995","cea471"][i]
+	var plaster:String=["b58359","bdafa1","987344","c29b72","999594","cca579","d0a071","a77e59"][i]
 	k.box(0,y*.5,0,4.4,y,2.58,plaster)
 	for j in range(1,13):
 		k.box(0,y+j*.16-.085,0,4.4-j*.343,.18,2.58,plaster)
@@ -134,6 +140,18 @@ func house(k,lit,i:int):
 	k.box(0,y+.79,1.34,.17,1.67,.19,WOOD)
 	window(k,lit,0,y+.66,1.39,dye)
 	roof(k,0,y-.18,0,2.56,3.24,TILE[i])
+	# Iron ridge finials and paired house pennants frame the doors.
+	for z in [-1.36,1.36]:
+		k.spindle(0,z,[[y+2.14,.17],[y+2.62,.115],[y+2.78,.185],[y+3.32,.008]],INK,5)
+		k.box(0,y+2.71,z,.23,.19,.25,GOLD)
+	for s in [-1,1]:
+		k.box(s*2.07,y-.12,1.52,.66,.075,.16,GOLD)
+		for j in 5:
+			var h:float=1.09+.13*(2-abs(j-2))
+			k.box(s*2.07+(j-2)*.109,y-.15-h*.5,1.51,.11,h,.057,dye)
+			k.box(s*2.07+(j-2)*.109,y-.15-h,1.52,.11,.072,.061,GOLD)
+		k.box(s*2.07,y-.69,1.57,.29,.29,.056,GOLD,.785)
+		k.box(s*2.07,y-.69,1.609,.15,.15,.04,INK,.785)
 	k.box(0,1.,1.36,1.19,2,.16,INK)
 	for j in 5:k.box((j-2)*.19,.94,1.46,.177,1.84,.12,shade(WOOD,.035*j))
 	for h in [.34,1.45]:k.box(0,h,1.52,1,.11,.07,INK)

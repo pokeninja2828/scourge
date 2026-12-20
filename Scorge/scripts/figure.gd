@@ -9,13 +9,13 @@ var chest_height:=1.
 var gait_scale:=1.
 var step_dir:=Vector2.DOWN
 var shoes:=[]
-const CLOTH=["a33845","28745f","62439b","b83c42","27886c","3366ae"]
+const CLOTH=["902437","1e6156","563779","b83c42","27886c","3366ae"]
 const HAIR=["592e25","302435","eac77e","9b4a26","d5dee2","242033"]
 const SKIN=["eca370","7daa58","f4c69b","ad6449","7d463d","f1c393"]
 const NPC=["914039","294582","608448","d58234","214052","79428d","943655","437375","482c7c"]
 const DARK="241d2d"
 const LINEN="f9dfad"
-const BRASS="df9846"
+const BRASS="c58e4b"
 var base:Node3D
 var hip:Node3D
 var spine:Node3D
@@ -106,6 +106,14 @@ func dress(d:Dictionary,npc:=-1):
 	for s in [-1,1]:
 		k.box(3.4*s,-4,0,2.2,2.3,5,cloth)
 		k.box(3.4*s,-5,0,2.25,.56,5.1,BRASS)
+	# Worn leather baldric with a brass clasp.
+	k.sweep([Vector3(-3.48,2.77,1.78),Vector3(-1.97,1.72,2.81),Vector3(.11,.16,2.94),Vector3(2.78,-2.46,2.12)],[.64,.71,.68,.52],"512e2a",6,.37)
+	k.box(-1.61,1.49,3.14,1.48,1.6,.23,BRASS,.78)
+	k.box(-1.61,1.49,3.29,.78,.87,.2,DARK,.78)
+	for s in [-1,1]:
+		k.box(s*3.13,-2.72,2.,1.92,2.12,1.47,"542f28")
+		k.box(s*3.13,-2.26,2.74,1.93,.77,.24,"885133")
+		k.box(s*3.13,-2.51,2.94,.37,.39,.19,BRASS)
 	k.finish(spine).scale=Vector3(chest_width,chest_height,1.)
 	k=Form.new()
 	k.spindle(0,0,[[-9.69,5.27,.16],[-6,4.68],[-2,4.13],[0,3.64]],cloth)
@@ -113,12 +121,34 @@ func dress(d:Dictionary,npc:=-1):
 	for s in [-1,1]:k.sweep([Vector3(s*1.4,0,-.23),Vector3(s*2.4,-5,-.5),Vector3(s*3.75,-9.1,-.54)],[.27,.45,.3],cloth)
 	k.box(0,-5,-.76,3,3,.43,BRASS,.785)
 	k.box(0,-5,-1,1.77,1.77,.33,cloth,.785)
+	for i in range(-2,3):
+		k.sweep([Vector3(i*1.89,-8.9,0),Vector3(i*2.,-9.82,0),Vector3(i*2.28,-10.63-abs(i%2)*1.48,-.37)],[1.09,1.04,.025],cloth,5,.48)
 	k.finish(cape)
 	eyes=Portrait.face(head,species,d.get("head",0),skin,hair,cut,wear.has(1))
 	k=Form.new()
 	k.oval(Vector3.ZERO,Vector3(5.,1.1,3.25),cloth)
 	k.oval(Vector3(0,-.59,2.86),Vector3(2.48,.59,.63),cloth)
-	k.finish(spine,"scarf9"+cloth,Vector3(0,3.13*chest_height,.14)).scale.x=chest_width
+	if npc<0:
+		match mode:
+			0:
+				# A riveted half mantle over the free shoulder.
+				for j in 3:
+					k.spindle(3.79+j*.61,0,[[-1.62-j*.44,1.61,1.54],[-.63-j*.44,1.86],[.26-j*.44,.86]],"5c4650" if j%2 else "443947",9)
+					k.oval(Vector3(3.91+j*.61,-.84-j*.44,2.86),Vector3.ONE*.23,BRASS)
+			1:
+				# Three real fletchings on a back-mounted quiver.
+				k.sweep([Vector3(2,-6,-3.41),Vector3(5,.31,-3.55)],[1.11,1.46],"55342e",9)
+				for j in 3:
+					var a:=Vector3(4.24+j*.71,0,-3.64)
+					var p:=a+Vector3(1.22+.43*j,3.8-j*.41,0)
+					k.bone(a,p,.13,.13,"b48752")
+					k.bone(p-Vector3(.61,.99,0),p,.41,.11,"e8d09a")
+			2:
+				for s in [-1,1]:
+					k.sweep([Vector3(s*2.86,-.21,-1.3),Vector3(s*4.16,.88,-2),Vector3(s*5.73,2.4,-2.56)],[1.63,1.12,.02],cloth,6)
+				k.box(0,-.42,3.48,1.61,1.61,.5,BRASS,.785)
+				k.box(0,-.42,3.81,1.04,1.04,.27,"74e6e9",.785)
+	k.finish(spine,"scarf17"+str([cloth,mode,npc<0]),Vector3(0,3.13*chest_height,.14)).scale.x=chest_width
 	if npc>=0:profession(npc,cloth)
 	for s in [-1,1]:
 		var leg:=joint(hip,Vector3(s*2.02*leg_width,0,0))

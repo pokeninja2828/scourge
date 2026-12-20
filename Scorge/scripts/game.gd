@@ -152,12 +152,13 @@ func _ready():
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color("10111c")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("c0c3eb")
+	environment.ambient_light_color = Color("a6b3de")
 	environment.ambient_light_energy = 0.45
 	camera.environment = environment
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-52,32,0)
-	sun.light_energy = 0.68
+	sun.light_energy = 0.57
+	sun.light_color = Color("d3dfff")
 	sun.shadow_enabled = true
 	add_child(sun)
 	lodge.attach(self)

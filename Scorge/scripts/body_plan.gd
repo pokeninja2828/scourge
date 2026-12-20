@@ -1,8 +1,8 @@
 extends RefCounted
 const Form=preload("res://scripts/form.gd")
 const INK="211c31"
-const HORN="ffebbc"
-const GOLD="f4ae4b"
+const HORN="decaab"
+const GOLD="c68e49"
 const BULL=19
 const HORSE=20
 const SPIDER=21
@@ -139,7 +139,11 @@ func build_head(b,at:Vector3,role:String):
 		var eye:=Vector3(s*(3.36 if n==MANTIS else 1.56),.28,1.6 if n==MANTIS else 3.56)
 		k.oval(eye,Vector3.ONE*(1.79 if n==MANTIS else 1.1),INK)
 		k.oval(eye+Vector3.BACK*.47,Vector3.ONE*(1.51 if n==MANTIS else .82),"e4ebfb" if b.mask==4 and s==b.side else t)
-		if n!=SPIDER:k.bone(eye+Vector3(-s*.85,.63,.61),eye+Vector3(s*1.29,1.23,.12),.41,.22,d)
+		if n!=SPIDER:
+			k.bone(eye+Vector3(-s*.85,.24,.86),eye+Vector3(s*1.62,1.31,.42),.39,.24,INK)
+			k.oval(eye+Vector3.BACK*(1.93 if n==MANTIS else 1.24),Vector3(.16,.56,.12),INK)
+		else:
+			for j in 2:k.oval(eye+Vector3(s*(.82+j*.78),1.19-j*.31,-.16),Vector3.ONE*.39,t)
 		if b.mask==5:k.bone(Vector3(s*1.8,-2.53,3.4),Vector3(s*2.1,-3.93,4.8),.49,.01,HORN)
 	match b.mask:
 		0,2:

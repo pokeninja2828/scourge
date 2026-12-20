@@ -99,26 +99,46 @@ static func border(parent,at:Vector3,z:int,n:int,size:float):
 					var b:=a+Vector3(a.x*.64,.42+((n+i)%4)*.37,0)
 					k.bone(a,b,.18,.13,["593676","493d78","475391"][n],5)
 					k.bone(b,b+Vector3.UP*.31,.13,.001,["cb84ff","9393ef","69bcd4"][n],5)
+					k.bone(b-Vector3.UP*.065,b,.143,.143,"8275bc",5)
+					k.bone(a+Vector3.BACK*.15,b+Vector3.BACK*.133,.022,.008,"a8bbff",4)
 			1:
 				for i in 4:
 					var p:=Vector3(0,0,i*.32-.48)
 					var b:=p+Vector3(.37,.67+.17*((n+i)%4),0)
 					k.bone(p,b,.13,.075,"af714d")
-					k.bone(b,b+Vector3(-.44,.34,0),.08,.01,"e6bc7b")
+					k.sweep([b,b+Vector3(-.19,.24,.0),b+Vector3(-.52,.37,0)],[.081,.068,.005],"e6bc7b",6)
+				k.oval(Vector3(-.41,.26,.15),Vector3(.34,.29,.35),"c69568")
+				for s in [-1,1]:k.oval(Vector3(-.42+.134*s,.32,.43),Vector3(.091,.112,.061),"382237")
 			2,3:
 				k.bone(Vector3.ZERO,Vector3.UP*1.73,.23,.07,"482e42")
 				for i in 3:
 					var r:=.77-.14*i
 					var c:=Vector3(0,.55+.45*i,0)
 					if z==2:
-						k.loft(c,[[0,0,0],[.02,r,r],[1.,0,0]],"255070",7)
-						k.loft(c,[[.21,0,0],[.23,r*.89,r*.89],[1.04,0,0]],"98cfea",7)
+						k.loft(c,[[0,0,0],[.02,r*.87,r*.87],[1.,0,0]],"173652",7)
+						for j in 8:
+							var ray:=Vector3.RIGHT.rotated(Vector3.UP,.7854*j+i*.35)
+							var branch:=c+ray*r+Vector3.DOWN*(.09+.068*((j+n)%3))
+							k.bone(c+Vector3.UP*.41,branch,.28,.012,"24485c",5)
+							k.bone(c+Vector3.UP*.54,branch+Vector3.UP*.115,.237,.006,"a4c3d8" if j%2 else "769bbc",5)
+						k.loft(c,[[.31,0,0],[.35,r*.67,r*.67],[1.04,0,0]],"b7d7e5",7)
 					else:
-						var p:=c+Vector3(.41,.56,0).rotated(Vector3.UP,i*2.4+n)
-						k.bone(c,p,.13,.06,"704040")
-						k.oval(p,Vector3(r,.54,r),["1e5451","39805f","789444"][i])
+						var p:=c+Vector3(.56,.66,0).rotated(Vector3.UP,i*2.4+n)
+						k.sweep([c,c.lerp(p,.57)-Vector3.UP*.11,p,p+Vector3(.16,.52,.04)],[.18,.14,.09,.003],"4c3637",6)
+						for j in 5:
+							var ray:=Vector3.RIGHT.rotated(Vector3.UP,1.257*j+n)
+							var twig:=p+ray*r*.8+Vector3.UP*(.09*(j%3))
+							k.bone(p,twig,.089,.03,"513336",5)
+							if n==1 and j%2:continue
+							k.loft(twig,[[-.18,0,0],[-.07,r*.48,r*.53],[.21,r*.37,r*.43],[.35,0,0]],["183936","245047","456338"][i],6)
+							k.bone(twig,twig+ray*.09-Vector3.UP*(.37+.14*((j+n)%3)),.084,.012,"536738",5)
+							if j==1:k.oval(twig-Vector3.UP*.25,Vector3(.04,.08,.04),"ffad3a",Basis.IDENTITY,5)
 			4:
 				k.box(0,.16,0,1,.33,.82,"403247")
+				for s in [-1,1]:
+					k.spindle(s*.43,.29,[[.22,.052],[.37+n*.054,.052]],"bcbfa5",6)
+					k.bone(Vector3(s*.43,.37+n*.054,.29),Vector3(s*.43,.54+n*.054,.29),.046,.002,"60ffb9",5)
+				k.spindle(0,0,[[.31,.31],[.48,.23]],"73637b",6)
 				k.box(0,.86,0,.39,1.41,.34,"69516a",.16*n)
 				k.box(-.16*n,1.21,0,1.03,.32,.31,"8a7180",.16*n)
 				k.box(-.16*n,1.21,.17,.24,.24,.075,"6dd9af",.78)

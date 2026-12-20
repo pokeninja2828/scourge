@@ -22,6 +22,7 @@ func build(g):
 		var shadow:=F.new()
 		shadow.oval(Vector3(.07,.025,.11),Vector3(1.19,.012,.84),"55454a")
 		shadow.finish(g.dungeon,"stallshade",g.xyz(p))
+		preload("res://scripts/art.gd").halo(m,Vector3(.91,1.32,.89),1.83,Color("ff9535"))
 		place(p,Vector2(1.14,.82),m,2.32)
 	for i in YARDS.size():
 		var p:Vector2=YARDS[i]
@@ -89,14 +90,18 @@ func tick(p:Vector2,t:float):
 	for i in cloth.size():cloth[i].rotation.y=.44*sin(t*3.+i)
 
 func market(k,i:int):
-	var color:String=["b73644","275882","cf8432","418258","764e90","b23d31"][i]
+	var color:String=["94283a","294360","aa7139","326256","683654","883442"][i]
 	for s in [-1,1]:
 		for z in [-.52,.52]:k.box(s*.88,.97,z,.09,1.94,.09,B.INK)
 		for j in 9:
-			var dye:String=color if j%2==0 else "fff0c3"
+			var dye:String=color if j%2==0 else "d7bd93"
 			k.box((j-4)*.24,2.05,s*.37,.238,.09,.87,dye,0,s*.47)
 			k.box((j-4)*.24,1.78,s*.74,.236,.24,.07,dye)
 			k.oval(Vector3((j-4)*.24,1.68,s*.74),Vector3(.118,.081,.043),dye)
+	for s in [-1,1]:
+		k.bone(Vector3(s*.91,1.85,.74),Vector3(s*.91,1.43,.74),.025,.025,B.INK)
+		k.spindle(s*.91,.74,[[1.12,.09],[1.38,.13],[1.48,.04]],B.INK,6)
+		k.spindle(s*.91,.74,[[1.18,.13],[1.36,.146]],"ffbd59",6)
 	k.box(0,.36,.13,1.9,.71,.94,B.WOOD)
 	k.box(0,.71,.13,2,.1,1.1,"ca8c55")
 	for j in 10:k.box(.18*j-.81,.39,.63,.144,.57,.08,"925238" if j%2 else "ad6943")
@@ -111,9 +116,9 @@ func tree(k,p:Vector3,r:float):
 	k.bone(p,p+Vector3.UP*2.35*r,.19,.105,"624032")
 	for j in 6:
 		var center:=p+Vector3(.56*cos(j*2.4),1.79+j*.147,.56*sin(j*2.4))*r
-		k.oval(center,Vector3(.79,.79,.72)*r,["2e594b","3f6544","538044","6a9446","8bac51","638843"][j],Basis.IDENTITY,6)
+		k.oval(center,Vector3(.79,.79,.72)*r,["203744","224845","2b594e","3b6953","5a7955","456148"][j],Basis.IDENTITY,6)
 		for i in 6:k.oval(center+Vector3(.69*cos(i),.19,.65*sin(i))*r,Vector3(.1,.11,.1),"efa44a" if j%2 else "b6bd5b",Basis.IDENTITY,4)
-	k.oval(p+Vector3.UP*2.85*r,Vector3(.77,.63,.76)*r,"94af51",Basis.IDENTITY,7)
+	k.oval(p+Vector3.UP*2.85*r,Vector3(.77,.63,.76)*r,"6d8155",Basis.IDENTITY,7)
 
 func garden(k,i:int):
 	for s in [-1,1]:

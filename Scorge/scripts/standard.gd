@@ -28,6 +28,21 @@ static func dress(b,look:Dictionary,role:String,sigil:int):
 	for i in 2+look.seed%3:
 		var foot:=Vector3(s*5.,4,-2+i*1.4)
 		k.bone(foot,foot+Vector3(s*3.,2+i%2,-1),1.,.09,"ffda86" if role=="Overlord" else "d6bfab")
+	# A broken iron aureole marks a reigning rival, even from behind.
+	if role=="Overlord":
+		for j in 18:
+			if j in [3,8,16]:continue
+			var a:=TAU*(j-9)/22.
+			var radial:=Vector3(sin(a),cos(a),0)
+			var center:=Vector3(0,4.3,-2.9)
+			var p:=center+radial*9.1
+			k.box(p.x,p.y,p.z,2.56,.84,.82,"a86c38",-a)
+			k.box(p.x,p.y,p.z+.42,2.31,.22,.24,dye,-a)
+			if j%2==1:k.bone(p,p+radial*3.52,.64,.01,"ffdf9c",5)
+	elif role=="Hunter":
+		for j in 3:
+			var p:=Vector3(s*(4.1+j),4.-j,3.65)
+			k.bone(p,p+Vector3(s*1.55,-3.36+j*.6,.56),.61,.02,"dcc598")
 	b.piece(k,b.torso)
 	var flag:=Form.new()
 	pennant(flag,sigil,look.seed)

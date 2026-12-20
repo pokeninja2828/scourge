@@ -53,5 +53,17 @@ void fragment(){
 			}
 		}
 	}else{c*=.76+grain*.47;}
+	// Deep fissures with narrow mineral edges. Keep the bright hazard layer independent.
+	float fault=abs(noise(q*.57+cloud*.16)-.48);
+	float fracture=1.-smoothstep(.003,.018,fault);
+	vec3 ash=vec3(.14,.163,.25);
+	if(zone==1)ash=vec3(.37,.152,.082);
+	if(zone==2)ash=vec3(.17,.38,.53);
+	if(zone==3)ash=vec3(.067,.19,.176);
+	if(zone==4)ash=vec3(.23,.121,.177);
+	c=mix(c,ash,.17);
+	c*=1.-.54*fracture;
+	c+=.061*step(.91,grit)*smoothstep(.42,.72,cloud);
 	ALBEDO=c;
+	EMISSION=glint*fracture*(.018+.084*smoothstep(.32,.79,cloud))*(.87+.13*sin(TIME*.85+q.y*.38));
 }

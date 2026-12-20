@@ -86,6 +86,7 @@ func build(game,message):
 			var corner:=Vector2(x-1.67,y-1.62)
 			g.block(g.xyz(corner,1.08),Vector3(.105,2.16,.105),Color("68433b"))
 			g.block(g.xyz(corner,2.13),Vector3(.3,.44,.3),Color("ffbc56"),true)
+			Art.halo(g.dungeon,g.xyz(corner,2.28),3.59,Color("ff9636"))
 			g.block(g.xyz(corner,2.4),Vector3(.42,.11,.42),Color("49394a"))
 			g.block(g.xyz(corner+Vector2(.34,0),1.74),Vector3(.78,.08,.08),g.GOLD)
 			g.block(g.xyz(corner+Vector2(.37,0),1.28),Vector3(.49,.9,.06),Color("964556") if x<0 else Color("376b80"))
@@ -111,6 +112,8 @@ func build(game,message):
 			preload("res://scripts/masonry.gd").prop(g.dungeon,g.xyz(where+Vector2(-2.5,1.58)),2)
 		g.lantern(Vector2i(where.round()),Color("b687ff") if i==8 else Color("ffac5b"))
 		lamps.append(g.dungeon.get_child(-1))
+		if i!=8:lamps.back().position.z+=2.17
+		else:Art.halo(g.dungeon,g.xyz(where,1.),3.85,Color("57e9ff"))
 	var residents:Array=g.d.get("residents",[]).duplicate()
 	if residents.size()>24:
 		residents.shuffle()

@@ -12,7 +12,7 @@ var light:MeshInstance3D
 var closed:MeshInstance3D
 var index:int
 var enabled:=true
-var paint:=StandardMaterial3D.new()
+var paint:ShaderMaterial
 var transparency:=0.:
 	set(value):
 		if transparency==value:return
@@ -104,7 +104,7 @@ func build(i:int):
 const INK="241a2a"
 func restore(open:bool):
 	enabled=open
-	paint.albedo_color=Color.WHITE if open else Color("777489")
+	paint.set_shader_parameter("dye",Vector3.ONE if open else Vector3(.47,.45,.54))
 	light.visible=open
 	if closed:closed.visible=not open
 	if feature:feature.visible=open
