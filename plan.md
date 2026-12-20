@@ -1,12 +1,20 @@
 # SCORGE — Master Game Design & Development Plan
 
-**Revision 0.14 · December 20, 2026 · Creative director Aydin**
+**Revision 0.15 · December 20, 2026 · Creative director Aydin**
 
 Scorge is a playable single-player Godot project. The build notes below describe the current implementation. Sections A–L preserve the broader design, including future goals. Open decisions remain open. When an older design description conflicts with the current build, this revision takes precedence.
 
-## Current build • 0.14
+## Current build • 0.15
 
 Import `Scorge/project.godot` in Godot 4.8 and press F5. Check the version on the character screen. The browser build is an earlier prototype. The GitHub repository is named `pokeninja2828/scourge`. The in-game name remains **Scorge**.
+
+### Stonehaven market square
+
+- Eight timber and stone shopfronts surround a crystal fountain. Look for the clock above Town Hall, the mill at the farm and the swinging tavern sign. Restoring a building removes its boarded door and lights its windows.
+- Six striped market counters use Mara’s existing merchant service. Approach from the front and press E. Before restoration they point to Town Hall. They share stock and prices. The nearest eligible interaction wins when a stall overlaps Vale’s reach.
+- Orchard plots, hay bales, flower beds, a well, cobbled paths and a moat frame the avenue. The south bridge and castle are scenery. The existing world map and crystal rules still govern travel.
+- A wider zoom range and F2 let players inspect town without the HUD. Shopkeepers remain at their posts. Only rescued people walk the streets. Storage is on the southeast street.
+- The 0.15 build copies prior saves into empty slots, beginning with 0.14. No changes to combat, extraction or rivals.
 
 ### Blood Feuds
 
@@ -647,7 +655,7 @@ Retro chiptune soundtrack. Unique region music and recognizable, calmer Stonehav
 
 ## M. Technical architecture and build history
 
-The project uses Godot 4.8, GDScript, the Compatibility renderer, generated low-poly meshes, original audio and a camera-relative 2.5D presentation. Versioned character saves use local ConfigFile records with backups. The 0.14 save prefix is `scorge14-`. Missing slots import prior saves in descending version order. Existing snapshots keep their generator version. New ordinary floors use layout 6.
+The project uses Godot 4.8, GDScript, the Compatibility renderer, generated low-poly meshes, original audio and a camera-relative 2.5D presentation. Versioned character saves use local ConfigFile records with backups. The 0.15 save prefix is `scorge15-`. Missing slots import prior saves in descending version order. Existing snapshots keep their generator version. New ordinary floors use layout 6.
 
 ### M.1 Proposed architecture principles
 
@@ -733,3 +741,5 @@ Weapon combining, equipment rarity tiers, durability, encumbrance, armor-set bon
 **Next playtest**. Compare floors 1, 5 and 10 from a new character with an imported save. Check target-lock visibility, early stamina pressure, escape opportunities, party behavior and the legibility of overlapping attackers at maximum zoom.
 
 - Rev 0.14 (2026-12-20) adds Blood Feuds, the field journal and scout encounters.
+
+- Rev 0.15 (2026-12-20) rebuilds Stonehaven and adds shared merchant counters.

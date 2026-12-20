@@ -8,9 +8,18 @@ static func castle(parent:Node3D):
 	for side in [-1,1]:
 		var z:=15.8 if side>0 else -12.8
 		var h:=1.2 if side>0 else 3.7
-		k.box(0,h*.5,z,48,h,.85,STONE)
-		k.box(0,h,z,48,.26,1.,TRIM)
-		for x in range(-23,24):k.box(x,h+.38,z,.6,.64,.82,STONE)
+		for bank in [-1,1]:
+			var w:=22.3 if side>0 else 24.
+			k.box(bank*(24.-w*.5),h*.5,z,w,h,.85,STONE)
+			k.box(bank*(24.-w*.5),h,z,w,.26,1.,TRIM)
+		for x in range(-23,24):
+			if side<0 or abs(x)>1:k.box(x,h+.38,z,.6,.64,.82,STONE)
+		if side>0:
+			for s in [-1,1]:
+				k.box(s*2.22,1.45,z,1.18,2.9,1.44,STONE)
+				k.loft(Vector3(s*2.22,2.9,z),[[0,1.,1.],[1.65,.03,.03]],"394c68",4)
+				for j in 7:k.box(1.67*s,.38,16.+j*.71,.13,.83,.13,"653b2f")
+				k.box(1.67*s,.77,18.13,.13,.14,4.54,"a5683f")
 		k.box(side*23.5,1.4,1.5,.9,2.8,29.,STONE)
 		k.box(side*23.5,2.8,1.5,1,.25,29.,TRIM)
 		for i in range(-12,16):k.box(side*23.5,3.15,i,.84,.64,.61,STONE)
@@ -45,13 +54,18 @@ static func castle(parent:Node3D):
 		k.box(side*2.24,1.58,-12.,.14,1.23,.22,"4a3141")
 		k.oval(Vector3(side*2.24,2.28,-12.),Vector3(.19,.35,.19),"ffc365")
 	k.box(0,4,-16,10,8,5,STONE)
+	k.box(0,8.06,-16,10.44,.28,5.39,"525166")
+	for row in 8:
+		for col in range(-6,7):
+			k.box(col*.74+.15*(row%2),4.18+row*.47,-13.43,.719,.45,.1,["68687a","797587","87818a"][(col+row*2+9)%3])
 	for x in range(-4,5):
-		k.box(x,8.36,-16,.63,.74,5,TRIM)
-		k.box(x,6.3,-13.45,.36,1.15,.16,"ffc863")
+		for z in [-18.38,-13.62]:k.box(x,8.46,z,.63,.74,.65,TRIM)
+		k.box(x,6.31,-13.34,.44,1.54,.12,"2e2538")
+		k.box(x,6.3,-13.25,.19,1.15,.16,"ffc863")
 	for x in [-2,2]:
 		k.box(x,5,-12.2,1.16,3.5,.1,"952e4c")
 		k.box(x,5,-12.09,.59,.59,.09,"fdd576",PI*.25)
-	k.finish(parent,"citadel13")
+	k.finish(parent,"citadel15")
 
 static func crest(parent:Node3D,i:int):
 	var k:=Form.new()

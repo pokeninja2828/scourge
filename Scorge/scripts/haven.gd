@@ -1,6 +1,6 @@
 extends RefCounted
 const Art=preload("res://scripts/art.gd")
-const SPOTS=[Vector2(-10,-8),Vector2(0,-8),Vector2(19,-8),Vector2(10,-8),Vector2(-19,-8),Vector2(-10,0),Vector2(10,0),Vector2(0,8),Vector2(0,-.85)]
+const SPOTS=[Vector2(-10,-8),Vector2(0,-9),Vector2(19,-8),Vector2(10,-8),Vector2(-19,-8),Vector2(-10,0),Vector2(10,0),Vector2(10,8),Vector2(0,-.85)]
 const LANES=[-15.,-5.,5.,15.]
 const ROADS=[-4.,4.,12.]
 var pets:=[]
@@ -10,19 +10,22 @@ const PLACES=["Forge","Town Hall","Farm","Trade","Bank","Chronicle","Tavern","St
 const KEYS=["","","Farm","Merchant","Bank","Library","Tavern","",""]
 const NAMES=["Ansel","Edda","Fen","Mara","Bram","Iris","Perrin","Thom","Vale"]
 const LINES=["Bring a crystal and I'll set it in your blade.","We laid the first stone after the sky split.","The beasts are quieter here. So am I.","Herbs for the road? It's a long walk back.","What you leave with me, the dead can't take.","There's a name in the margins. Yours.","A warm hearth does wonders for old scars.","A spare sword has saved more than one life.","Five worlds. One way home. Choose your gate."]
+var square
+var panels:=[]
+var show_ui:=true
 var g
 var live:=false
 var motes:=[]
 var lamps:=[]
 var birds:=[]
-var zoom:=16.8
+var zoom:=19.2
 var walkers:=[]
 var houses:=[]
 var cursor:Label
 var banner:Label
 var time:=0.0
 var near:=-1
-const OFFSET=[Vector2(.7,1.6),Vector2(1.6,1.33),Vector2(-1.0,1.6),Vector2(-.7,1.45),Vector2(1,1.6),Vector2(1.8,.2),Vector2(-1.8,.2),Vector2(1.83,.22),Vector2(1.33,.76)]
+const OFFSET=[Vector2(.7,2.17),Vector2(1.6,2.18),Vector2(-1.0,2.13),Vector2(-.7,2.8),Vector2(1,2.11),Vector2(1.35,2.13),Vector2(-1.31,2.12),Vector2(1.33,2.8),Vector2(1.58,.76)]
 var facing:=Vector2.DOWN
 var center:=Vector2(0,1.35)
 var view:=Vector2.ZERO
@@ -37,6 +40,8 @@ func clear():
 		saved_pos=g.pos
 		g.camera.size=old_zoom
 	live=false
+	panels.clear()
+	square=null
 	houses.clear()
 	walkers.clear()
 	pets.clear()
@@ -54,7 +59,7 @@ func build(game,message):
 	if slot!=g.slot:saved_pos=center
 	slot=g.slot
 	old_zoom=g.camera.size
-	zoom=16.8
+	zoom=19.2
 	g.camera.size=zoom
 	g.pos=saved_pos
 	view=g.pos-Vector2(0,1.85)
@@ -70,12 +75,15 @@ func build(game,message):
 	floor_mesh.material_override=mat
 	g.dungeon.add_child(floor_mesh)
 	preload("res://scripts/masonry.gd").castle(g.dungeon)
+	square=preload("res://scripts/square.gd").new()
+	square.build(g)
 	var random:=RandomNumberGenerator.new()
 	random.seed=77
 	# Lit junctions and hanging street pennants.
 	for x in LANES:
 		for y in ROADS:
-			var corner:=Vector2(x-2.15,y-2.05)
+			if absf(x)<6:continue
+			var corner:=Vector2(x-1.67,y-1.62)
 			g.block(g.xyz(corner,1.08),Vector3(.105,2.16,.105),Color("68433b"))
 			g.block(g.xyz(corner,2.13),Vector3(.3,.44,.3),Color("ffbc56"),true)
 			g.block(g.xyz(corner,2.4),Vector3(.42,.11,.42),Color("49394a"))
@@ -84,23 +92,23 @@ func build(game,message):
 			g.block(g.xyz(corner+Vector2(.37,.04),1.37),Vector3(.2,.2,.05),g.GOLD).rotation.z=PI/4
 	for i in 9:
 		var where:Vector2=SPOTS[i]
-		var model=preload("res://scripts/house.gd").new()
+		var model=preload("res://scripts/house.gd").new() if i==8 else preload("res://scripts/burgh.gd").new()
 		g.dungeon.add_child(model)
 		model.position=g.xyz(where)
 		model.build(i)
-		if i!=8:preload("res://scripts/masonry.gd").crest(model,i)
+		
 		var npc=g.make_figure(where+OFFSET[i],resident(i),i)
 		npc.scale=Vector3.ONE*.86
 		var nameplate=g.tag(npc.label_anchor,g.GOLD)
 		nameplate.text=PLACES[i]
-		nameplate.font_size=36
+		nameplate.font_size=31
 		nameplate.position.y=.45
 		nameplate.no_depth_test=true
 		nameplate.render_priority=8
 		nameplate.pixel_size=.0085
 		houses.append([model,npc,nameplate])
 		if i!=8:
-			preload("res://scripts/masonry.gd").prop(g.dungeon,g.xyz(where+Vector2(-1.55,1.1)),2)
+			preload("res://scripts/masonry.gd").prop(g.dungeon,g.xyz(where+Vector2(-2.5,1.58)),2)
 		g.lantern(Vector2i(where.round()),Color("b687ff") if i==8 else Color("ffac5b"))
 		lamps.append(g.dungeon.get_child(-1))
 	var residents:Array=g.d.get("residents",[]).duplicate()
@@ -115,7 +123,7 @@ func build(game,message):
 		var label=g.tag(npc.label_anchor,g.MINT)
 		label.position.y=.38
 		label.text=person.name+("  ✦" if person.has("gift") else "")
-		walkers.append({"npc":npc,"person":person,"at":point,"to":point,"node":start,"recent":[],"stops":2+person.seed%3,"wait":randf(),"face":Vector2.DOWN})
+		walkers.append({"npc":npc,"tag":label,"person":person,"at":point,"to":point,"node":start,"recent":[],"stops":2+person.seed%3,"wait":randf(),"face":Vector2.DOWN})
 	for a in g.d.farm.slice(0,3):
 		var yard:=Vector2(18+pets.size(),-5)
 		pets.append({"body":g.pet_model(a,yard,.61),"at":yard,"goal":yard,"wait":randf_range(.4,2.)})
@@ -152,11 +160,13 @@ func build(game,message):
 	cursor.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	cursor.offset_top=-84
 	cursor.offset_bottom=-56
-	var help=g.label(g.ui,"WASD  Walk      E  Talk      I  Pack      C  Skills      P  Party      Q  Quests      Esc  Town menu",16)
+	var help=g.label(g.ui,"WASD  Walk      E  Talk      I  Pack      C  Skills      P  Party      Q  Quests      Esc  Town menu     F2  Hide HUD",16)
 	help.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	help.offset_top=-46
 	help.offset_bottom=-16
+	panels=[info.get_parent(),shortcuts.get_parent(),cursor,help]
+	for p in panels:p.visible=show_ui
 	refresh()
 	tick(0)
 	if message:
@@ -180,12 +190,12 @@ func town_motion(dt:float):
 		var bit=motes[i]
 		var t:=fmod(time*(.34 if i>=24 else 1.25)+i*.618,1.)
 		if i>=24:
-			var origin:=Vector3(-10.8,3.22,-8) if i%2 or not g.d.town.has("Tavern") else Vector3(10.18,3.22,0)
+			var origin:=Vector3(-11.42,5.74,-8.46) if i%2 or not g.d.town.has("Tavern") else Vector3(8.58,5.74,-.46)
 			bit.position=origin+Vector3(.87*t+.11*sin(time*4+i),1.93*t,.04*i-.99)
 			bit.scale=Vector3.ONE*(.28+1.36*t)
 			bit.transparency=.43+.57*t
 		else:
-			var origin:=Vector3(-10.86,.48,-6.45) if i<12 else Vector3(0,.68,-.85)
+			var origin:=Vector3(-11.3,.48,-6.08) if i<12 else Vector3(0,.68,-.85)
 			bit.position=origin+Vector3(.51*sin(i*2.71+time)*t,(1.15 if i<12 else 1.9)*t,.31*cos(time+2*i))
 			bit.scale=Vector3.ONE*(1-t)
 	for i in birds.size():
@@ -202,13 +212,15 @@ func tick(dt:float):
 	var before:Vector2=g.pos
 	g.travel=g.steer(g.travel,dir*(4.72 if Input.is_key_pressed(KEY_SHIFT) else 3.17),dt)
 	var next:Vector2=g.pos+g.travel*dt
-	next=next.clamp(Vector2(-22,-11),Vector2(22,14))
+	next=next.clamp(Vector2(-22,-10.85),Vector2(22,14))
 	for p in SPOTS:
 		var dif:Vector2=next-p
-		var edge:=Vector2(.83,.83) if p==SPOTS[8] else Vector2(1.42,1.08)
+		var edge:=Vector2(1.22,1.22) if p==SPOTS[8] else Vector2(2.39,1.72)
 		if absf(dif.x)<edge.x and absf(dif.y)<edge.y:
 			if edge.x-absf(dif.x)<edge.y-absf(dif.y):next.x=p.x+signf(dif.x)*edge.x
 			else:next.y=p.y+signf(dif.y)*edge.y
+	next=square.slide(next,before)
+	square.tick(next,time)
 	if is_equal_approx(before.x,next.x):g.travel.x=0.
 	if is_equal_approx(before.y,next.y):g.travel.y=0.
 	g.pos=next
@@ -219,20 +231,23 @@ func tick(dt:float):
 	g.audio.walk(next.distance_to(before),0)
 	g.player.animate(dt,(next-before)/maxf(.0001,dt),facing)
 	near=-1
-	var distance:=2.7
+	var distance:=2.7 if square.counter<0 else next.distance_to(square.STALLS[square.counter]+Vector2.DOWN*.81)
 	for i in 9:
 		var dis:=minf(next.distance_to(SPOTS[i]),next.distance_to(SPOTS[i]+OFFSET[i]))
 		var toward:Vector2=next-(SPOTS[i]+OFFSET[i])
 		houses[i][1].animate(dt,Vector2.ZERO,toward if toward.length()<2.7 else Vector2.DOWN)
 		houses[i][0].tick(time)
+		houses[i][2].visible=show_ui and (dis<3.7 or i==8)
 		if dis<distance:
 			near=i
 			distance=dis
-		var behind:bool=next.y<SPOTS[i].y and absf(next.x-SPOTS[i].x)<1.75 and next.y>SPOTS[i].y-4.6
-		houses[i][0].visible=not behind
+		var behind:bool=next.y<SPOTS[i].y and absf(next.x-SPOTS[i].x)<2.85 and next.y>SPOTS[i].y-6.6
+		houses[i][0].visible=i==8 or not behind
+		if i==8:houses[i][0].transparency=.72 if behind and toward.y> -3.6 else 0.
 	neighbor={}
 	for w in walkers:
 		walk(w,dt)
+		w.tag.visible=show_ui and next.distance_to(w.at)<4.3
 		var gap:=next.distance_to(w.at)
 		if gap<minf(distance,1.85):
 			neighbor=w.person
@@ -251,6 +266,7 @@ func tick(dt:float):
 		token[0].position=seed_pos+Vector3(.3*sin(seed_pos.y+time),fmod(time*.45+seed_pos.y,3)-seed_pos.y,0)
 	if time>message_until:cursor.text="[E]   "+NAMES[near]+"   /   "+PLACES[near] if near>=0 else "Explore the settlement or press M to choose a region."
 
+	if square.counter>=0 and not neighbor and near!=8 and time>message_until:cursor.text="[E]   Market stall   /   "+("Browse wares" if g.d.town.has("Merchant") else "Restore the merchant")
 	if neighbor and time>message_until:cursor.text="[E]   Talk to "+neighbor.name+"   •   Rescued in "+neighbor.origin
 
 func junction(cell:Vector2i,person:Dictionary)->Vector2:
@@ -331,8 +347,11 @@ func talk():
 				g.checkpoint()
 			else:g.lodge.text(box,"Make space in your pack. I kept something for you.")
 		return
-	if near<0:return
 	if near==8:return map()
+	if square.counter>=0:
+		if g.d.town.has("Merchant"):return g.lodge.open("Trade","Mara   /   The best of this morning’s trade.")
+		return g.lodge.open("Town Hall","Restore the merchant to reopen the market stalls.")
+	if near<0:return
 	var locked:bool=KEYS[near]!="" and not g.d.town.has(KEYS[near])
 	var page:String="Town Hall" if locked or near in [4,6] else PLACES[near]
 	g.lodge.open(page,NAMES[near]+"   /   "+("Restore the "+KEYS[near]+" at Town Hall." if locked else LINES[near]))
@@ -340,9 +359,13 @@ func talk():
 func input(event):
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index==MOUSE_BUTTON_WHEEL_UP:zoom=maxf(7,zoom-1)
-		if event.button_index==MOUSE_BUTTON_WHEEL_DOWN:zoom=minf(23,zoom+1)
+		if event.button_index==MOUSE_BUTTON_WHEEL_DOWN:zoom=minf(36,zoom+1)
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
+			KEY_F2:
+				show_ui=not show_ui
+				for p in panels:p.visible=show_ui
+				tick(0)
 			KEY_E:talk()
 			KEY_M:map()
 			KEY_R:g.lodge.open("Chronicle")

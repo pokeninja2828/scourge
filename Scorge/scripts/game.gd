@@ -78,7 +78,7 @@ var haven:=preload("res://scripts/haven.gd").new()
 var slot:=0
 var save_path:=""
 var build_version:String=ProjectSettings.get_setting("application/config/version","unversioned")
-var save_prefix:="user://scorge14-"
+var save_prefix:="user://scorge15-"
 var floor_seed:int
 var layout_version:=5
 var depths:Array
@@ -168,11 +168,16 @@ func path_for(i:int)->String:
 	return save_prefix+"%d.cfg"%i
 
 func import_worlds():
-	if save_prefix!="user://scorge14-":return
+	if save_prefix!="user://scorge15-":return
 	for i in 3:
 		var target:=path_for(i)
 		if FileAccess.file_exists(target) or FileAccess.file_exists(target+".bak") or FileAccess.file_exists(target+".archived"):continue
 		var old:=R.new()
+		var v14:="user://scorge14-%d.cfg"%i
+		if FileAccess.file_exists(v14+".archived") and not FileAccess.file_exists(v14):continue
+		if old.load_slot(v14):
+			old.store(target)
+			continue
 		var v13:="user://scorge13-%d.cfg"%i
 		if FileAccess.file_exists(v13+".archived") and not FileAccess.file_exists(v13):continue
 		if old.load_slot(v13):

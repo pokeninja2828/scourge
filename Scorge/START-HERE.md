@@ -1,24 +1,32 @@
-# Scorge 0.14 • Blood Feuds
+# Scorge 0.15 • Stonehaven market square
 
 The clear banner waits until every monster on the floor has been defeated or tamed. If a hunter escapes, clearing all remaining foes awards one potion and no perk progress. Press R in Stonehaven to inspect your rivals and field journal.
 
 ## Confirm the running copy
 
-Look for **Scorge 0.14** in Godot and **v0.14** on character selection, in Stonehaven or on the expedition pause screen. The Godot Output panel prints the running project path. This build uses separate 0.14 slots. Characters in earlier releases are copied into empty slots only. Keep your previous folder.
+Look for **Scorge 0.15** in Godot and **v0.15** on character selection, in Stonehaven or on the expedition pause screen. The Godot Output panel prints the running project path. This build uses separate 0.15 slots. Characters in earlier releases are copied into empty slots only. Keep your previous folder.
 
 ## Play on PC
 
 1. Extract the whole archive into a new folder. Keep your earlier project if you want to compare builds.
-2. Open Godot 4.8 Standard. Choose Import, then Scorge-0.14/project.godot.
+2. Open Godot 4.8 Standard. Choose Import, then Scorge-0.15/project.godot.
 3. Wait for the art import to finish. Press F5, Fn + F5 or the play triangle in the top right. The menu and levels are built at runtime.
-4. Pick a character slot. On the same computer version 0.14 copies existing 0.13.1, 0.13, 0.12.1 or 0.12 worlds into unused slots, with 0.11, 0.10, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4 and 0.3 as fallbacks. Resume returns you to the expedition. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
+4. Pick a character slot. On the same computer version 0.15 copies existing 0.14, 0.13.1, 0.13, 0.12.1 or 0.12 worlds into unused slots, with 0.11, 0.10, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4 and 0.3 as fallbacks. Resume returns you to the expedition. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
 5. Try Regular mode first. Use WASD to walk through Stonehaven. Approach a shopkeeper and press E, or press Esc for the town menu. Take a contract with Q. Use M or the central portal to choose the Caverns. The field guide is available in town and on the character screen.
+
+## Exploring Stonehaven
+
+- Eight timber and stone shopfronts surround a crystal fountain. Look for the clock above Town Hall, the mill at the farm and the swinging tavern sign. Restoring a building removes its boarded door and lights its windows.
+- Six striped market counters use Mara’s existing merchant service. Approach from the front and press E. Before restoration they point to Town Hall. They share stock and prices. The nearest eligible interaction wins when a stall overlaps Vale’s reach.
+- Orchard plots, hay bales, flower beds, a well, cobbled paths and a moat frame the avenue. The south bridge and castle are scenery. The existing world map and crystal rules still govern travel.
+- A wider zoom range and F2 let players inspect town without the HUD. Shopkeepers remain at their posts. Only rescued people walk the streets. Storage is on the southeast street.
+- The 0.15 build copies prior saves into empty slots, beginning with 0.14. No changes to combat, extraction or rivals.
 
 ## Hunting a rival
 
 Check the entrance for a fallen scout and press E near the flag. Match its color to the hunter. After four hits, watch for a learned defense. A hunter who reaches the stairs can return mutated. A hunter who kills you can gain a crown and carry your weapon into a tenth-floor fight. Look for the crowned standards in occupied regions.
 
-## Playing 0.14
+## Playing 0.15
 
 - **T** locks on to a visible enemy near your aim. Press again to release. Breaking sight also releases the lock.
 - **Space** rolls through a crowd. Tap it four times to escape a grip. A standard bow shot needs 6 stamina. A full draw needs 16 stamina and 10 MP.

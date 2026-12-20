@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode cull_disabled;
 varying vec2 coord;
 void vertex(){
-	coord=(MODEL_MATRIX*vec4(VERTEX,1.0)).xz;
+	coord=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
 }
 float h(vec2 p){
 	vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
@@ -10,25 +10,34 @@ float h(vec2 p){
 	return fract((q.x+q.y)*q.z);
 }
 void fragment(){
-	vec2 p=floor(coord*32.)/32.;
-	float r=h(p);
-	float grit=h(floor(p*5.));
-	float a=length(p);
+	vec2 p=floor(coord*28.)/28.;
+	float r=h(p), grit=h(floor(p*5.));
+	float a=length(p+vec2(0.,.68));
 	float road=min(abs(abs(p.y)-4.),abs(p.y-12.));
 	float crossroad=min(abs(abs(p.x)-5.),abs(abs(p.x)-15.));
-	float edge=min(min(road-1.85,crossroad-1.8),min(a-4.2,abs(p.x)-1.7));
-	if(abs(p.y+6.)<2.1 || abs(p.y-1.9)<2.1)edge=min(edge,abs(mod(p.x+5.,10.)-5.)-1.65);
-	vec2 b=p*vec2(2.0,3.4);
-	b.x+=mod(floor(b.y),2.0)*.5;
+	float edge=min(min(road-1.49,crossroad-1.34),min(a-4.1,abs(p.x)-1.54));
+	if(abs(p.y+6.)<2.18 || abs(p.y-1.95)<1.75 || (p.y>8.&&p.x>7.&&p.x<13.))edge=min(edge,abs(mod(p.x+5.,10.)-5.)-1.61);
+	vec2 b=p*vec2(2.3,3.25);
+	b.x+=mod(floor(b.y),2.)*.5;
 	vec2 f=abs(fract(b)-.5);
-	float mortar=step(.48,max(f.x,f.y*.94)+.19*min(f.x,f.y)*min(f.x,f.y)+.055*(r-.5));
-	vec3 stone=mix(vec3(.128,.108,.147),vec3(.29,.242,.25),h(floor(b)))+vec3(.034)*grit;
-	stone+=.067*step(fract(b.y),.16);
-	stone*=1.-mortar*.53;
-	if(abs(a-2.92)<.075 || abs(a-2.62)<.036){stone=vec3(.48,.302,.123);}
-	vec3 grass=mix(vec3(.018,.061,.052),vec3(.071,.168,.094),grit*.45+h(floor(p*1.7))*.55);
-	grass+=vec3(.035,.072,.037)*step(.87,r);
-	if(r>.988&&grit>.68){grass=vec3(.64,.36,.16);}
-	if(abs(edge)<.14)stone=vec3(.42,.35,.31)*(1.-.33*mortar);
-	ALBEDO=mix(stone,grass,step(.14,edge+.05*(grit-.5)));
+	float line=max(f.x,f.y)+.27*min(f.x,f.y)*min(f.x,f.y)+.04*(r-.5);
+	vec3 stone=mix(vec3(.275,.237,.239),vec3(.515,.461,.396),h(floor(b)))+.042*grit;
+	stone+=.098*step(fract(b.y),.13);
+	stone*=1.-step(.471,line)*.42;
+	if(abs(a-2.15)<.1||abs(a-1.91)<.033)stone=vec3(.78,.52,.243)*(1.-step(.47,line)*.32);
+	vec3 grass=mix(vec3(.079,.232,.069),vec3(.315,.535,.127),grit*.4+h(floor(p*1.6))*.6);
+	grass+=vec3(.15,.155,.09)*step(.932,r);
+	if(r>.987&&grit>.63)grass=vec3(.96,.72,.28);
+	if(abs(edge)<.14)stone=vec3(.58,.49,.39)*(1.-.33*step(.47,line));
+	vec3 ground=mix(stone,grass,step(.14,edge+.14*(grit-.5)));
+	float wall=max(abs(p.x)-23.72,abs(p.y-1.5)-14.54);
+	if(wall>0.){
+		float wave=h(floor(vec2(p.x*1.7+TIME*.38,p.y*7.+sin(p.x*2.+TIME)*.7)));
+		ground=mix(vec3(.045,.24,.31),vec3(.119,.48,.48),.21*wave+.79*smoothstep(0.,3.,wall));
+		if(wave>.954||wall<.14)ground+=vec3(.12,.24,.2);
+		if(wall>4.36+.14*grit)ground=grass*.6;
+		if(p.y>15.85&&abs(p.x)<1.72)ground=wall<4.6? vec3(.35,.18,.092)*(.65+.42*h(floor(p*vec2(.42,3.7)))):stone;
+	}
+	ALBEDO=ground;
+	EMISSION=ground*.36;
 }
