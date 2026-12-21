@@ -1,17 +1,26 @@
 # SCORGE — Master Game Design & Development Plan
 
-**Revision 0.21 · December 21, 2026 · Creative director Aydin**
+**Revision 0.22 · December 21, 2026 · Creative director Aydin**
 
 Scorge is a playable single-player Godot project. The build notes below describe the current implementation. Sections A–L preserve the broader design, including future goals. Open decisions remain open. When an older design description conflicts with the current build, this revision takes precedence.
 
-## Current build • 0.21
+## Current build • 0.22
 
 Import `Scorge/project.godot` in Godot 4.8 and press F5. Check the version on the character screen. The browser build is an earlier prototype. The GitHub repository is named `pokeninja2828/scourge`. The in-game name remains **Scorge**.
+
+### Relics of the Scorge • 0.22
+
+- Open the Pack with I. Five accessory slots hold rings, rare accessories or up to two active companions. The three cosmetic slots on the right stay independent. Existing 0.20 and 0.21 saves use the same slots and files.
+- Ordinary monster kills have a combined 1.5% chance of dropping a rare accessory. Each of the six has a 0.25% chance. These fixed effects work on the player, one copy per type. Store or sell spare copies. Ordinary rings still work with companions and the smith.
+- Hermes Boots multiply walking and sprint speed by 1.5 in town and on expeditions. Golden sparks trail behind moving feet. Roll speed stays unchanged.
+- Skeleton Head prevents and clears silence and cuts incoming spell damage by 30% after armor. Star Cloak increases passive mana recovery by 50%. Potion values stay unchanged.
+- Briar Heart doubles natural health recovery. Gale Feather increases stamina recovery by 50%. Delver’s Seal halves mechanical trap damage after armor.
+- All 25 creature families gain details on their moving heads and bodies. The helm has swept temple guards, the cuirass adds overlapping plates and forearm guards, and greaves include articulated thigh and foot protection. Hide armor still leaves the bonuses intact.
 
 ### The gate at dusk • 0.21
 
 - Launch the project or run Stonehaven directly to see the knight at the ruined gate. The intro waits for the first rendered frame, plays the opening chord and fades into character selection. After the opening beat, click or press Space, Enter or Escape to skip.
-- Click an occupied slot for Load or Delete. Dead hardcore characters offer their memorial instead of Load. Confirm permanent deletion on a second screen or cancel to keep the character. Versions 0.20 and 0.21 share saves. Deleting removes the selected world and its local backup in both builds. Older imports stay separate.
+- Click an occupied slot for Load or Delete. Dead hardcore characters offer their memorial instead of Load. Confirm permanent deletion on a second screen or cancel to keep the character. Versions 0.20 through 0.22 share saves. Deleting removes the selected world and its local backup in these builds. Older imports stay separate.
 - Newly generated ordinary floors roll independently for a shrine (42%), abandoned camp (28%) and pact ledger (34%). Supply piles vary by room. Raised crystal platforms appear only at active camps and guardian arenas.
 - Plates favor traveled passages. Fire jets and lances fire across routes from straight walls with two clear tiles ahead. Trap mounts stay at least seven tiles apart. Previously saved floors retain their original generation rules.
 
@@ -21,7 +30,7 @@ Import `Scorge/project.godot` in Godot 4.8 and press F5. Check the version on th
 - All 25 creature families use the same lighting and surface treatment. The vault spider has layered shell plates, a forked horn and asymmetric damage. Its appearance seed determines whether it has a brass foreleg. Taming preserves its appearance.
 - All five regions use 3D scenery along their borders, chipped stone surfaces and pools of light below braziers. The region menu, save selection and Pack render models directly. Stonehaven uses weathered masonry and warmer daylight.
 - Automatic lighting uses daylight in town and candlelight on expeditions. F4 selects automatic lighting, daylight or candlelight. The preference persists locally. Scroll closer for an inspection view, down to camera size 5.
-- On first launch, 0.21 copies 0.15–0.19 characters into separate empty slots. Existing 0.20 and 0.21 saves take priority. The old files are left in place. The [0.19 rollback branch](https://github.com/pokeninja2828/scourge/tree/rollback/0.19) opens the earlier saves. Progress made in either version stays with that version after migration.
+- On first launch, 0.22 copies 0.15–0.19 characters into separate empty slots. Existing 0.20 through 0.22 saves take priority. The old files are left in place. The [0.19 rollback branch](https://github.com/pokeninja2828/scourge/tree/rollback/0.19) opens the earlier saves. Progress made in either version stays with that version after migration.
 
 ### Corin’s delivery and the old practice hall
 
@@ -120,7 +129,7 @@ A full visual redesign, new room generation, additional quest chains, a full men
 
 ### Party, loot, settlement and sound
 
-- Five functional ring slots support at most two active allies. Extra allies on imported saves move to the farm. Allies use grid routes around walls, adjust pace and show a blue diamond. Captured casters use elemental attacks at range and add a stun at training rank 3 or player level 8.
+- Five functional accessory slots support at most two active allies. Extra allies on imported saves move to the farm. Allies use grid routes around walls, adjust pace and show a blue diamond. Captured casters use elemental attacks at range and add a stun at training rank 3 or player level 8.
 - Homeward Bones have a 0.6% independent kill roll and are lost on death. They are the sole live return exception to crystal extraction. Cursed weapons carry Razor edge (+3 attack) and Brittle (−5 maximum HP). Hover equipment to inspect its traits.
 - Stonehaven has a fortified perimeter, northern keep, pennants, shop awnings, trade details and distinct resident appearances. Dialogue includes rendered portraits. Monsters can enter camps. Staff flee toward the stairs while the camp is occupied, then return. Shrines, abandoned tents and breakable crates use 3D meshes.
 - Each region alternates two arrangements on ordinary floors. Stonehaven and guardian encounters have separate themes. Each of 25 creature types has a second reaction sound. Rolling and taking damage use separate cues.
@@ -237,8 +246,8 @@ Initial direction: Fire (burning), Lightning, Frost (frozen), Darkness (cursed),
 Weapons: Physical/melee, Ranged, Magic; heavy, regular and light subcategories where appropriate. Example physical types: greatsword (heavy), shortsword (regular), dagger (light). Bows/crossbows belong to ranged; staffs are magic. Detailed weapon roster and per-class compatibility are open.
 
 - Three independent armor slots: head, chest, lower body. No armor set bonuses or matching-set requirements.
-- Five shared functional ring slots (personal buffs or occupied domination rings; see D).
-- Three cosmetic-only accessory slots. Armor visibility can be toggled independently of equipped benefits. Equipment and accessories appear as modular visual layers.
+- Five shared functional accessory slots (personal buffs or occupied domination rings; see D).
+- Three separate cosmetic slots. Armor visibility can be toggled independently of equipped benefits. Equipment and accessories appear as modular visual layers.
 - Inventory slot capacity, no encumbrance/weight system. No equipment durability, rarity tiers or combining separate weapons. These exclusions remain in force.
 - Ring effects can increase HP, stamina, attack speed and other stats. Ordinary rings can be upgraded.
 
@@ -272,7 +281,7 @@ Unique effects can occur on weapons and armor, not simply weapons. Higher-tier e
 
 ### D.1 Ring trade-off and recruitment
 
-Five shared ring slots: each occupied domination ring grants one active companion and displaces a personal-stat buff ring. At most two active companions are allowed. Farm storage is separate.
+Five shared accessory slots: each occupied domination ring grants one active companion and displaces a personal accessory. At most two active companions are allowed. Farm storage is separate.
 
 - Domination rings are single-use attempts. Obtain from enemy drops, dungeon loot or limited merchant stock, never crafted.
 - Every monster may be attempted: ordinary creature, Hunting Boss, Regional Boss, bodyguard or Overlord, subject to the permanent betrayal exclusion below. Success depends on creature strength, title, HP/status, condition and tactical position; domination skill upgrades can improve chances. Exact formula and effects of positioning are open.
@@ -295,15 +304,15 @@ Five shared ring slots: each occupied domination ring grants one active companio
 
 | Event | Result |
 |---|---|
-| Companion falls | Ring slot is freed; normally permanent death, but chance to cheat death. |
+| Companion falls | Accessory slot is freed; normally permanent death, but chance to cheat death. |
 | Player dies | Active domination rings deactivate; surviving creatures remain persistent as they were. Their future relationship can be randomized: hostile attack or friendly offer to rejoin. |
 | Voluntary return | Creature supplies its own replacement ring; player can accept or refuse. |
 | Cheat death | Former companion may return as Hunting Boss, may be dominated again if not a betrayer, or offer reunion. |
 | Refuse return | Very high chance creature leaves and becomes a Hunting Boss out of anger/sadness. |
 | Betrayal | Ring crushed; creature permanently unavailable to reclaim. |
-| Deposit at farm | Frees active ring slot; creature remains stored and safe. |
+| Deposit at farm | Frees active accessory slot; creature remains stored and safe. |
 
-When a former companion survives and still possesses equipment it was given, the player may reclaim that equipment on reunion/encounter. Ordinary death does not generate recoverable corpses. Confirm exact recovery interaction, equipment fate on true companion death, and reunion when all ring slots are full. Farm companions are unaffected by regular player death.
+When a former companion survives and still possesses equipment it was given, the player may reclaim that equipment on reunion/encounter. Ordinary death does not generate recoverable corpses. Confirm exact recovery interaction, equipment fate on true companion death, and reunion when all accessory slots are full. Farm companions are unaffected by regular player death.
 
 ### D.4 Monster farm
 
@@ -453,7 +462,7 @@ Respawn in Stonehaven as the same character at base level with basic class start
 
 Reclaiming gear is restricted to the explicit theft/possession exception (D/E), never ordinary body/ground recovery. Quest items take inventory space until delivered.
 
-Strong persistent foes may outscale a restarted player. Avoidance/escape items are approved: Ring of Warding substantially reduces Hunting Boss encounter chance at one ring slot cost; Smoke Bomb is a common monster drop and stuns Hunting Bosses for ten seconds; further delaying items may be created. No automatic weakening of persistent bosses on death.
+Strong persistent foes may outscale a restarted player. Avoidance/escape items are approved: Ring of Warding substantially reduces Hunting Boss encounter chance at one accessory slot cost; Smoke Bomb is a common monster drop and stuns Hunting Bosses for ten seconds; further delaying items may be created. No automatic weakening of persistent bosses on death.
 
 ### G.3 Hardcore
 
@@ -704,7 +713,7 @@ Retro chiptune soundtrack. Unique region music and recognizable, calmer Stonehav
 
 ## M. Technical architecture and build history
 
-The project uses Godot 4.8, GDScript, the Compatibility renderer, generated low-poly meshes, original audio and a camera-relative 2.5D presentation. Versioned character saves use local ConfigFile records with backups. The 0.21 save prefix is `scorge20-`. Missing slots import prior saves in descending version order. Existing snapshots keep their generator version. New ordinary floors use layout 7.
+The project uses Godot 4.8, GDScript, the Compatibility renderer, generated low-poly meshes, original audio and a camera-relative 2.5D presentation. Versioned character saves use local ConfigFile records with backups. The 0.22 save prefix is `scorge20-`. Missing slots import prior saves in descending version order. Existing snapshots keep their generator version. New ordinary floors use layout 7.
 
 ### M.1 Proposed architecture principles
 
@@ -793,6 +802,7 @@ Weapon combining, equipment rarity tiers, durability, encumbrance, armor-set bon
 
 - Rev 0.15 (2026-12-20) rebuilds Stonehaven and adds shared merchant counters.
 
+- Rev 0.22 adds rare accessories, revised armor and detailed monsters.
 - Rev 0.21 updates title art, launch timing, slot actions and dungeon placement.
 - Rev 0.20 adopts Ashgate throughout the game and isolates imported saves for rollback.
 - Rev 0.19 adds the courier, guided practice floor, one-time delivery and town architecture.

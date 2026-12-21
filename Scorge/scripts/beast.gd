@@ -150,6 +150,7 @@ func classic(rig:Node3D,role:String,ally:bool):
 	if role or ally:
 		k.box(0,2,0,w+1.5,2,depth+1,"259e91" if ally else "ab263f")
 		k.box(0,2,depth*.5+1,2.5,2.5,1,GOLD,.785)
+	mantle(k)
 	torso=piece(k,rig,Vector3.UP*height)
 	var top:=3 if quad or air else 5
 	head=face(Vector3(0,top,7 if quad else 3 if air else 1.6),role)
@@ -287,14 +288,17 @@ func face(at:Vector3,role:String)->Node3D:
 		k.box(0,y,4.8,1.8,1.8,.5,"ff394d",.785)
 	elif role:
 		k.box(0,2,4.7,1.7,1.7,.6,"b9edff" if role=="Guard" else "ff542b",.785)
+	silhouette(k)
 	return piece(k,torso,at)
 
 func arm(s:int,w:int,bulk:bool,role:String):
 	var k:=Form.new()
 	var width:=4.8 if bulk else 3.
-	k.box(0,-2,0,width,7,width,coat)
-	k.box(0,-5,1,width+.4,3,width+.6,dark)
-	k.box(0,.3,0,width+1,3,width+1,mid if not role else GOLD)
+	k.loft(Vector3.ZERO,[[-5.4,1.1,1.3],[-3,width*.49,width*.47],[-1,width*.61,width*.54],[.5,width*.51,width*.52]],coat)
+	k.bone(Vector3(0,-3,.28),Vector3(0,-5.41,1),width*.55,width*.58,dark)
+	for j in 3:k.oval(Vector3((j-1)*width*.31,-5.66,1.81),Vector3(width*.19,1.16,1.24),mid)
+	k.oval(Vector3(0,.3,0),Vector3(width*.77,2.38,width*.69),mid if not role else GOLD)
+	for j in 2:k.spindle(0,.62,[[-4.28+j*.76,width*.61],[-3.91+j*.76,width*.63]],GOLD if role or kind in [13,18] else mid)
 	if bulk or kind==12:
 		for j in 3:k.bone(Vector3(j-1,-4.7,2.4),Vector3((j-1)*1.27,-7.58,3.54),.59,.04,BONE)
 		k.box(0,2,0,2,5,2,trim,-s*.5)
@@ -492,3 +496,97 @@ func anatomy(token:int):
 				k.box(s*4.45,-1.6,2,2,4*large,3,dark,s*.32)
 				k.box(s*4.45,-1.6,3.6,1.2,3*large,.56,trim,s*.32)
 	piece(k,head)
+
+# Bake the secondary forms into the existing animated surfaces. Keep the
+# creature's RNG sequence intact so scars and mutations match older saves.
+func silhouette(k:Form):
+	for s in [-1,1]:
+		var length:=1.12 if s==side and mask!=3 else .92
+		match kind:
+			0,2:
+				for j in 4:
+					var p:=Vector3(s*(2.6+j*.43),2.43-j*.75,-.68)
+					k.sweep([p,p+Vector3(s*1.72,1.28,-1),p+Vector3(s*(3.71-j*.44),length*(5.1-j*.71),-3.66)],[1.21,1.05,.02],mid if j%2 else dark,6,.58)
+					k.bone(p+Vector3(0,0,.88),p+Vector3(s*2.88,3.11-j*.51,-1.93),.34,.02,trim)
+			1,8,11,16,19:
+				# Tufted cheek ruffs and swept ear cartilage.
+				for j in 5:
+					var p:=Vector3(s*(2.52+.28*j),-1.82+.49*j,2.53-.37*j)
+					k.sweep([p,p+Vector3(s*1.87,-.37,-.62),p+Vector3(s*(2.26+j*.37),-3.25+j*.47,-2.18)],[1.19,1.52,.04],BONE if kind in [11,16] and j%2 else mid if j%2 else dark,6,.74)
+				if kind in [8,11]:
+					var p:=Vector3(s*3.21,2.22,-.61)
+					k.sweep([p,p+Vector3(s*1.12,2,-.38),p+Vector3(s*2.64,5.13*length,-1.17)],[1.83,1.53,.08],dark,6,.58)
+					k.bone(p+Vector3(s*.91,1,.92),p+Vector3(s*2.38,4.61,-.61),.86,.03,mid)
+				if kind in [8,19]:
+					k.sweep([Vector3(s*1.85,-2.21,4.31),Vector3(3.66*s,-2.27,5.43),Vector3(4.19*s,.15,5.92)],[.91,.67,.02],BONE)
+			3:
+				for j in 9:
+					var a:float=s*(j+.5)*PI/9
+					k.bone(Vector3(4*sin(a),2.28,3.6*cos(a)),Vector3(7.86*sin(a),3.63,6.79*cos(a)),.43,.16,"c78451")
+				for j in 3:
+					var p:=Vector3(s*(4.1+j*.34),-1+j*.68,1.)
+					k.bone(p,p+Vector3(.41*s,1.42,.3),.22,.18,BONE)
+					k.oval(p+Vector3(.41*s,1.42,.3),Vector3(.91,.58,.91),coat)
+			4,6,7,13,14,15,18,20,23:
+				# Temple lames and beaded hood trim.
+				var metal:=kind in [13,14,15,18,20]
+				for j in 3:
+					var p:=Vector3(s*(4.14+j*.24),1.64-j*.46,1.88-j*.95)
+					k.sweep([p,p+Vector3(s*.63,-2.1,.77),p+Vector3(s*(.71+j*.33),-5.63*length,-.48)],[.96,1.13,.07],GOLD if j==1 else dark if metal else coat,6,.56)
+				for j in 4:
+					var p:=Vector3(s*(.78+j*1.13),2.52+.13*j,4.18-.17*j*j)
+					k.oval(p,Vector3.ONE*(.34 if j%2 else .43),GOLD if j%2 else trim,Basis.IDENTITY,5)
+				if kind==4 or metal:
+					for j in 3:k.bone(Vector3(s*(.41+j*.74),-1.91,4.02),Vector3(s*(.47+j*.79),-3.92+.34*j,3.47),.39,.17,BONE)
+			5,10,21,24:
+				for j in 3:
+					var p:=Vector3(s*(2.91+j*.46),-.89-j*.48,2.26-j*.72)
+					k.sweep([p,p+Vector3(s*1.31,-1.48,1.1),p+Vector3(s*.44,-2.66,3.89-j*.43)],[.91,.72,.035],BONE if j==0 else dark)
+					k.oval(p+Vector3(s*.81,-.77,.84),Vector3.ONE*.43,trim)
+			9,12,17:
+				for j in 3:
+					var p:=Vector3(s*(3.32+j),3.12+j*.51,-1.6)
+					var tip:=p+Vector3(s*(1.51+j*.92),(5.37-j*.93)*length,-3.56+j*.41)
+					k.bone(p,tip,1.51 if kind==9 else .84,.07,trim if kind==9 else dark,5)
+					if kind!=9:
+						k.bone(p.lerp(tip,.53),tip+Vector3(s*1.8,-1,.4),.57,.05,mid)
+						k.oval(tip,Vector3(.83,1.62,.45),trim,Basis(Vector3.BACK,-s*.71),5)
+			22:
+				for j in 4:
+					var p:=Vector3(s*(2.6+j*.48),2.32-j*.71,.2)
+					k.sweep([p,p+Vector3(s*1.53,.33,-.66),p+Vector3(s*2.61,2.22-j*.76,-2.84)],[1.19,.91,.02],mid if j%2 else dark,5)
+
+func mantle(k:Form):
+	for s in [-1,1]:
+		match kind:
+			0,2,4:
+				for j in 4:
+					var p:=Vector3(s*(.48+j*.81),2.66-j*.49,2.74-j*.26)
+					k.sweep([p,p+Vector3(.32*s,-2.51,.86),p+Vector3(.1*s,-6.34+j*.73,.06)],[.86,1.03,.045],trim if j==0 else mid if j%2 else dark,5,.47)
+			1,8,11,16,19:
+				for j in 5:
+					var p:=Vector3(s*(2.9+.39*j),3.41-j*.84,2.1-j*.73)
+					k.sweep([p,p+Vector3(1.31*s,.52,-1.21),p+Vector3(s*2.41,1.-j*.61,-4.54)],[1.63,1.73,.04],mid if j%2 else dark,6)
+				if kind==19:
+					k.sweep([Vector3(s*6.46,3.91,2),Vector3(s*3.41,1.79,4.93),Vector3(.31*s,-1.72,4.11)],[.76,.88,.57],"583632",6,.57)
+					k.oval(Vector3(3.41*s,1.84,5.46),Vector3.ONE*.48,GOLD)
+			5,10,21,24:
+				for j in 4:
+					var p:=Vector3(0,5.1,-5+j*2.7) if kind!=24 else Vector3(0,4.13,-10+j*2.14)
+					if kind==21:p.y+=1.2
+					var x:=3.21 if kind==24 else 5.28
+					k.sweep([p,p+Vector3(s*x*.72,-.49,-.75),p+Vector3(s*x,-2.76,-1.66)],[.28,.61,.11],GOLD if j%2 else mid,6)
+			3,12,17:
+				for j in 4:
+					var p:=Vector3(s*(.67+j*.86),2.87,2.84-j*.11)
+					k.sweep([p,p+Vector3(s*1.24,-2,.94),p+Vector3(s*.73,-6.46+j*.64,-.32)],[1.01,1.32,.02],mid if j%2 else dark,6,.48)
+			22,23:
+				for j in 4:
+					var p:=Vector3(s*(1.74+j*.37),1.83-j*.7,1.33)
+					k.sweep([p,p+Vector3(.8*s,.18,.34),p+Vector3(1.58*s,-1.61,-.92)],[.81,.9,.02],GOLD if j==1 else mid)
+			_:
+				var origin:=Vector3(0,5.72,4.02) if kind==20 else Vector3.ZERO
+				var wide:=kind in [9,14,15]
+				for j in 3:
+					var p:=origin+Vector3(s*.34,-2.84+j*1.1,4.21 if wide else 3.71)
+					k.sweep([p,p+Vector3(s*(3.81 if wide else 2.16),.67,-.44),p+Vector3(s*(6.27 if wide else 3.94),1.94,-2.14)],[.27,.76,.16],GOLD if j==2 else mid if j else dark,6,.65)

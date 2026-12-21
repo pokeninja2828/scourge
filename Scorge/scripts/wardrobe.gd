@@ -77,8 +77,8 @@ func symbol(parent:Node,it:Dictionary)->Texture2D:
 	var key:=str([it.name,it.get("elem",""),it.get("title",""),it.get("rank",0),it.get("unique",0)])
 	if icons.has(key):return icons[key]
 	var idx:int=Kit.ITEMS.find(it.name) if it.slot<5 else 13+it.slot-5
-	var span:float=[21,27,23,23,28,25,16,13,10,10,10,10,10,17,22,14][idx]
-	var dy:float=[6,6,0,0,3,3,2,0,-1,0,0,0,0,1,2,-1][idx]
+	var span:float=11. if it.name in R.RELICS else [21,27,23,23,28,25,16,13,10,10,10,10,10,17,22,14][idx]
+	var dy:float=0. if it.name in R.RELICS else [6,6,0,0,3,3,2,0,-1,0,0,0,0,1,2,-1][idx]
 	var v:=studio(parent,Vector2i(58,58),Vector3.ZERO,span,false)
 	var pivot:=Node3D.new()
 	v.add_child(pivot)
@@ -260,13 +260,13 @@ func draw(l):
 	model=preview(stage,d,164,220,angle)
 	var cosmetics:=VBoxContainer.new()
 	outfit.add_child(cosmetics)
-	l.text(cosmetics,"STYLE",13,TEAL)
+	l.text(cosmetics,"LOOK",13,TEAL)
 	for n in 3:slot(l,cosmetics,equipped[9+n],["Head","Back","Waist"][n],49)
 	var controls=l.row(left)
 	l.btn(controls,"◀",rotate.bind(-PI/4),false,true,29)
 	l.btn(controls,"Show armor" if d.get("hide",false) else "Hide armor",toggle.bind(l),false,true,29)
 	l.btn(controls,"▶",rotate.bind(PI/4),false,true,29)
-	l.text(left,"RINGS  %d / 5     PARTY  %d / 2"%[r.ring_count(),d.members.size()],13,MUTED)
+	l.text(left,"ACCESSORIES  %d / 5     PARTY  %d / 2"%[r.ring_count(),d.members.size()],13,MUTED)
 	var sockets=l.row(left)
 	for i in 5:slot(l,sockets,equipped[4+i],str(i+1),49)
 	l.text(left,"%d attack    •    %d armor    •    %d HP"%[r.damage(),r.armor(),r.limits()[0]],14,TEAL)
@@ -335,9 +335,11 @@ func describe(l,p,e):
 		"item":
 			paragraph(l,p,l.info(it))
 			var wrong:bool=it.slot==0 and it.job!=l.d.job
+			var duplicate:bool=it.name in R.RELICS and l.r.wears(it.name)
 			var full:bool=it.slot==4 and l.r.ring_count()>=5
 			if not e.worn:
-				if wrong or full:paragraph(l,p,"Requires "+R.CLASSES[it.job] if wrong else "Free a ring slot first",l.RED)
+				if duplicate:paragraph(l,p,"Already equipped",l.RED)
+				elif wrong or full:paragraph(l,p,"Requires "+R.CLASSES[it.job] if wrong else "Free an accessory slot first",l.RED)
 				else:
 					for change in comparison(l.r,it):
 						paragraph(l,p,change[0],TEAL if change[1] else l.RED)
@@ -347,11 +349,11 @@ func describe(l,p,e):
 				if it.slot:l.btn(p,"Remove",l.swap.bind(it,false),true)
 			else:
 				var actions=l.row(p)
-				l.btn(actions,"Equip",l.swap.bind(it,true),true,true).disabled=wrong or full
+				l.btn(actions,"Equip",l.swap.bind(it,true),true,true).disabled=wrong or full or duplicate
 				var check=l.btn(actions,"Try on",Callable(),false,true)
 				check.pressed.connect(try_on.bind(l,it,check))
 				l.btn(p,"Unlock" if it.locked else "Lock",l.lock.bind(it))
-			if it.slot<5 and (not l.g.active or l.g.camp_open):l.btn(p,"Inspect at forge",forge.bind(l,it))
+			if it.slot<5 and it.name not in R.RELICS and (not l.g.active or l.g.camp_open):l.btn(p,"Inspect at forge",forge.bind(l,it))
 		"ally":
 			paragraph(l,p,"%d / %d HP   •   %s"%[it.hp,it.max,it.cmd])
 			l.btn(p,"Party orders",l.open.bind("Party"),true)

@@ -8,7 +8,7 @@ const LESSONS=[
 	["Read your bars","Red is health. At zero you die. Blue mana fuels spells and charged arrows. Green stamina powers sprinting, rolls and bow shots. A flash warns you when you’re short. Try a loaned life potion now.","Press 1   /   Heal"],
 	["Your six quick slots","1 restores health, 2 restores mana, 3 restores stamina. 4 throws smoke to stun foes, 5 attempts domination, 6 eats food for health. A timer shows when supplies are ready again. Try a smoke bomb.","Press 4   /   Smoke"],
 	["What you carry","Press I to inspect your kit. Weapons follow your class. Your helm, chest and legs reduce damage. The three style slots change your headwear, back and waist. Check the green and red changes before equipping a find.","Press I   /   Inspect kit"],
-	["Five ring slots","Each active companion takes one of your five ring slots. Fill the rest with rings that improve your stats. You can take two creatures with you. P opens party orders. The farm keeps the others safe.","Continue   •   E"],
+	["Five accessory slots","Each active companion takes one of your five accessory slots. Equip rings or rare accessories in the rest. Cosmetics have separate slots. You can take two creatures with you. P opens party orders. The farm keeps the others safe.","Continue   •   E"],
 	["The price of a run","XP raises your level this life. Skill points survive regular deaths. Gold buys supplies, forging and town repairs. The minimap tracks exploration. Press M on real floors for the full map and perk bar.","Continue   •   E"],
 	["Meet Pip","Follow me east with D or WASD. Hold Shift to sprint. Space rolls through trouble on a real floor. See the practice creature? Walk up until you’re within striking distance.","Walk east"],
 	["Leave it standing","Click to attack. In a dungeon, aim with the mouse, hold for a stronger attack, or press T to lock on. This practice strike stops at 1 HP. Later, unlock Mercy Hit and right-click to do the same.","Click   /   Strike"],
@@ -105,7 +105,7 @@ func build(game,c):
 	for i in [0,1,2,3,5,6,7]:
 		var it:Dictionary=g.record.equipped(i)
 		g.label(col,g.R.SLOTS[i]+"   •   "+(it.name if it else "Empty"),15)
-	g.label(col,"Ring slots   •   %d / 5"%g.record.ring_count(),15,g.MINT)
+	g.label(col,"Accessory slots   •   %d / 5"%g.record.ring_count(),15,g.MINT)
 	g.label(col,"Pack   •   %d / %d   •   %d G"%[g.record.used(),g.record.capacity(),g.d.cash],15)
 	kit.hide()
 	set_lesson(0)

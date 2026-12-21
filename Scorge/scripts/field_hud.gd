@@ -26,7 +26,7 @@ func lock_panel(e:Dictionary):
 	var msg:="5   Bind   •   %d%%"%roundi(100.*g.bind_chance(e))
 	if g.record.find_hunter(e.id).get("betrayed",false):msg="Betrayer   •   Cannot bind"
 	elif g.d.members.size()>=2:msg="Party full"
-	elif g.record.ring_count()>=5:msg="No free ring slots"
+	elif g.record.ring_count()>=5:msg="No free accessory slots"
 	elif g.d.items[4]<=0:msg="No domination rings"
 	elif g.pos.distance_to(e.pos)>=3.5:msg="Move closer to bind"
 	caption(center+Vector2(0,27),msg+"     /     T   Release",14,Color("91e5dc"))

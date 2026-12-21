@@ -221,7 +221,7 @@ func tick(dt:float):
 	var dir:=Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W))).normalized()
 	if dir.length()>0:facing=dir
 	var before:Vector2=g.pos
-	g.travel=g.steer(g.travel,dir*(4.72 if Input.is_key_pressed(KEY_SHIFT) else 3.17),dt)
+	g.travel=g.steer(g.travel,dir*g.record.pace()*(4.72 if Input.is_key_pressed(KEY_SHIFT) else 3.17),dt)
 	var next:Vector2=g.pos+g.travel*dt
 	next=next.clamp(Vector2(-22,-10.85),Vector2(22,14))
 	for p in SPOTS:

@@ -460,6 +460,7 @@ func entry(title: String, desc := "") -> HBoxContainer:
 	return line
 
 func info(it: Dictionary) -> String:
+	if it.name in R.RELICS:return "Rare accessory   •   "+R.RELICS[it.name]+" One per type."
 	if it.slot>=5:return R.SLOTS[it.slot]+"   •   Cosmetic only"
 	var desc: String = R.CLASSES[it.job] if it.slot==0 else R.SLOTS[it.slot]
 	desc+="   •   %d power   •   F%d"%[r.value(it),it.depth]
@@ -489,7 +490,8 @@ func lock(it):
 func swap(it,wear: bool):
 	if wear:
 		if it.slot==0 and it.job!=d.job:return refresh("This requires a "+R.CLASSES[it.job]+".")
-		if it.slot==4 and r.ring_count()>=5:return refresh("Free a ring slot first.")
+		if it.name in R.RELICS and r.wears(it.name):return refresh("Already equipped.")
+		if it.slot==4 and r.ring_count()>=5:return refresh("Free an accessory slot first.")
 		d.bag.erase(it)
 		var old: Dictionary = r.equipped(it.slot)
 		if old and it.slot!=4:
@@ -577,7 +579,7 @@ func party(at_farm):
 				if a.get(key,{}):btn(stack,"Remove "+r.name_of(a[key]),pet_swap.bind(a,key,{}))
 				else:text(stack,"Empty "+key+" slot",15,MUTED)
 			for it in d.bag:
-				if it.slot in [0,4]:
+				if it.slot in [0,4] and it.name not in R.RELICS:
 					btn(stack,"Give "+r.name_of(it),pet_swap.bind(a,"ring" if it.slot==4 else "weapon",it))
 	if at_farm:
 		section("Farm   /   %d of %d"%[d.farm.size(),8+2*d.town.Farm])
@@ -634,7 +636,7 @@ func transfer_pet(a,store):
 		a.hp=a.max
 	else:
 		if d.members.size()>=2:return refresh("Two companions already active.")
-		if r.ring_count()>=5:return refresh("Free a ring slot first.")
+		if r.ring_count()>=5:return refresh("Free an accessory slot first.")
 		d.farm.erase(a)
 		d.members.append(a)
 	refresh()
@@ -776,7 +778,7 @@ func build(i):
 func smith():
 	section("Blacksmith   /   choose a piece")
 	for it in d.gear+d.bag:
-		if it.slot>=5:continue
+		if it.slot>=5 or it.name in R.RELICS:continue
 		var line := entry(r.name_of(it),info(it))
 		btn(line,"Inspect",inspect_item.bind(it),selected==it.id)
 		if selected!=it.id:continue

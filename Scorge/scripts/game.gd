@@ -266,6 +266,7 @@ func select_slot(i:int):
 
 func sync_in():
 	d=record.d
+	if record.wears("Skeleton Head"):silence=0.
 	while d.members.size()>2:d.farm.append(d.members.pop_back())
 	if not d.has("bones"):d.bones=0
 	for it in d.gear+d.bag+d.stash:
@@ -1332,7 +1333,8 @@ func drop(at:Vector2,data:Dictionary):
 		piece.position.y=-.15 if data.slot==0 else 0.
 		piece.scale=Vector3.ONE*(.049 if data.slot==0 else .067)
 		piece.rotation.z=-.52
-		if data.slot>=5:tag(node,Color("ff99eb")).text=data.name+"  ✦"
+		if data.name in R.RELICS:tag(node,GOLD).text="✦  "+data.name
+		elif data.slot>=5:tag(node,Color("ff99eb")).text=data.name+"  ✦"
 	else:
 		var crystal:=block(Vector3.ZERO,Vector3(.28,.4,.28),Color(R.COLORS[data.elem]),true)
 		crystal.reparent(node,false)
@@ -1387,7 +1389,8 @@ func remove_enemy(e:Dictionary,bound:bool):
 		d.mats[0 if resource<.36 else 1 if resource<.72 else 2 if resource<.88 else 3]+=1
 		var award:=R.reward(randf()) if not (h or e.guardian) else ""
 		if award=="supply" and record.used()<record.capacity():d.items[[0,1,2,3,4,5].pick_random()]+=1
-		if award=="accessory":drop(e.pos,record.accessory(depths[region],randi_range(0,2)))
+		if award=="relic":drop(e.pos,record.relic(depths[region],R.RELICS.keys().pick_random()))
+		if award=="cosmetic":drop(e.pos,record.accessory(depths[region],randi_range(0,2)))
 		if h or e.guardian or award=="gear":
 			var prize:=record.item(depths[region],randi()%5,false,3 if h and e.guardian else 2 if h and h.meetings>=3 else 1 if h else 0)
 			if h:
@@ -1416,7 +1419,7 @@ func bind_chance(target:Dictionary)->float:
 func offer_bind():
 	if d.items[4]<=0:return say("No domination rings")
 	if d.members.size()>=2:return say("Two active companions. Visit the farm to make space.")
-	if record.ring_count()>=5:return say("Free a ring slot first.")
+	if record.ring_count()>=5:return say("Free an accessory slot first.")
 	var target:Dictionary={}
 	for e in enemies:
 		if e.pos.distance_to(pos)<3.5 and clear_path(pos,e.pos) and (not target or e.pos.distance_to(pos)<target.pos.distance_to(pos)):target=e
@@ -1569,17 +1572,17 @@ func _physics_process(dt: float):
 	if stamina>=10:exhausted=false
 	if stamina<=0:exhausted=true
 	var sprint:=Input.is_key_pressed(KEY_SHIFT) and not exhausted and direction!=Vector2.ZERO and dodge<=0.
-	stamina=clampf(stamina+(-18 if sprint else 3.5+.95*record.perk("Breath"))*dt,0,cap[2])
+	stamina=clampf(stamina+(-18 if sprint else (3.5+.95*record.perk("Breath"))*record.recovery(2))*dt,0,cap[2])
 	if sprint and stamina<=0:
 		exhausted=true
 		pulse_bar(stamina_bar)
-	hp=minf(cap[0],hp+(.65+.12*record.skill("Mending")+.22*record.perk("Renewal"))*dt)
-	d.mp=minf(cap[1],d.mp+((1.3 if direction==Vector2.ZERO else .55)+.65*record.perk("Clarity"))*dt)
+	hp=minf(cap[0],hp+(.65+.12*record.skill("Mending")+.22*record.perk("Renewal"))*record.recovery(0)*dt)
+	d.mp=minf(cap[1],d.mp+((1.3 if direction==Vector2.ZERO else .55)+.65*record.perk("Clarity"))*record.recovery(1)*dt)
 	drink=maxf(0,drink-dt)
 	combat=maxf(0,combat-dt)
 	chain-=dt
 	d.slow-=dt
-	var motion:=dash_dir*7 if dodge>0 else direction*(4.72*(1+.12*record.perk("Windrunner")) if sprint else 3.17)*(1+.06*record.perk("Stride"))*(.52 if d.slow>0 else 1.0)
+	var motion:=dash_dir*7 if dodge>0 else direction*record.pace()*(4.72*(1+.12*record.perk("Windrunner")) if sprint else 3.17)*(1+.06*record.perk("Stride"))*(.52 if d.slow>0 else 1.0)
 	var before:=pos
 	travel=steer(travel,motion,dt) if dodge<=0 else Vector2.ZERO
 	pos=move(pos,(motion if dodge>0 else travel)*dt,true)
@@ -1612,7 +1615,7 @@ func _physics_process(dt: float):
 				hit(enemy,1)
 		if struck and invulnerable<=0:
 			if region==2 and machine.kind!=Trap.Type.FIRE:d.slow=2.8
-			hurt([12,16,19][machine.kind]+depths[region],{})
+			hurt([12,16,19][machine.kind]+depths[region],{},"trap")
 			if not active:return
 	update_attacks(dt)
 	if not active:return
@@ -1726,8 +1729,8 @@ func update_attacks(dt:float):
 				var gain:=mini(24,source.max-source.hp)
 				source.hp+=gain
 				popup(source.pos,"+"+str(gain),MINT)
-			if source.body.kind in [3,4,7,23]:silence=1.6
-			hurt((28 if attack.source.guardian else 36 if attack.source.id else 13)+attack.source.rank,attack.source)
+			if source.body.kind in [3,4,7,23] and not record.wears("Skeleton Head"):silence=1.6
+			hurt((28 if attack.source.guardian else 36 if attack.source.id else 13)+attack.source.rank,attack.source,"spell" if source.body.kind in [1,3,4,6,7,23] or source.guardian or source.id else "physical")
 			if not active:return
 
 func think(e:Dictionary,dt:float):
@@ -1896,8 +1899,10 @@ func think(e:Dictionary,dt:float):
 	e.body.animate(dt,e.pos,-delta if e.flee>0 else delta,e.wind,e.rest,e.flash)
 	if e.get("rush",0.)>0 and species in [0,2,4]:e.body.position.y=sin(PI*e.rush/.52)*.95
 
-func hurt(amount:int,e:Dictionary):
+func hurt(amount:int,e:Dictionary,category:="physical"):
 	var damage:=maxi(1,amount-record.armor())
+	if category=="spell" and record.wears("Skeleton Head"):damage=maxi(1,roundi(damage*.7))
+	if category=="trap" and record.wears("Delver’s Seal"):damage=maxi(1,roundi(damage*.5))
 	audio.cue("wound",-9.)
 	audio.voice(d,2)
 	player.stumble=.33

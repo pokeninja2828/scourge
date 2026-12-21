@@ -55,3 +55,5 @@ Check the model in Stonehaven and at zooms 5, 13 and 22 in a dungeon. F4 cycles 
 0.21 • The gate at dusk
 
 Original AI-assisted title illustration in art/ashgate.webp. Moonlit fortress, fire and a lone knight. The logo and crest are separate layers in opening.gd. The title illustration is also used behind the character menus. Gameplay models remain unchanged.
+
+0.22 • Worn armor, accessory meshes and monster anatomy are built in GDScript. New creature details use existing head and torso surfaces and keep the saved appearance seed.

@@ -92,6 +92,7 @@ func build(b,rig:Node3D,role:String,ally:bool):
 	if role or ally:
 		k.bone(Vector3(0,1,z),Vector3(0,2.5,z),4.45,4.81,"1e9885" if ally else "b63847")
 		k.oval(Vector3(0,1.76,z+4.63),Vector3.ONE*1.01,GOLD)
+	b.mantle(k)
 	trunk=b.piece(k,rig,Vector3.UP*b.height)
 	b.torso=trunk
 	build_head(b,head_point,role)
@@ -166,6 +167,7 @@ func build_head(b,at:Vector3,role:String):
 			var p:=Vector3(4*sin(i*TAU/7),4,4*cos(i*TAU/7))
 			k.bone(p,p+Vector3.UP*2.85,1.26,.01,GOLD)
 	elif role:k.oval(Vector3(0,2.21,4.41),Vector3.ONE*.98,"8bdfff" if role=="Guard" else "ff5032")
+	b.silhouette(k)
 	b.head=b.piece(k,trunk,at)
 
 func forearm(b,s:int,at:Vector3):

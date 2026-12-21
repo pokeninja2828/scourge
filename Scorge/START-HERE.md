@@ -1,11 +1,20 @@
-# Scorge 0.21 • Ashgate
+# Scorge 0.22 • Ashgate
 
 The clear banner waits until every monster on the floor has been defeated or tamed. If a hunter escapes, clearing all remaining foes awards one potion and no perk progress. Press R in Stonehaven to inspect your rivals and field journal.
+
+### Relics of the Scorge • 0.22
+
+- Open the Pack with I. Five accessory slots hold rings, rare accessories or up to two active companions. The three cosmetic slots on the right stay independent. Existing 0.20 and 0.21 saves use the same slots and files.
+- Ordinary monster kills have a combined 1.5% chance of dropping a rare accessory. Each of the six has a 0.25% chance. These fixed effects work on the player, one copy per type. Store or sell spare copies. Ordinary rings still work with companions and the smith.
+- Hermes Boots multiply walking and sprint speed by 1.5 in town and on expeditions. Golden sparks trail behind moving feet. Roll speed stays unchanged.
+- Skeleton Head prevents and clears silence and cuts incoming spell damage by 30% after armor. Star Cloak increases passive mana recovery by 50%. Potion values stay unchanged.
+- Briar Heart doubles natural health recovery. Gale Feather increases stamina recovery by 50%. Delver’s Seal halves mechanical trap damage after armor.
+- All 25 creature families gain details on their moving heads and bodies. The helm has swept temple guards, the cuirass adds overlapping plates and forearm guards, and greaves include articulated thigh and foot protection. Hide armor still leaves the bonuses intact.
 
 ### The gate at dusk • 0.21
 
 - Launch the project or run Stonehaven directly to see the knight at the ruined gate. The intro waits for the first rendered frame, plays the opening chord and fades into character selection. After the opening beat, click or press Space, Enter or Escape to skip.
-- Click an occupied slot for Load or Delete. Dead hardcore characters offer their memorial instead of Load. Confirm permanent deletion on a second screen or cancel to keep the character. Versions 0.20 and 0.21 share saves. Deleting removes the selected world and its local backup in both builds. Older imports stay separate.
+- Click an occupied slot for Load or Delete. Dead hardcore characters offer their memorial instead of Load. Confirm permanent deletion on a second screen or cancel to keep the character. Versions 0.20 through 0.22 share saves. Deleting removes the selected world and its local backup in these builds. Older imports stay separate.
 - Newly generated ordinary floors roll independently for a shrine (42%), abandoned camp (28%) and pact ledger (34%). Supply piles vary by room. Raised crystal platforms appear only at active camps and guardian arenas.
 - Plates favor traveled passages. Fire jets and lances fire across routes from straight walls with two clear tiles ahead. Trap mounts stay at least seven tiles apart. Previously saved floors retain their original generation rules.
 
@@ -15,7 +24,7 @@ The clear banner waits until every monster on the floor has been defeated or tam
 - All 25 creature families use the same lighting and surface treatment. The vault spider has layered shell plates, a forked horn and asymmetric damage. Its appearance seed determines whether it has a brass foreleg. Taming preserves its appearance.
 - All five regions use 3D scenery along their borders, chipped stone surfaces and pools of light below braziers. The region menu, save selection and Pack render models directly. Stonehaven uses weathered masonry and warmer daylight.
 - Automatic lighting uses daylight in town and candlelight on expeditions. F4 selects automatic lighting, daylight or candlelight. The preference persists locally. Scroll closer for an inspection view, down to camera size 5.
-- On first launch, 0.21 copies 0.15–0.19 characters into separate empty slots. Existing 0.20 and 0.21 saves take priority. The old files are left in place. The [0.19 rollback branch](https://github.com/pokeninja2828/scourge/tree/rollback/0.19) opens the earlier saves. Progress made in either version stays with that version after migration.
+- On first launch, 0.22 copies 0.15–0.19 characters into separate empty slots. Existing 0.20 through 0.22 saves take priority. The old files are left in place. The [0.19 rollback branch](https://github.com/pokeninja2828/scourge/tree/rollback/0.19) opens the earlier saves. Progress made in either version stays with that version after migration.
 
 ## Corin’s delivery and the old practice hall
 
@@ -53,14 +62,14 @@ Launch the game with F5. A gold Scorge wordmark and hovering crystal emerge from
 
 ## Confirm the running copy
 
-Look for **Scorge 0.21** in Godot and **v0.21** on character selection, in Stonehaven or on the expedition pause screen. The Godot Output panel prints the running project path. This build has separate 0.21 slots. Characters in earlier releases are copied into empty slots only. Keep your previous folder.
+Look for **Scorge 0.22** in Godot and **v0.22** on character selection, in Stonehaven or on the expedition pause screen. The Godot Output panel prints the running project path. This build has separate 0.22 slots. Characters in earlier releases are copied into empty slots only. Keep your previous folder.
 
 ## Play on PC
 
 1. Extract the whole archive into a new folder. Keep your earlier project if you want to compare builds.
-2. Open Godot 4.8 Standard. Choose Import, then Scorge-0.21/project.godot.
+2. Open Godot 4.8 Standard. Choose Import, then Scorge-0.22/project.godot.
 3. Wait for the art import to finish. Press F5, Fn + F5 or the play triangle in the top right. The menu and levels are built at runtime.
-4. Pick a character slot. On the same computer version 0.21 copies existing 0.15–0.19, 0.14, 0.13.1, 0.13, 0.12.1 or 0.12 worlds into unused slots, with 0.11, 0.10, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4 and 0.3 as fallbacks. Resume returns you to the expedition. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
+4. Pick a character slot. On the same computer version 0.22 copies existing 0.15–0.19, 0.14, 0.13.1, 0.13, 0.12.1 or 0.12 worlds into unused slots, with 0.11, 0.10, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4 and 0.3 as fallbacks. Resume returns you to the expedition. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
 5. Try Regular mode first. Use WASD to walk through Stonehaven. Approach a shopkeeper and press E, or press Esc for the town menu. Take a contract with Q. Use M or the central portal to choose the Caverns. The field guide is available in town and on the character screen.
 
 ## Exploring Stonehaven
@@ -69,13 +78,13 @@ Look for **Scorge 0.21** in Godot and **v0.21** on character selection, in Stone
 - Six striped market counters use Mara’s existing merchant service. Approach from the front and press E. Before restoration they point to Town Hall. They share stock and prices. The nearest eligible interaction wins when a stall overlaps Vale’s reach.
 - Orchard plots, hay bales, flower beds, a well, cobbled paths and a moat frame the avenue. The south bridge and castle are scenery. The existing world map and crystal rules still govern travel.
 - A wider zoom range and F2 let players inspect town without the HUD. Shopkeepers remain at their posts. Only rescued people walk the streets. Storage is on the southeast street.
-- The 0.21 build copies prior saves into empty slots, beginning with 0.15–0.19. Extraction and rival progression are unchanged.
+- The 0.22 build copies prior saves into empty slots, beginning with 0.15–0.19. Extraction and rival progression are unchanged.
 
 ## Hunting a rival
 
 Check the entrance for a fallen scout and press E near the flag. Match its color to the hunter. After four hits, watch for a learned defense. A hunter who reaches the stairs can return mutated. A hunter who kills you can gain a crown and carry your weapon into a tenth-floor fight. Look for the crowned standards in occupied regions.
 
-## Playing 0.21
+## Playing 0.22
 
 - **T** locks on to a visible enemy near your aim. Press again to release. Breaking sight also releases the lock.
 - **Space** rolls through a crowd. Tap it four times to escape a grip. A standard bow shot needs 6 stamina. A full draw needs 16 stamina and 10 MP.
@@ -98,7 +107,7 @@ Check the entrance for a fallen scout and press E near the flag. Match its color
 - A fleeing hunter must reach the gold stairs. The minimap traces the route. Stun or intercept them before they get there. An escape breaks a sealed pact and costs the full clear.
 - Camp floors have a room vulnerable to attack with a smith, a trader, linked storage, a healer and a guard. Speak with E. Healing is available once per camp. The central warp crystal extracts you. A rare Homeward Bone can also take you home. A defeated guardian unlocks an extraction post.
 - Style slots hold the Sunspire crown, Moonwing mantle and Ember sash. They work with any class, stay visible with armor hidden, and grant no stats. Store them before death to keep them.
-- Each ordinary kill gives one material, with 36% wood, 36% ore, 16% herbs and 12% parts. A separate roll grants at most one bonus, with 7% gear, 2% crystal, 1% cosmetic and 8% supplies. Boss gear, stolen items, rescues and pact rewards are separate. No equipment rarity ranks apply.
+- Each ordinary kill gives one material, with 36% wood, 36% ore, 16% herbs and 12% parts. A separate roll grants at most one bonus, with 5.5% ordinary gear, 1.5% rare accessory, 2% crystal, 1% cosmetic and 8% supplies. Boss gear, stolen items, rescues and pact rewards are separate. No equipment rarity ranks apply.
 
 ## Streets and traps
 
@@ -189,7 +198,7 @@ The **gold stairs** on the minimap advance the floor. You can skip most fights, 
 - Restore the bank first at Town Hall for 20 gold, 2 wood and 1 ore. Bring materials in your pack. Until then, carried gold remains at risk. Town storage protects spare gear and materials. Each character has an independent stash and world.
 - Swap classes at the training yard in Town Hall with a matching weapon or 10 gold. Permanent skills can be purchased in town and at active camps. Spend life-level points on health, mana or stamina.
 - Use the Forge tab to improve equipment, reroll titles and install crystals. Failure costs gold and the new crystal. Existing sockets survive. The history and chance appear under Inspect.
-- Weaken a creature before pressing 5. Smoke and frost improve the odds. A failed attempt destroys the ring. Up to two companions and your stat rings share five slots. Use Party to assign orders and gear. Farm residents are protected and work as floors are completed.
+- Weaken a creature before pressing 5. Smoke and frost improve the odds. A failed attempt destroys the ring. Up to two companions and your accessories share five slots. Use Party to assign orders and gear. Farm residents are protected and work as floors are completed.
 - Watch the Chronicle for rival promotions. A hunter that kills you can take your weapon. Defeating its holder can recover it. Get close to pick it up before leaving.
 - Regular death resets levels, perks, carried belongings, active quests and floor progress. Skills, stored equipment, town upgrades, farm residents, rivals and banked gold survive. Hardcore death closes the character permanently. You can archive its memorial to free the slot.
 

@@ -5,7 +5,7 @@ const PEOPLE = ["Human","Orc","Elf"]
 const BASIC = ["Shortsword","Yew bow","Ash staff"]
 const OTHER = ["Greatsword","Crossbow","Sun totem"]
 const TITLES = ["Keen","Rugged","Swift","Shoddy","Vicious","Balanced"]
-const SLOTS = ["Weapon","Head","Chest","Legs","Ring","Crown","Mantle","Belt"]
+const SLOTS = ["Weapon","Head","Chest","Legs","Accessory","Crown","Mantle","Belt"]
 const ORNAMENTS=["Sunspire crown","Moonwing mantle","Ember sash"]
 const ARTS=["Rift Hunt","Rime Cage","Blood Tithe","Thunder Chase"]
 const TELLS=["Sidestep the fault line.","Leave the circle before it freezes.","Dodge the draining pulse.","Keep moving through the echoes."]
@@ -22,9 +22,39 @@ func accessory(depth:int,index:int)->Dictionary:
 	it.title=""
 	return it
 
+# Slot 4 retains the original save format. Slots 5–7 are purely cosmetic.
+const RELICS={
+	"Hermes Boots":"1.5× walking and sprint speed. Leaves a golden trail.",
+	"Skeleton Head":"Immune to silence. Take 30% less spell damage.",
+	"Star Cloak":"1.5× natural mana regeneration.",
+	"Briar Heart":"Double natural health regeneration.",
+	"Gale Feather":"1.5× stamina recovery while resting or walking.",
+	"Delver’s Seal":"Take half damage from mechanical traps."
+}
+
+func relic(depth:int,key:String)->Dictionary:
+	assert(key in RELICS)
+	var it:=item(depth,4,true)
+	it.name=key
+	it.title=""
+	return it
+
+func wears(key:String)->bool:
+	for it in d.gear:
+		if it.slot==4 and it.name==key:return true
+	return false
+
+func pace()->float:
+	return 1.5 if wears("Hermes Boots") else 1.
+
+func recovery(resource:int)->float:
+	if resource==0:return 2. if wears("Briar Heart") else 1.
+	return 1.5 if wears("Star Cloak" if resource==1 else "Gale Feather") else 1.
+
 static func reward(roll:float)->String:
-	if roll<.01:return "accessory"
+	if roll<.01:return "cosmetic"
 	if roll<.03:return "crystal"
+	if roll<.045:return "relic"
 	if roll<.10:return "gear"
 	if roll<.18:return "supply"
 	return ""
@@ -95,7 +125,7 @@ func item(depth: int, slot: int, basic := false, unique := 0) -> Dictionary:
 		"unique":unique,"traits":traits,"attempts":0,"rolls":0,"history":[],"locked":false}
 
 func name_of(it: Dictionary) -> String:
-	if it.slot>=5:return it.name
+	if it.slot>=5 or it.name in RELICS:return it.name
 	return it.title+" "+(it.elem+" " if it.elem else "")+it.name+(" +%d"%it.rank if it.rank else "")+("  ✦" if it.unique else "")
 
 func equipped(slot: int) -> Dictionary:

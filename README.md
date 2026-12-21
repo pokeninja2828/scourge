@@ -2,12 +2,21 @@
 
 A single-player extraction RPG set across five fractured worlds. Rebuild Stonehaven, bind creatures and confront rivals who remember you.
 
-**Current build 0.21** • Open [Scorge/project.godot](Scorge/project.godot) in Godot 4.8 Standard and press F5. See the [field guide](Scorge/START-HERE.md) and [master plan](plan.md).
+**Current build 0.22** • Open [Scorge/project.godot](Scorge/project.godot) in Godot 4.8 Standard and press F5. See the [field guide](Scorge/START-HERE.md) and [master plan](plan.md).
+
+### Relics of the Scorge • 0.22
+
+- Open the Pack with I. Five accessory slots hold rings, rare accessories or up to two active companions. The three cosmetic slots on the right stay independent. Existing 0.20 and 0.21 saves use the same slots and files.
+- Ordinary monster kills have a combined 1.5% chance of dropping a rare accessory. Each of the six has a 0.25% chance. These fixed effects work on the player, one copy per type. Store or sell spare copies. Ordinary rings still work with companions and the smith.
+- Hermes Boots multiply walking and sprint speed by 1.5 in town and on expeditions. Golden sparks trail behind moving feet. Roll speed stays unchanged.
+- Skeleton Head prevents and clears silence and cuts incoming spell damage by 30% after armor. Star Cloak increases passive mana recovery by 50%. Potion values stay unchanged.
+- Briar Heart doubles natural health recovery. Gale Feather increases stamina recovery by 50%. Delver’s Seal halves mechanical trap damage after armor.
+- All 25 creature families gain details on their moving heads and bodies. The helm has swept temple guards, the cuirass adds overlapping plates and forearm guards, and greaves include articulated thigh and foot protection. Hide armor still leaves the bonuses intact.
 
 ### The gate at dusk • 0.21
 
 - Launch the project or run Stonehaven directly to see the knight at the ruined gate. The intro waits for the first rendered frame, plays the opening chord and fades into character selection. After the opening beat, click or press Space, Enter or Escape to skip.
-- Click an occupied slot for Load or Delete. Dead hardcore characters offer their memorial instead of Load. Confirm permanent deletion on a second screen or cancel to keep the character. Versions 0.20 and 0.21 share saves. Deleting removes the selected world and its local backup in both builds. Older imports stay separate.
+- Click an occupied slot for Load or Delete. Dead hardcore characters offer their memorial instead of Load. Confirm permanent deletion on a second screen or cancel to keep the character. Versions 0.20 through 0.22 share saves. Deleting removes the selected world and its local backup in these builds. Older imports stay separate.
 - Newly generated ordinary floors roll independently for a shrine (42%), abandoned camp (28%) and pact ledger (34%). Supply piles vary by room. Raised crystal platforms appear only at active camps and guardian arenas.
 - Plates favor traveled passages. Fire jets and lances fire across routes from straight walls with two clear tiles ahead. Trap mounts stay at least seven tiles apart. Previously saved floors retain their original generation rules.
 
@@ -17,13 +26,14 @@ A single-player extraction RPG set across five fractured worlds. Rebuild Stoneha
 - All 25 creature families use the same lighting and surface treatment. The vault spider has layered shell plates, a forked horn and asymmetric damage. Its appearance seed determines whether it has a brass foreleg. Taming preserves its appearance.
 - All five regions use 3D scenery along their borders, chipped stone surfaces and pools of light below braziers. The region menu, save selection and Pack render models directly. Stonehaven uses weathered masonry and warmer daylight.
 - Automatic lighting uses daylight in town and candlelight on expeditions. F4 selects automatic lighting, daylight or candlelight. The preference persists locally. Scroll closer for an inspection view, down to camera size 5.
-- On first launch, 0.21 copies 0.15–0.19 characters into separate empty slots. Existing 0.20 and 0.21 saves take priority. The old files are left in place. The [0.19 rollback branch](https://github.com/pokeninja2828/scourge/tree/rollback/0.19) opens the earlier saves. Progress made in either version stays with that version after migration.
+- On first launch, 0.22 copies 0.15–0.19 characters into separate empty slots. Existing 0.20 through 0.22 saves take priority. The old files are left in place. The [0.19 rollback branch](https://github.com/pokeninja2828/scourge/tree/rollback/0.19) opens the earlier saves. Progress made in either version stays with that version after migration.
 
 ## Source builds
 
 Each link opens a complete source snapshot. Use Code → Download ZIP on the selected revision. The browser prototype starts the game history. The first unnumbered Godot archive is indexed as 0.1. Browser plan files that differ only by capitalization are separated for Windows compatibility.
 
-- [Godot 0.21](Scorge/) • Current project
+- [Godot 0.22](Scorge/) • Current project
+- [0.21](https://github.com/pokeninja2828/scourge/tree/92fdc78dda93daff4e322a47de99de2984b52a62)
 - [0.20](https://github.com/pokeninja2828/scourge/tree/142a919946a91a7c84884de6a3623ff26c3097cf)
 - [0.19](https://github.com/pokeninja2828/scourge/tree/fa3698425da864833e8ab5fdd6f55bc9c08ca80f) • [Rollback branch](https://github.com/pokeninja2828/scourge/tree/rollback/0.19)
 - [0.18](https://github.com/pokeninja2828/scourge/tree/558cce4e2d124cb7a9c2296bf0450e06c932595a)

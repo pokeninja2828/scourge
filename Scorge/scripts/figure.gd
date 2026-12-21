@@ -9,6 +9,7 @@ var chest_height:=1.
 var gait_scale:=1.
 var step_dir:=Vector2.DOWN
 var shoes:=[]
+var sparks:CPUParticles3D
 const CLOTH=["902437","1e6156","563779","b83c42","27886c","3366ae"]
 const HAIR=["592e25","302435","eac77e","9b4a26","d5dee2","242033"]
 const SKIN=["eca370","7daa58","f4c69b","ad6449","7d463d","f1c393"]
@@ -63,6 +64,8 @@ func dress(d:Dictionary,npc:=-1):
 	for item in d.gear:fingerprint+=str([item.name,item.title,item.rank,item.elem,item.unique])
 	if last_key==fingerprint:return
 	last_key=fingerprint
+	if is_instance_valid(sparks):sparks.queue_free()
+	sparks=null
 	if is_instance_valid(base):
 		remove_child(base)
 		base.queue_free()
@@ -185,6 +188,11 @@ func dress(d:Dictionary,npc:=-1):
 			k.spindle(.27*s,0,[[.08,2.51,1.36],[1.28,2.08],[1.87,1.12]],Kit.PALE)
 			k.spindle(.27*s,0,[[-1.57,2.29,1.36],[-1.02,2.49]],BRASS)
 			k.box(.27*s,-.4,3.27,.92,.92,.41,BRASS,.785)
+			for j in 3:
+				k.spindle(.48*s,.13,[[-2.37+j*.61,2.26+j*.23,1.36],[-1.89+j*.61,2.18+j*.23]],Kit.IRON if j%2 else Kit.PALE)
+				k.box(2.42*s,-1.97+j*.63,1.78,.42,.38,.41,BRASS)
+			k.spindle(0,.71,[[-4.49,1.59,1.2],[-3.31,1.84]],Kit.IRON)
+			k.spindle(0,.71,[[-4.57,1.64,1.2],[-4.21,1.72]],BRASS)
 		k.finish(arm)
 		k=Form.new()
 		k.oval(Vector3.ZERO,Vector3(1.51,1.53,1.69),skin)
@@ -248,7 +256,18 @@ func dress(d:Dictionary,npc:=-1):
 				trail.tint=Color(Kit.gem(it)) if it.elem else Color("ffda86")
 				trail.life=.14 if style=="Greatsword" else .105
 			if not slot and style in ["Yew bow","Crossbow"]:bow_parts(part,it)
+	if wear.has(3):
+		for i in 2:
+			k=Form.new()
+			for j in 3:
+				k.spindle(0,0,[[-3.31+j*.77,2.29,1.14],[-2.73+j*.77,2.12]],Kit.IRON)
+				k.spindle(0,0,[[-3.4+j*.77,2.3,1.14],[-3.22+j*.77,2.3]],BRASS)
+			k.finish(legs[i]).scale=Vector3(leg_width,leg_length,1.)
 	for i in bands.size():
+		if bands[i].name in Kit.R.RELICS:
+			equipped_names.append(bands[i].name)
+			wear_relic(bands[i].name)
+			continue
 		k=Kit.new()
 		k.equip(bands[i])
 		var ring:MeshInstance3D=k.finish(hands[i%2],"",Vector3(0,.18-(i>>1)*.83,.05))
@@ -334,9 +353,10 @@ func animate(dt:float,velocity:Vector2,facing:Vector2,charge:=0.0,dash:=0.0):
 	drink=maxf(0,drink-dt)
 	stumble=maxf(0,stumble-dt)
 	var speed:=velocity.length()
+	if sparks:sparks.emitting=speed>.3 and not preview
 	stride=move_toward(stride,clampf(speed/.95,0.,1.),dt*8.)
 	gait_scale=lerpf(gait_scale,1.+.23*smoothstep(2.,4.8,speed),1.-exp(-dt*10.))
-	phase=fposmod(phase+minf(speed,5.)*dt*TAU/(1.12*leg_length*gait_scale),TAU)
+	phase=fposmod(phase+minf(speed,7.1 if sparks else 5.)*dt*TAU/(1.12*leg_length*gait_scale),TAU)
 	if facing.length_squared()>.001:
 		var angle:=atan2(facing.x,facing.y)
 		rotation.y=lerp_angle(rotation.y,angle,1.0-exp(-dt*(29 if attack or charge else 16)))
@@ -619,3 +639,45 @@ func ranged_pose(t:float,charge:float):
 		support=nock+Vector3(2.75,-.42,-.85)*recoil
 	grip(1,support,brace)
 	draw_string(string,t)
+
+func wear_relic(key:String):
+	var k:=Kit.new()
+	match key:
+		"Hermes Boots":
+			for i in 2:
+				k=Kit.new()
+				k.pinion(2*i-1)
+				k.spindle(0,0,[[.31,2.38,1.16],[.87,2.49]],Kit.GOLD)
+				k.finish(shoes[i]).scale.x=leg_width
+			sparks=CPUParticles3D.new()
+			sparks.emitting=false
+			sparks.local_coords=false
+			sparks.amount=34
+			sparks.lifetime=.37
+			sparks.gravity=Vector3(0,.84,0)
+			sparks.emission_shape=CPUParticles3D.EMISSION_SHAPE_BOX
+			sparks.emission_box_extents=Vector3(.15,.03,.06)
+			sparks.position.y=.11
+			var fleck:=BoxMesh.new()
+			fleck.size=Vector3(.048,.048,.048)
+			var glow:=StandardMaterial3D.new()
+			glow.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+			glow.albedo_color=Color("ffe692")
+			fleck.material=glow
+			sparks.mesh=fleck
+			sparks.scale_amount_curve=Curve.new()
+			sparks.scale_amount_curve.add_point(Vector2(0,1))
+			sparks.scale_amount_curve.add_point(Vector2(1,0))
+			add_child(sparks)
+		"Star Cloak":
+			k.spindle(0,-.22,[[-10.32,5.42,.21],[-5,4.95],[0,3.96]],"302557")
+			k.spindle(0,-.22,[[-10.49,5.53,.21],[-10.03,5.49]],"bdb3ed")
+			for j in 11:
+				k.star(Vector3((j%4-1.5)*1.84+(j%2)*.24,-2.4-floorf(j/4.)*2.86-sin(j),-1.39),1. if j==5 else .49)
+			k.finish(cape).scale.y=1.37
+		_:
+			k.relic(key)
+			var at:Vector3={"Skeleton Head":Vector3(0,2.49,4.1),"Briar Heart":Vector3(-3,-3.31,3.06),"Gale Feather":Vector3(4.63,4.24,-1.41),"Delver’s Seal":Vector3(3,-3.31,3.06)}[key]
+			at.x*=chest_width
+			at.y*=chest_height
+			k.finish(spine,"",at).scale=Vector3.ONE*(.49 if key=="Gale Feather" else .33)

@@ -133,6 +133,9 @@ static func gem(it:Dictionary)->String:
 
 func equip(it:Dictionary,animated:=false):
 	var name_of:String=it.name
+	if name_of in R.RELICS:
+		relic(name_of)
+		return
 	var jewel:=gem(it)
 	var trim:=EDGE if it.get("rank",0)>0 or it.get("unique",0)>0 else GOLD
 	var steel:=IRON
@@ -250,6 +253,14 @@ func equip(it:Dictionary,animated:=false):
 			box(0,-1.84,6.37,.62,5.32,1.02,trim)
 			for s in [-1,1]:
 				for j in 3:box(s*(1.22+.89*j),-2.38,6.48-.37*j,.34,1.67,.74,INK,s*.17)
+			# Swept temple guards, articulated visor hinges and a fluted ridge.
+			for s in [-1,1]:
+				spindle(5.27*s,.38,[[-1.83,.54],[.46,1.04],[1.51,.59]],trim)
+				box(s*5.82,.41,.7,.89,1.48,1.52,PALE,.78)
+				for j in 3:
+					sweep([Vector3(s*5.18,.79,-.56-j),Vector3(s*(5.92+j*.12),2.42+j*.74,-1.52-j),Vector3(s*(6.52-j*.4),4.47+j*.92,-3.67-j)],[.52,.74,.03],PALE if j%2 else trim,6,.41)
+				sweep([Vector3(s*.44,-4.04,5.87),Vector3(s*3.32,-3.63,4.33),Vector3(s*5.21,-1.24,1.1)],[.15,.32,.14],trim)
+				sweep([Vector3(s*1.51,1.88,5.27),Vector3(s*2.02,4.11,4.61),Vector3(s*.48,6.36,1.41)],[.21,.23,.08],PALE)
 		"Cuirass":
 			spindle(0,0,[[-3.3,4.62,.74],[-1.5,4.34],[1.57,5.22],[2.82,4.71],[3.5,3.11]],steel)
 			spindle(0,0,[[-3.5,4.81,.74],[-3.28,4.96],[-2.56,4.66]],trim)
@@ -260,12 +271,23 @@ func equip(it:Dictionary,animated:=false):
 					sweep([Vector3(0,-2.6+j*.72,3.36),Vector3(2.69*s,-1.83+j*.72,2.74),Vector3(4.34*s,-1+j*.72,1.46)],[.17,.22,.1],PALE)
 			box(0,.62,3.86,2.35,2.35,.62,trim,.785)
 			box(0,.62,4.22,1.55,1.55,.52,jewel,.785)
+			for s in [-1,1]:
+				for j in 3:
+					sweep([Vector3(.81*s,.64+j*.37,3.88),Vector3(2.1*s,1.18+j*.46,3.56),Vector3((4.24-j*.48)*s,1.96+j*.42,2.39)],[.15,.35,.04],EDGE if j==2 else PALE,6,.51)
+				for j in 4:box(s*(2.94-j*.08),-2.81+j*.66,2.74,.36,.36,.33,EDGE,.78)
+				sweep([Vector3(0,-1.8,-3.14),Vector3(3*s,.79,-3.17),Vector3(4.22*s,2.56,-2.01)],[.12,.43,.21],trim)
 		"Greaves":
 			spindle(0,0,[[-3,2.04,1.16],[-1.83,1.93],[.84,2.28]],steel)
 			spindle(0,0,[[.41,2.32,1.14],[1.1,2.45]],trim)
 			spindle(0,2.28,[[-1.78,.12,.51],[-.18,1.71],[.83,1.5],[1.63,.12]],PALE,6)
 			spindle(0,.72,[[-3.35,2.22,1.46],[-2.49,2.21],[-1.78,1.75]],steel)
 			spindle(0,.72,[[-3.52,2.25,1.46],[-3.12,2.25]],trim)
+			box(0,.08,3.27,1.18,1.24,.39,trim,.785)
+			box(0,.08,3.51,.7,.7,.22,jewel,.785)
+			for j in 3:
+				spindle(0,1+j*.42,[[-3.2+j*.29,2.31-j*.14,1.38],[-3+j*.29,2.27-j*.14]],PALE if j%2 else steel)
+			for s in [-1,1]:
+				sweep([Vector3(s*1.72,.8,1.62),Vector3(s*1.18,-.82,2.35),Vector3(s*.3,-2.27,2.21)],[.26,.2,.04],trim)
 		_:
 			var index:=ITEMS.find(name_of)-9
 			for i in 12:
@@ -287,3 +309,49 @@ func missile(style:String,jewel:String):
 	box(x,y,2.25,.4,.4,10,PALE)
 	sweep([Vector3(x,y,6.3),Vector3(x,y,6.75),Vector3(x,y,8.1)],[.27,.83,.01],jewel,4,.55)
 	for s in [-1,1]:box(x+s*.41,y,-2,.48,1.08,2.17,GOLD)
+
+# Small independent meshes also used by the Pack and ground drops.
+func relic(key:String):
+	match key:
+		"Hermes Boots":
+			spindle(0,0,[[-3.6,1.84,1.25],[-1.6,1.47],[2.1,1.97]],"7b3831")
+			spindle(0,0,[[1.5,2.07],[2.26,2.22]],GOLD)
+			spindle(0,1.14,[[-3.69,2,1.69],[-2.91,2],[-1.55,1.26]],GOLD)
+			for s in [-1,1]:pinion(s)
+		"Skeleton Head":
+			spindle(0,0,[[-2.1,1.74,.87],[-.48,3.21],[1.6,3.25],[3.1,2.34],[3.71,.83]],"e7d7b1")
+			for s in [-1,1]:
+				box(s*1.34,.2,2.29,1.84,1.62,1.22,INK,-s*.24)
+				box(s*1.34,.11,2.93,.66,.46,.21,"68efda")
+				box(s*2.26,-1.13,1.61,1.25,.78,1.24,"ba986d",s*.19)
+			box(0,-1.09,2.38,.76,.91,.46,INK,.78)
+			for i in 5:box((i-2)*.71,-2.31,1.36,.63,1.68,.96,"f4e9c8")
+		"Star Cloak":
+			spindle(0,0,[[-3.74,4.41,.4],[-.8,3.11],[2.1,2.7],[3.01,1.17]],"433878")
+			spindle(0,0,[[-3.95,4.49,.41],[-3.49,4.4]],EDGE)
+			star(Vector3(0,0,1.51),1.97)
+		"Briar Heart":
+			for s in [-1,1]:
+				sweep([Vector3(0,-3,0),Vector3(1.52*s,.91,0),Vector3(1.23*s,2.81,0)],[.21,2.1,.86],"be2947")
+				sweep([Vector3(0,-3.3,1),Vector3(3.44*s,-.47,1.24),Vector3(3.95*s,3.47,0)],[.36,.66,.03],"99ae66")
+		"Gale Feather":
+			for s in [-1,1]:
+				for j in 5:
+					sweep([Vector3(0,j-3,0),Vector3(1.47*s,j-2,0),Vector3((2.44-j*.33)*s,j+.29,0)],[.25,.74,.01],"88d7cb" if s>0 else "38718f",6,.4)
+			sweep([Vector3(0,-4.21,.41),Vector3(0,4.21,.41)],[.31,.08],EDGE)
+		"Delver’s Seal":
+			for j in 8:
+				var a:=TAU*j/8.
+				box(sin(a)*3,cos(a)*3,0,2.59,1.5,1.16,GOLD,-a)
+			box(0,0,0,4.22,4.22,1.72,IRON,.785)
+			box(0,0,1,2.55,2.55,.63,EDGE,.785)
+			box(0,0,1.4,1.4,1.4,.32,"41908b",.785)
+
+func star(p:Vector3,size:float):
+	for axis in [Vector3.UP,Vector3.RIGHT*.69]:
+		sweep([p-axis*size,p,p+axis*size],[.01,.27*size,.01],"fff4be",5)
+
+func pinion(s:int):
+	for j in 3:
+		sweep([Vector3(s*1.69,-.61,0),Vector3(s*2.65,.13+j*.46,-1),Vector3(s*(4.-.48*j),.68+1.21*j,-2.4)],[.38,.58,.015],EDGE if j==0 else "fff1cf",6,.64)
+	box(s*2,0,0,1.12,1.43,1.43,GOLD,.78)

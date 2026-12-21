@@ -21,7 +21,7 @@ func run():
 	for n in 10000:
 		var what=r.reward(n/10000.)
 		counts[what]=counts.get(what,0)+1
-	assert(counts=={"":8200,"gear":700,"accessory":100,"crystal":200,"supply":800})
+	assert(counts=={"":8200,"gear":550,"relic":150,"cosmetic":100,"crystal":200,"supply":800})
 	print("PASS accessory models, stats, slots and drop thresholds")
 	for z in 5:
 		g.depths[z]=2
