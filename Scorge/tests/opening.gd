@@ -31,6 +31,7 @@ func run():
 		g=launch()
 		intro=g.get_node("Interface/Opening")
 		await process_frame
+		intro._process(.4)
 		var button=g.ui.find_children("*","Button",true,false)[0]
 		var at=button.get_global_rect().get_center()
 		for state in [true,false]:

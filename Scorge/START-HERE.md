@@ -1,6 +1,13 @@
-# Scorge 0.20 • Ashgate
+# Scorge 0.21 • Ashgate
 
 The clear banner waits until every monster on the floor has been defeated or tamed. If a hunter escapes, clearing all remaining foes awards one potion and no perk progress. Press R in Stonehaven to inspect your rivals and field journal.
+
+### The gate at dusk • 0.21
+
+- Launch the project or run Stonehaven directly to see the knight at the ruined gate. The intro waits for the first rendered frame, plays the opening chord and fades into character selection. After the opening beat, click or press Space, Enter or Escape to skip.
+- Click an occupied slot for Load or Delete. Dead hardcore characters offer their memorial instead of Load. Confirm permanent deletion on a second screen or cancel to keep the character. Versions 0.20 and 0.21 share saves. Deleting removes the selected world and its local backup in both builds. Older imports stay separate.
+- Newly generated ordinary floors roll independently for a shrine (42%), abandoned camp (28%) and pact ledger (34%). Supply piles vary by room. Raised crystal platforms appear only at active camps and guardian arenas.
+- Plates favor traveled passages. Fire jets and lances fire across routes from straight walls with two clear tiles ahead. Trap mounts stay at least seven tiles apart. Previously saved floors retain their original generation rules.
 
 ## Ashgate visual standard
 
@@ -8,7 +15,7 @@ The clear banner waits until every monster on the floor has been defeated or tam
 - All 25 creature families use the same lighting and surface treatment. The vault spider has layered shell plates, a forked horn and asymmetric damage. Its appearance seed determines whether it has a brass foreleg. Taming preserves its appearance.
 - All five regions use 3D scenery along their borders, chipped stone surfaces and pools of light below braziers. The region menu, save selection and Pack render models directly. Stonehaven uses weathered masonry and warmer daylight.
 - Automatic lighting uses daylight in town and candlelight on expeditions. F4 selects automatic lighting, daylight or candlelight. The preference persists locally. Scroll closer for an inspection view, down to camera size 5.
-- On first launch, 0.20 copies 0.15–0.19 characters into separate empty slots. Existing 0.20 saves take priority. The old files are left in place. The [0.19 rollback branch](https://github.com/pokeninja2828/scourge/tree/rollback/0.19) opens the earlier saves. Progress made in either version stays with that version after migration.
+- On first launch, 0.21 copies 0.15–0.19 characters into separate empty slots. Existing 0.20 and 0.21 saves take priority. The old files are left in place. The [0.19 rollback branch](https://github.com/pokeninja2828/scourge/tree/rollback/0.19) opens the earlier saves. Progress made in either version stays with that version after migration.
 
 ## Corin’s delivery and the old practice hall
 
@@ -42,18 +49,18 @@ Creature families use improved eyes, muzzles, wings, horns, claws, legs and tail
 
 ## Opening sequence
 
-Launch the game with F5. A gold Scorge wordmark and hovering crystal emerge from a dark background with an original five-note chime. The logo fades away, then the character slots and Stonehaven music fade in. The entire opening lasts 4.12 seconds. Click, tap, or press Space, Enter or Esc to skip. Returning to Characters within the same session goes straight to the slots. This patch shares the 0.15 save directory and slot names.
+Launch the game with F5. A gold Scorge wordmark and hovering crystal emerge from a dark background with an original five-note chime. The logo fades away, then the character slots and Stonehaven music fade in. The entire opening lasts 4.12 seconds. Click, tap, or press Space, Enter or Esc to skip. Returning to Characters within the same session goes straight to the slots. This build shares the 0.20 save directory and slot names.
 
 ## Confirm the running copy
 
-Look for **Scorge 0.20** in Godot and **v0.20** on character selection, in Stonehaven or on the expedition pause screen. The Godot Output panel prints the running project path. This build has separate 0.20 slots. Characters in earlier releases are copied into empty slots only. Keep your previous folder.
+Look for **Scorge 0.21** in Godot and **v0.21** on character selection, in Stonehaven or on the expedition pause screen. The Godot Output panel prints the running project path. This build has separate 0.21 slots. Characters in earlier releases are copied into empty slots only. Keep your previous folder.
 
 ## Play on PC
 
 1. Extract the whole archive into a new folder. Keep your earlier project if you want to compare builds.
-2. Open Godot 4.8 Standard. Choose Import, then Scorge-0.20/project.godot.
+2. Open Godot 4.8 Standard. Choose Import, then Scorge-0.21/project.godot.
 3. Wait for the art import to finish. Press F5, Fn + F5 or the play triangle in the top right. The menu and levels are built at runtime.
-4. Pick a character slot. On the same computer version 0.20 copies existing 0.15–0.19, 0.14, 0.13.1, 0.13, 0.12.1 or 0.12 worlds into unused slots, with 0.11, 0.10, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4 and 0.3 as fallbacks. Resume returns you to the expedition. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
+4. Pick a character slot. On the same computer version 0.21 copies existing 0.15–0.19, 0.14, 0.13.1, 0.13, 0.12.1 or 0.12 worlds into unused slots, with 0.11, 0.10, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4 and 0.3 as fallbacks. Resume returns you to the expedition. If your previous Stonehaven save is available, slot one offers a copy of its warrior, bank, depths and sword bonus. Slots two and three are available for fresh starts.
 5. Try Regular mode first. Use WASD to walk through Stonehaven. Approach a shopkeeper and press E, or press Esc for the town menu. Take a contract with Q. Use M or the central portal to choose the Caverns. The field guide is available in town and on the character screen.
 
 ## Exploring Stonehaven
@@ -62,13 +69,13 @@ Look for **Scorge 0.20** in Godot and **v0.20** on character selection, in Stone
 - Six striped market counters use Mara’s existing merchant service. Approach from the front and press E. Before restoration they point to Town Hall. They share stock and prices. The nearest eligible interaction wins when a stall overlaps Vale’s reach.
 - Orchard plots, hay bales, flower beds, a well, cobbled paths and a moat frame the avenue. The south bridge and castle are scenery. The existing world map and crystal rules still govern travel.
 - A wider zoom range and F2 let players inspect town without the HUD. Shopkeepers remain at their posts. Only rescued people walk the streets. Storage is on the southeast street.
-- The 0.20 build copies prior saves into empty slots, beginning with 0.15–0.19. Extraction and rival progression are unchanged.
+- The 0.21 build copies prior saves into empty slots, beginning with 0.15–0.19. Extraction and rival progression are unchanged.
 
 ## Hunting a rival
 
 Check the entrance for a fallen scout and press E near the flag. Match its color to the hunter. After four hits, watch for a learned defense. A hunter who reaches the stairs can return mutated. A hunter who kills you can gain a crown and carry your weapon into a tenth-floor fight. Look for the crowned standards in occupied regions.
 
-## Playing 0.20
+## Playing 0.21
 
 - **T** locks on to a visible enemy near your aim. Press again to release. Breaking sight also releases the lock.
 - **Space** rolls through a crowd. Tap it four times to escape a grip. A standard bow shot needs 6 stamina. A full draw needs 16 stamina and 10 MP.

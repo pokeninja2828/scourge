@@ -89,56 +89,15 @@ func btn(p: Node, title: String, fn: Callable, highlight:=false, wide:=false, he
 	p.add_child(b)
 	return b
 
-func backdrop(show_pair:bool):
+func backdrop(show_title:bool):
 	var art := TextureRect.new()
 	art.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	g.ui.add_child(art)
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# One static 3D view per menu page. Keep the world and the main RNG untouched.
-	var stage=Wardrobe.studio(art,Vector2i(640,360),Vector3(-1.04,1.04,-9.35),5.65,false)
-	var cam:=stage.get_camera_3d()
-	cam.look_at_from_position(Vector3(-1.04,9.04,2.65),Vector3(-1.04,1.04,-9.35))
-	cam.environment.ambient_light_energy=.26
-	cam.environment.ambient_light_color=Color("8884ab")
-	var sun=stage.get_child(1)
-	sun.light_color=Color("89caff")
-	sun.light_energy=.48
-	sun.shadow_enabled=true
-	var floor_mesh:=MeshInstance3D.new()
-	floor_mesh.mesh=PlaneMesh.new()
-	floor_mesh.mesh.size=Vector2(46,46)
-	var floor_mat:=ShaderMaterial.new()
-	floor_mat.shader=preload("res://art/courtyard.gdshader")
-	floor_mesh.material_override=floor_mat
-	stage.add_child(floor_mesh)
-	var courtyard:=Node3D.new()
-	stage.add_child(courtyard)
-	preload("res://scripts/masonry.gd").castle(courtyard)
-	for side in [-1,1]:
-		var lamp:=OmniLight3D.new()
-		lamp.position=Vector3(side*2.24,2.26,-11.3)
-		lamp.light_color=Color("ff8537")
-		lamp.light_energy=3.1
-		lamp.omni_range=5.2
-		stage.add_child(lamp)
-		Art.halo(courtyard,lamp.position,3.4,lamp.light_color)
-	if not show_pair:
-		art.texture=stage.get_texture()
-		art.modulate=Color("878392")
-		return
-	var hero:=preload("res://scripts/figure.gd").new()
-	stage.add_child(hero)
-	hero.dress({"job":0,"kind":0,"gear":[{"slot":0,"name":"Shortsword","rank":0,"title":"","elem":"","unique":0},{"slot":1,"name":"Helm","rank":0,"title":"","elem":"","unique":0},{"slot":2,"name":"Cuirass","rank":0,"title":"","elem":"","unique":0},{"slot":3,"name":"Greaves","rank":0,"title":"","elem":"","unique":0}]})
-	hero.position=Vector3(.06,0,-9.04)
-	hero.animate(.21,Vector2.ZERO,Vector2(.34,1))
-	Art.shadow(hero).position.y=.02
-	var bug:=preload("res://scripts/beast.gd").new()
-	stage.add_child(bug)
-	bug.build({"kind":21,"seed":416,"stage":0,"path":-1})
-	bug.animate(.4,Vector2(1.79,-9.19),Vector2(-.52,1))
-	art.texture=stage.get_texture()
+	art.texture=preload("res://art/ashgate.webp")
+	if not show_title:art.modulate=Color("777784")
 
 func region_badge(parent:Control,region:int,pixels:int):
 	var badge:=TextureRect.new()
@@ -152,10 +111,10 @@ func region_badge(parent:Control,region:int,pixels:int):
 	preload("res://scripts/traces.gd").border(base,Vector3.ZERO,region,0,1.)
 	badge.texture=studio.get_texture()
 
-func page(show_pair:=false):
+func page(show_title:=false):
 	g.active=false
 	g.clear_scene()
-	backdrop(show_pair)
+	backdrop(show_title)
 	tab=""
 
 func profiles(play_theme:=true):
@@ -178,14 +137,66 @@ func profiles(play_theme:=true):
 		if save.load_slot(g.path_for(i)):
 			var entry = row(menu)
 			Wardrobe.preview(entry,save.d,70,70,-.28,false)
+			var portrait:=Button.new()
+			portrait.flat=true
+			entry.get_child(-1).add_child(portrait)
+			portrait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			portrait.pressed.connect(slot_actions.bind(i))
 			var state := "Memorial" if save.d.dead else ("Resume" if save.d.snapshot else "Stonehaven")
-			btn(entry,"%s   /   %s   •   Lv %d\n%s   ·   %s"%[save.d.name,R.CLASSES[save.d.job],save.d.level,state,"Hardcore" if save.d.hard else "Regular"],g.select_slot.bind(i),false,true,69)
+			btn(entry,"%s   /   %s   •   Lv %d\n%s   ·   %s"%[save.d.name,R.CLASSES[save.d.job],save.d.level,state,"Hardcore" if save.d.hard else "Regular"],slot_actions.bind(i),false,true,69)
 		elif i==0 and g.legacy():
 			btn(menu,"Import 0.2 warrior   /   Create a copy",g.select_slot.bind(i),false,true,62)
 		else:
 			btn(menu,"+    New character    /    Slot %d"%(i+1),create.bind(i),false,true,62)
 	text(menu,"F4    •    Auto   /   Daylight   /   Candlelight",14,MUTED)
 	btn(menu,"Field guide",guide)
+
+func slot_signature(path:String)->Array:
+	var stamps:=[]
+	for suffix in ["",".bak",".tmp"]:
+		stamps.append(FileAccess.get_sha256(path+suffix) if FileAccess.file_exists(path+suffix) else "-")
+	return stamps
+
+func slot_actions(index:int,confirm:=false):
+	var save:=R.new()
+	var path:String=g.path_for(index)
+	if not save.load_slot(path):
+		profiles()
+		return
+	page(true)
+	var menu=g.panel(Vector2(54,90),490)
+	text(menu,"STONEHAVEN    /    SLOT %d"%(index+1),15,GOLD)
+	text(menu,save.d.name,32)
+	text(menu,"%s    •    Lv %d    •    %s"%[R.CLASSES[save.d.job],save.d.level,"Hardcore" if save.d.hard else "Regular"],18,MINT)
+	if confirm:
+		text(menu,"Are you sure?",26,RED)
+		text(menu,"Permanently delete this character, their gear, companions and world? This cannot be undone.",18)
+		btn(menu,"Cancel",slot_actions.bind(index))
+		btn(menu,"Delete permanently",erase_slot.bind(index,slot_signature(path)))
+	else:
+		Wardrobe.preview(menu,save.d,150,160,-.28,false)
+		btn(menu,"View memorial" if save.d.dead else "Load",g.select_slot.bind(index))
+		btn(menu,"Delete",slot_actions.bind(index,true))
+		btn(menu,"Back",profiles)
+
+func erase_slot(index:int,expected:Array):
+	if index not in range(3):return
+	var path:String=g.path_for(index)
+	var ok:=slot_signature(path)==expected
+	if ok:
+		# Prevent automatic imports of older versions after an intentional deletion.
+		var marker:=FileAccess.open(path+".archived",FileAccess.WRITE)
+		ok=marker!=null
+		if ok:
+			marker.store_line("deleted")
+			marker.close()
+	for suffix in [".tmp",".bak",""]:
+		if ok and FileAccess.file_exists(path+suffix):
+			ok=DirAccess.remove_absolute(path+suffix)==OK
+	profiles()
+	if not ok:
+		var box=g.panel(Vector2(562,90),405)
+		text(box,"Deletion stopped. The save changed or could not be removed.",18,RED)
 
 func voice_controls(box:Control,settings:Dictionary,save:bool):
 	var group:=row(box)

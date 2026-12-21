@@ -198,7 +198,7 @@ func brazier(p: Vector3):
 		prism(p+Vector3(.163*cos(a),.92,.163*sin(a)),.096,.19+.19*absf(sin(a*2.)),0,flame,5,a,true,Vector2.ONE,Vector3(.06*cos(a),0,.06*sin(a)))
 	lamps.append(p+Vector3.UP*1.2)
 
-func build(root: Node3D,tiles: Dictionary,walls: Dictionary,index: int,look:=0):
+func build(root: Node3D,tiles: Dictionary,walls: Dictionary,index: int,look:=0,show_dais:=true):
 	variant=look
 	var colors:=palette(index,look)
 	zone = index
@@ -241,12 +241,13 @@ func build(root: Node3D,tiles: Dictionary,walls: Dictionary,index: int,look:=0):
 				var rock := p+Vector3(rng.randf_range(-.29,.29),h+.08,rng.randf_range(-.29,.29))
 				prism(rock,.11,.07,.07,rim.darkened(.28),5,j*.5)
 		count += 1
-	var center := Vector3(15,0,15)
-	for i in 4:
-		prism(center+Vector3.UP*.16*i,.83-i*.138,.16,.78-i*.138,rim if i%2==0 else dark,8,PI/8)
-	band(center+Vector3.UP*.035,1.42,.044,Color("3d998a"))
-	for i in 8:
-		prism(center+Vector3.UP*.04+Vector3.RIGHT.rotated(Vector3.UP,i*PI/4)*1.44,.095,.035,.06,Color("78eed3"),4,0,true)
+	if show_dais:
+		var center := Vector3(15,0,15)
+		for i in 4:
+			prism(center+Vector3.UP*.16*i,.83-i*.138,.16,.78-i*.138,rim if i%2==0 else dark,8,PI/8)
+		band(center+Vector3.UP*.035,1.42,.044,Color("3d998a"))
+		for i in 8:
+			prism(center+Vector3.UP*.04+Vector3.RIGHT.rotated(Vector3.UP,i*PI/4)*1.44,.095,.035,.06,Color("78eed3"),4,0,true)
 	for side in [-1,1]:
 		brazier(Vector3(25+side,0,25))
 	for tool in [stone,fire]:

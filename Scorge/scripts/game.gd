@@ -166,6 +166,7 @@ func _ready():
 	load_art()
 	lodge.attach(self)
 	import_worlds()
+	opening=opening or get_tree().current_scene==self
 	lodge.profiles(not opening)
 	if opening:
 		var intro=preload("res://scripts/opening.gd").new()
@@ -244,7 +245,7 @@ func import_worlds():
 			old.store(target)
 
 func legacy()->bool:
-	return FileAccess.file_exists("user://stonehaven.cfg")
+	return not FileAccess.file_exists(path_for(0)+".archived") and FileAccess.file_exists("user://stonehaven.cfg")
 
 func select_slot(i:int):
 	slot=i
@@ -432,7 +433,7 @@ func enter(index:int,restoring:=false):
 	apply_art(true)
 	boss = depths[index] % 10 == 0
 	audio.scene(6 if boss else region+1+(6 if depths[index]%2==0 else 0))
-	layout_version=d.snapshot.get("layout",4) if restoring else 6
+	layout_version=d.snapshot.get("layout",4) if restoring else 7
 	tiles = Layout.generate(rng,region,boss,layout_version)
 	camp_room=not boss and (d.snapshot.camp if restoring else randf()<camp_chance(d.misses[region]))
 	if camp_room:
@@ -474,7 +475,7 @@ func enter(index:int,restoring:=false):
 			var edge: Vector2i = cell+offset
 			if not tiles.has(edge):
 				walls[edge] = true
-	Scenery.new().build(dungeon,tiles,walls,index,scenery_id)
+	Scenery.new().build(dungeon,tiles,walls,index,scenery_id,boss or camp_room or layout_version<7)
 	for n in 5:
 		block(xyz(Vector2(Layout.EXIT)+Vector2(0,n*.23-.46),.04+n*.07),Vector3(1.45,.09,.22),GOLD.darkened(n*.1),true)
 	
@@ -511,14 +512,16 @@ func enter(index:int,restoring:=false):
 	if not boss:
 		for n in 10:
 			var location:Vector2=candidates.pop_at(rng.randi_range(0,candidates.size()-1))
-			if n<(2 if layout_version>=6 else 4) and spaced(location):add_machine(location,Vector2.DOWN,Trap.Type.PLATE,0.)
+			if layout_version<7 and n<(2 if layout_version>=6 else 4) and spaced(location):add_machine(location,Vector2.DOWN,Trap.Type.PLATE,0.)
 	if restoring:shrine_used=d.snapshot.get("used",{}).duplicate()
 	if not boss:
 		for kind in 3:
 			var at:Vector2=candidates.pop_at(rng.randi_range(0,candidates.size()-1))
+			if layout_version>=7 and kind<2 and not feature(kind,[42,28][kind]):continue
 			if kind==2 and not has_survivor(floor_seed):continue
 			if not shrine_used.has(kind):landmark(kind,at)
-		place_wall_traps(candidates)
+		if layout_version<7:place_wall_traps(candidates)
+		else:route_traps(candidates)
 	if restoring:
 		seen=d.snapshot.seen.duplicate()
 		warp.visible=d.snapshot.camp
@@ -530,7 +533,7 @@ func enter(index:int,restoring:=false):
 	if d.ambush and not boss and not hunter_used:
 		var local:=record.rivals(region,"Hunter")
 		if local:make_enemy(hunter_point(candidates),local.pick_random())
-	if not boss:
+	if not boss and (layout_version<7 or feature(3,34)):
 		pact=d.snapshot.get("pact",{}).duplicate()
 		if not pact:
 			var point:=Vector2(Layout.START)+Vector2(1.55,-1.55)
@@ -652,6 +655,49 @@ func spaced(at:Vector2)->bool:
 	for machine in trap_plates:
 		if machine.cell.distance_to(at)<7.:return false
 	return true
+
+func feature(key:int,chance:int)->bool:
+	return hash([floor_seed,key])%100<chance
+
+func route_traps(candidates:Array):
+	# Rebuild traffic from the seed even when a landmark has already been looted.
+	var traffic:={}
+	for goal in [Layout.EXIT,Layout.CAMP,Vector2i(25,5),Vector2i(5,25)]:
+		if not tiles.has(goal):continue
+		for cell in nav.get_id_path(Layout.START,goal):
+			traffic[cell]=traffic.get(cell,0)+1
+	var open:={}
+	for at in candidates:
+		if at.distance_to(Layout.EXIT)>2.5 and at.distance_to(Layout.START)>6.:open[at]=true
+	var plates:=[]
+	var jets:=[]
+	for at:Vector2i in open:
+		var degree:=0
+		for axis:Vector2i in [Vector2i.DOWN,Vector2i.UP,Vector2i.RIGHT,Vector2i.LEFT]:
+			if tiles.has(at-axis):
+				degree+=1
+				continue
+			var side:=Vector2i(-axis.y,axis.x)
+			if not tiles.has(at+side) or not tiles.has(at-side):continue
+			if not open.has(at+axis) or not open.has(at+axis*2):continue
+			var weight:=0
+			for n in 3:
+				var target:=at+axis*n
+				if traffic.has(target):
+					weight+=3
+					if traffic.has(target+side) or traffic.has(target-side):weight+=4
+			jets.append([weight*100+hash([floor_seed,at,axis])%100,at,axis])
+		if degree>=3 or (degree==2 and (tiles.has(at+Vector2i.UP) and tiles.has(at+Vector2i.DOWN) or tiles.has(at+Vector2i.LEFT) and tiles.has(at+Vector2i.RIGHT))):
+			plates.append([traffic.get(at,0)*500+(4-degree)*100+hash([floor_seed,at])%100,at,Vector2i.DOWN])
+	for pool in [jets,plates]:
+		pool.sort_custom(func(a,b):return a[0]>b[0])
+		var count:=0
+		for option in pool:
+			if not spaced(Vector2(option[1])):continue
+			var mode:=Trap.Type.PLATE if pool==plates else (Trap.Type.FIRE if count%2 else Trap.Type.LANCES)
+			add_machine(Vector2(option[1]),Vector2(option[2]),mode,fmod(count*1.43,Trap.PERIOD))
+			count+=1
+			if count==(2 if mode==Trap.Type.PLATE else 4):break
 
 func place_wall_traps(candidates:Array):
 	# Reserve the entire firing lane. No walls, camp, loot sites or intersecting jets.

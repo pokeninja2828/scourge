@@ -51,3 +51,7 @@ Use Ashgate as the baseline for new assets. Keep readable, faceted silhouettes, 
 The base humanoid proportions, sword pose and plated spider come from the approved playable study. Face, headwear and helmet meshes inherit the head joint transform. Fit the boots to the contact plane and check weapons in motion. Use the rig's appearance seed for creature variation. Keep visual changes independent of combat radii and world generation.
 
 Check the model in Stonehaven and at zooms 5, 13 and 22 in a dungeon. F4 cycles automatic, daylight and candlelight. Check the Pack, save selection and conversation portraits before publishing.
+
+0.21 • The gate at dusk
+
+Original AI-assisted title illustration in art/ashgate.webp. Moonlit fortress, fire and a lone knight. The logo and crest are separate layers in opening.gd. The title illustration is also used behind the character menus. Gameplay models remain unchanged.

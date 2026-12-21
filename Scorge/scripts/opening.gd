@@ -6,6 +6,8 @@ const MINT=Color("89ffe4")
 const END=4.12
 var music
 var tone:=AudioStreamPlayer.new()
+var painting:=TextureRect.new()
+var started:=false
 var veil:=ColorRect.new()
 var ink:=ShaderMaterial.new()
 var elapsed:=0.
@@ -22,7 +24,13 @@ func _ready():
 	veil.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	add_child(veil)
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# This inset draws above the veil but fades with it.
+	painting.texture=preload("res://art/ashgate.webp")
+	painting.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	painting.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	painting.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	painting.modulate.a=0.
+	add_child(painting)
+	painting.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(mark)
 	mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mark.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -32,17 +40,25 @@ func _ready():
 	for i in 46:motes.append(Vector3(rng.randf_range(-480,480),rng.randf_range(-176,201),rng.randf_range(.4,1.)))
 	add_child(tone)
 	tone.stream=CHORD
+	if DisplayServer.get_name()=="headless":begin()
+	else:RenderingServer.frame_post_draw.connect(begin,CONNECT_ONE_SHOT)
+
+func begin():
+	started=true
 	if music.sound:tone.play()
 
 func _input(event):
 	if not is_visible_in_tree():return
 	if (event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_SPACE,KEY_ENTER,KEY_ESCAPE,KEY_KP_ENTER]) or (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed):
-		if skipping<0.:skipping=0.
+		if elapsed>.35 and skipping<0.:skipping=0.
 	if event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch or event is InputEventJoypadButton:
 		get_viewport().set_input_as_handled()
 
 func _process(dt):
+	if not started:return
+	if DisplayServer.get_name()!="headless":dt=minf(dt,.067)
 	elapsed+=dt
+	painting.modulate.a=smoothstep(0.,1.05,elapsed)*(1.-smoothstep(2.72,3.28,elapsed))
 	if skipping>=0.:
 		skipping+=dt
 		tone.volume_db=-54.*smoothstep(0.,.19,skipping)
@@ -60,7 +76,7 @@ func paint(c:Control):
 	var alpha:=smoothstep(.14,1.15,t)*(1.-smoothstep(2.43,3.15,t))
 	if alpha<=0.:return
 	c.modulate.a=alpha
-	var scale_factor:=minf(size.x/1280.,size.y/720.)*(.973+.027*smoothstep(.06,2.9,t))
+	var scale_factor:=minf(size.x/1280.,size.y/720.)*.84*(.973+.027*smoothstep(.06,2.9,t))
 	c.draw_set_transform(size*.5,0.,Vector2.ONE*scale_factor)
 	for p in motes:
 		var center:=Vector2(p.x+sin(t+p.y)*5.,p.y-t*p.z*13.)

@@ -93,6 +93,7 @@ func run():
 	await button(g,"Field guide")
 	await button(g,"Return")
 	await button(g,"Resume")
+	await button(g,"Load")
 	assert(g.active)
 	print("PASS real mouse and keyboard events, menus, spell, dodge, camp, quit, guide and resume")
 	g.queue_free()

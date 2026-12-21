@@ -259,6 +259,10 @@ func run():
 	assert(g.lodge.tab=="World map")
 	g.enter(0)
 	assert(g.enemies.any(func(e):return e.get("skin",-1)==0))
+	for attempt in 40:
+		if g.pact and g.wilds.supplies:break
+		g.enter(0)
+		await process_frame
 	assert(g.wilds.supplies.size()>0)
 	var supply=g.wilds.supplies[0]
 	var coins=g.d.cash

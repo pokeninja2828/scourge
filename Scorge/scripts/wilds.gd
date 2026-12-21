@@ -43,6 +43,9 @@ func place(game,walls):
 		var room:=Vector2(5+(i%3)*10,5+floori(i/3.)*10)
 		if i==4 or g.boss:continue
 		var at:=room+Vector2(-1.45,1.17)
+		if g.layout_version>=7:
+			if i==0 or not g.feature(10+i,32):continue
+			if g.trap_plates.any(func(t):return t.cell.distance_to(at)<3.):continue
 		if g.tiles.has(Vector2i(at.round())) and not g.shrine_used.has(10+i):
 			var stack=preload("res://scripts/masonry.gd").prop(g.dungeon,g.xyz(at),2)
 			supplies.append({"node":stack,"pos":at,"key":10+i})

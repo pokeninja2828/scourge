@@ -1,12 +1,19 @@
 # SCORGE — Master Game Design & Development Plan
 
-**Revision 0.20 · December 20, 2026 · Creative director Aydin**
+**Revision 0.21 · December 21, 2026 · Creative director Aydin**
 
 Scorge is a playable single-player Godot project. The build notes below describe the current implementation. Sections A–L preserve the broader design, including future goals. Open decisions remain open. When an older design description conflicts with the current build, this revision takes precedence.
 
-## Current build • 0.20
+## Current build • 0.21
 
 Import `Scorge/project.godot` in Godot 4.8 and press F5. Check the version on the character screen. The browser build is an earlier prototype. The GitHub repository is named `pokeninja2828/scourge`. The in-game name remains **Scorge**.
+
+### The gate at dusk • 0.21
+
+- Launch the project or run Stonehaven directly to see the knight at the ruined gate. The intro waits for the first rendered frame, plays the opening chord and fades into character selection. After the opening beat, click or press Space, Enter or Escape to skip.
+- Click an occupied slot for Load or Delete. Dead hardcore characters offer their memorial instead of Load. Confirm permanent deletion on a second screen or cancel to keep the character. Versions 0.20 and 0.21 share saves. Deleting removes the selected world and its local backup in both builds. Older imports stay separate.
+- Newly generated ordinary floors roll independently for a shrine (42%), abandoned camp (28%) and pact ledger (34%). Supply piles vary by room. Raised crystal platforms appear only at active camps and guardian arenas.
+- Plates favor traveled passages. Fire jets and lances fire across routes from straight walls with two clear tiles ahead. Trap mounts stay at least seven tiles apart. Previously saved floors retain their original generation rules.
 
 ### Ashgate visual standard
 
@@ -14,7 +21,7 @@ Import `Scorge/project.godot` in Godot 4.8 and press F5. Check the version on th
 - All 25 creature families use the same lighting and surface treatment. The vault spider has layered shell plates, a forked horn and asymmetric damage. Its appearance seed determines whether it has a brass foreleg. Taming preserves its appearance.
 - All five regions use 3D scenery along their borders, chipped stone surfaces and pools of light below braziers. The region menu, save selection and Pack render models directly. Stonehaven uses weathered masonry and warmer daylight.
 - Automatic lighting uses daylight in town and candlelight on expeditions. F4 selects automatic lighting, daylight or candlelight. The preference persists locally. Scroll closer for an inspection view, down to camera size 5.
-- On first launch, 0.20 copies 0.15–0.19 characters into separate empty slots. Existing 0.20 saves take priority. The old files are left in place. The [0.19 rollback branch](https://github.com/pokeninja2828/scourge/tree/rollback/0.19) opens the earlier saves. Progress made in either version stays with that version after migration.
+- On first launch, 0.21 copies 0.15–0.19 characters into separate empty slots. Existing 0.20 and 0.21 saves take priority. The old files are left in place. The [0.19 rollback branch](https://github.com/pokeninja2828/scourge/tree/rollback/0.19) opens the earlier saves. Progress made in either version stays with that version after migration.
 
 ### Corin’s delivery and the old practice hall
 
@@ -48,7 +55,7 @@ Creature families use improved eyes, muzzles, wings, horns, claws, legs and tail
 
 ### Opening sequence
 
-Launch the game with F5. A gold Scorge wordmark and hovering crystal emerge from a dark background with an original five-note chime. The logo fades away, then the character slots and Stonehaven music fade in. The entire opening lasts 4.12 seconds. Click, tap, or press Space, Enter or Esc to skip. Returning to Characters within the same session goes straight to the slots. This patch shares the 0.15 save directory and slot names.
+Launch the game with F5. A gold Scorge wordmark and hovering crystal emerge from a dark background with an original five-note chime. The logo fades away, then the character slots and Stonehaven music fade in. The entire opening lasts 4.12 seconds. Click, tap, or press Space, Enter or Esc to skip. Returning to Characters within the same session goes straight to the slots. This build shares the 0.20 save directory and slot names.
 
 ### Stonehaven market square
 
@@ -697,7 +704,7 @@ Retro chiptune soundtrack. Unique region music and recognizable, calmer Stonehav
 
 ## M. Technical architecture and build history
 
-The project uses Godot 4.8, GDScript, the Compatibility renderer, generated low-poly meshes, original audio and a camera-relative 2.5D presentation. Versioned character saves use local ConfigFile records with backups. The 0.15 save prefix is `scorge15-`. Missing slots import prior saves in descending version order. Existing snapshots keep their generator version. New ordinary floors use layout 6.
+The project uses Godot 4.8, GDScript, the Compatibility renderer, generated low-poly meshes, original audio and a camera-relative 2.5D presentation. Versioned character saves use local ConfigFile records with backups. The 0.21 save prefix is `scorge20-`. Missing slots import prior saves in descending version order. Existing snapshots keep their generator version. New ordinary floors use layout 7.
 
 ### M.1 Proposed architecture principles
 
@@ -786,6 +793,7 @@ Weapon combining, equipment rarity tiers, durability, encumbrance, armor-set bon
 
 - Rev 0.15 (2026-12-20) rebuilds Stonehaven and adds shared merchant counters.
 
+- Rev 0.21 updates title art, launch timing, slot actions and dungeon placement.
 - Rev 0.20 adopts Ashgate throughout the game and isolates imported saves for rollback.
 - Rev 0.19 adds the courier, guided practice floor, one-time delivery and town architecture.
 - Rev 0.18 adds resource cues, movement fixes, loadout comparisons and a paused floor map.
