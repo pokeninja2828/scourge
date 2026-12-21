@@ -68,12 +68,13 @@ static func talk(g,post:Dictionary):
 	var i:int=post.index
 	g.camp_open=true
 	g.lodge.tab="Camp"
-	var box=g.lodge.frame(PEOPLE[i]+"   /   "+ROLE[i])
-	g.lodge.Wardrobe.portrait(box,g.haven.resident([0,3,7,6,4][i]))
-	g.lodge.text(box,TALK[i],17,g.MINT)
+	var box=g.lodge.frame("Expedition camp")
+	var speech=g.lodge.speaker_row(box,g.lodge.Speaker.CAMP+i,PEOPLE[i]+"   •   "+ROLE[i],154)
+	var line=g.lodge.text(speech,TALK[i],18)
+	line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	if TARGET[i]:g.lodge.btn(box,"Open "+TARGET[i],g.lodge.open.bind(TARGET[i]),true)
 	if i==3:
 		if not g.shrine_used.has(9):g.lodge.btn(box,"Restore health, mana and stamina",g.camp_heal,true)
-		else:g.lodge.text(box,"I used my last dressing. Take care out there.")
+		else:g.lodge.text(speech,"I used my last dressing. Take care out there.")
 	if i==4:g.lodge.btn(box,"Train skills",g.lodge.open.bind("Skills"),true)
 	g.lodge.btn(box,"Back to camp",g.lodge.close)

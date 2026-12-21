@@ -395,10 +395,3 @@ func transfers(l):
 			pic.position=Vector2(4,4)
 			pic.size=Vector2.ONE*46
 			pic.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-
-static func portrait(parent:Control,data:Dictionary):
-	var hero:=preview(parent,data,86,86,-.24,false)
-	var view:=hero.get_viewport()
-	var cam:=view.get_camera_3d()
-	cam.size=1.28
-	cam.position.y+=.57

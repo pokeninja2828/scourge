@@ -65,7 +65,7 @@ func idle(dt:float):
 func board_menu():
 	var box=g.lodge.frame("Stonehaven   /   Announcements")
 	g.lodge.tab="Announcements"
-	g.lodge.text(box,"Corin   •   Town courier",19,g.GOLD)
+	var speech=g.lodge.speaker_row(box,g.lodge.Speaker.CORIN,"Corin   •   Town courier")
 	var done:bool=g.d.get("courier_complete",false)
 	if g.d.get("courier_parcel",false):
 		g.d.items[4]+=5
@@ -73,10 +73,10 @@ func board_menu():
 		if g.record.used()>g.record.capacity() or not g.checkpoint():
 			g.d.items[4]-=5
 			g.d.courier_parcel=true
-			g.lodge.text(box,"I’m holding your five rings. Make room in your Pack and try again.",17)
+			g.lodge.text(speech,"I’m holding your five rings. Make room in your Pack and try again.",17)
 			return
 		g.audio.cue("gain")
-	g.lodge.text(box,"Your five rings have been delivered. Fancy another drill?" if done else "Walk the town and finish my drill for five domination rings.",17)
+	g.lodge.text(speech,"Your five rings have been delivered. Fancy another drill?" if done else "Walk the town and finish my drill for five domination rings.",17)
 	g.lodge.btn(box,"Replay the tour   •   Practice only" if done else "Take the courier’s tour",start,true)
 	g.lodge.btn(box,"Quest board",g.lodge.open.bind("Quests"))
 	g.lodge.btn(box,"Rival reports",g.lodge.open.bind("Chronicle"))
@@ -101,16 +101,7 @@ func start():
 	frame.offset_top=-219
 	frame.grow_vertical=Control.GROW_DIRECTION_BEGIN
 	var row=g.lodge.row(box)
-	var image:=TextureRect.new()
-	image.custom_minimum_size=Vector2(134,150)
-	image.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-	row.add_child(image)
-	var v=g.lodge.Wardrobe.studio(image,Vector2i(134,150),Vector3(0,1.79,0),2.03,false)
-	var model:=Figure.new()
-	v.add_child(model)
-	model.dress(look(),99)
-	model.rotation.y=-.34
-	image.texture=v.get_texture()
+	g.lodge.Speaker.mount(row,g.lodge.Speaker.CORIN,154)
 	var text:=VBoxContainer.new()
 	text.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	text.add_theme_constant_override("separation",8)

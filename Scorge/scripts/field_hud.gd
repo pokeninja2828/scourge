@@ -1,4 +1,6 @@
 extends Control
+const Speaker=preload("res://scripts/speaker.gd")
+func _ready():texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 var g
 const INK=Color("100f1c")
 func _process(_dt):
@@ -82,7 +84,7 @@ func _draw():
 	if g.grip>0:caption(point(g.pos,2.4),"Tap SPACE × %d"%g.grip,21,Color("ffdc68"))
 	elif g.silence>0:caption(point(g.pos,2.4),"Silenced  %.1f"%g.silence,18,Color("ed9aff"))
 	if g.rival_time>0 and g.banner_time<=0:
-		var mid:=Vector2(size.x*.5,101)
+		var mid:=Vector2(size.x*.5,105)
 		if g.rival_intro.get("low",false):mid.y=size.y-183
 		var tint:=Color(g.rival_intro.color)
 		var half:=minf(size.x*.24,300.)*smoothstep(0.,.26,4.21-g.rival_time)
@@ -92,9 +94,14 @@ func _draw():
 			var jewel:=mid+Vector2(s*half,7)
 			draw_colored_polygon(PackedVector2Array([jewel+Vector2.UP*14,jewel+Vector2.RIGHT*7,jewel+Vector2.DOWN*14,jewel+Vector2.LEFT*7]),tint)
 			draw_circle(jewel,3.7,INK)
-		if g.rival_time<4.02:
-			caption(mid,g.rival_intro.title,19,tint)
-			caption(mid+Vector2(0,24),g.rival_intro.quote,15,Color("fff0cf"))
+		if g.rival_time<3.96:
+			var p:=mid+Vector2(42,0)
+			Speaker.paint(self,g.rival_intro.portrait,mid-Vector2(half,37),88,tint)
+			caption(p,g.rival_intro.title,18,tint)
+			var font:=ThemeDB.fallback_font
+			var px:=16
+			while px>11 and font.get_string_size(g.rival_intro.quote,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>half*2-114:px-=1
+			caption(p+Vector2(0,24),g.rival_intro.quote,px,Color("fff0cf"))
 	if g.banner_time>0:
 		var pulse:=.74+.26*sin(g.clock*9.)
 		var mid:=Vector2(size.x*.5,99)

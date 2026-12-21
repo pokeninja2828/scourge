@@ -25,6 +25,7 @@ var scroll_y := 0
 var selected := -1
 const Wardrobe=preload("res://scripts/wardrobe.gd")
 var wardrobe:=Wardrobe.new()
+const Speaker=preload("res://scripts/speaker.gd")
 const Portrait=preload("res://scripts/portrait.gd")
 var torso:=0
 var legs:=0
@@ -399,7 +400,19 @@ func frame(heading: String, allow_exit:=true):
 	if allow_exit:btn(top,"Close   ×",close)
 	return inner
 
-func open(which: String, message:="", keep:=false):
+func speaker_row(box:Control,id:int,who:String,pixels:=154)->VBoxContainer:
+	var strip:=row(box)
+	strip.add_theme_constant_override("separation",16)
+	Speaker.mount(strip,id,pixels)
+	var lines:=VBoxContainer.new()
+	lines.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	lines.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	lines.add_theme_constant_override("separation",8)
+	strip.add_child(lines)
+	text(lines,who,20,GOLD)
+	return lines
+
+func open(which: String, message:="", keep:=false, speaker:=-1):
 	if g.active:
 		if which in ["Town Hall","Chronicle","Farm"]:return
 		if which in ["Storage","Trade","Forge"] and not (g.camp_open and (g.protected(g.pos) or g.at_crystal())):return
@@ -411,13 +424,14 @@ func open(which: String, message:="", keep:=false):
 		if g.active and t in ["Farm","Town Hall","Chronicle"]:continue
 		if g.active and (not g.camp_open or g.camp_alarm) and t in ["Forge","Storage","Trade"]:continue
 		btn(tabs,t,open.bind(t),t==which,true)
-	var speech:=row(inner)
-	if message and "   /   " in message:
-		if g.haven.live and g.haven.near>=0:Wardrobe.portrait(speech,g.haven.resident(g.haven.near))
-		elif g.active and g.post_nearby():Wardrobe.portrait(speech,g.haven.resident([0,3,7,6,4][g.post_nearby().index]))
-	status=text(speech,message if message else "%s   /   %s   •   Lv %d   •   %d skill points   •   %d / %d slots"%[d.name,R.CLASSES[d.job],d.level,d.points,r.used(),r.capacity()],15,MINT)
+	if speaker>=0:
+		var speech:=speaker_row(inner,speaker,g.haven.NAMES[speaker]+"   •   "+g.haven.PLACES[speaker],106)
+		status=text(speech,message,17)
+		status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	else:
+		status=text(inner,message if message else "%s   /   %s   •   Lv %d   •   %d skill points   •   %d / %d slots"%[d.name,R.CLASSES[d.job],d.level,d.points,r.used(),r.capacity()],15,MINT)
 	scroll=ScrollContainer.new()
-	scroll.custom_minimum_size=Vector2(1015,432) if which=="Pack" else Vector2(875,405)
+	scroll.custom_minimum_size=Vector2(1015,432) if which=="Pack" else Vector2(875,340 if speaker>=0 else 405)
 	inner.add_child(scroll)
 	stack=VBoxContainer.new()
 	stack.size_flags_horizontal=Control.SIZE_EXPAND_FILL

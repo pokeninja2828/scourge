@@ -323,9 +323,12 @@ func survivor(token:int,region:int,depth:int,zone:String)->Dictionary:
 	look.head=(n/37)%4
 	return {"seed":n,"name":FIRST[n%FIRST.size()]+" "+["Reed","Vale","Fenn","Pike","Hart","Ash"][(n/41)%6],"origin":zone+" "+str(depth),"line":THANKS[region],"look":look,"role":role}
 
-func map():
+func map(greeting:=false):
 	g.lodge.tab="World map"
 	var frame=g.lodge.frame("The Scorge   /   Select a gate")
+	if greeting:
+		var host=g.lodge.speaker_row(frame,8,NAMES[8]+"   •   Gatekeeper",100)
+		g.lodge.text(host,LINES[8],17)
 	for i in 5:
 		var line=g.lodge.row(frame)
 		g.lodge.region_badge(line,i,60)
@@ -339,8 +342,8 @@ func talk():
 	if courier.near():return courier.board_menu()
 	if neighbor:
 		var box=g.lodge.frame(neighbor.name+"   /   "+neighbor.origin)
-		g.lodge.Wardrobe.portrait(box,neighbor.look)
-		g.lodge.text(box,neighbor.line)
+		var speech=g.lodge.speaker_row(box,g.lodge.Speaker.traveler(neighbor),neighbor.name)
+		g.lodge.text(speech,neighbor.line)
 		var quarry=g.record.find_hunter(g.d.get("quarry",-1))
 		if quarry:
 			g.lodge.text(box,"I saw the colors of "+quarry.name+" on the "+g.REGIONS[quarry.region]+" road. "+("They still carry your "+quarry.stolen.back().name+"." if quarry.stolen else g.Feud.tell(quarry)+"."),16,g.GOLD)
@@ -353,14 +356,14 @@ func talk():
 				g.checkpoint()
 			else:g.lodge.text(box,"Make space in your pack. I kept something for you.")
 		return
-	if near==8:return map()
+	if near==8:return map(true)
 	if square.counter>=0:
-		if g.d.town.has("Merchant"):return g.lodge.open("Trade","Mara   /   The best of this morning’s trade.")
+		if g.d.town.has("Merchant"):return g.lodge.open("Trade","The best of this morning’s trade.",false,3)
 		return g.lodge.open("Town Hall","Restore the merchant to reopen the market stalls.")
 	if near<0:return
 	var locked:bool=KEYS[near]!="" and not g.d.town.has(KEYS[near])
 	var page:String="Town Hall" if locked or near in [4,6] else PLACES[near]
-	g.lodge.open(page,NAMES[near]+"   /   "+("Restore the "+KEYS[near]+" at Town Hall." if locked else LINES[near]))
+	g.lodge.open(page,"Restore the "+KEYS[near]+" at Town Hall." if locked else LINES[near],false,near)
 
 func input(event):
 	if courier.running:return courier.input(event)

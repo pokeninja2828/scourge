@@ -2,8 +2,8 @@
 config_version=5
 
 [application]
-config/name="Scorge 0.22"
-config/version="0.22"
+config/name="Scorge 0.23"
+config/version="0.23"
 run/main_scene="res://scenes/Launch.tscn"
 boot_splash/show_image=false
 boot_splash/bg_color=Color(0,0,0,1)

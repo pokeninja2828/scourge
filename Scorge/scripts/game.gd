@@ -117,6 +117,7 @@ var locked:Dictionary={}
 var silence:=0.
 var grip:=0
 const Feud=preload("res://scripts/feud.gd")
+const Speaker=preload("res://scripts/speaker.gd")
 var rival_intro:={}
 var rival_time:=0.
 var banner:=""
@@ -131,7 +132,7 @@ func leave_rivals(how:String):
 		if how in ["crystal","bone"]:e.met=false
 
 func announce_rival(h:Dictionary,quote:String):
-	rival_intro={"title":h.name+"  /  "+h.role,"quote":quote,"color":Feud.COLORS[h.art_id]}
+	rival_intro={"portrait":Speaker.BEAST+h.look.kind,"title":h.name+"  /  "+h.role,"quote":quote,"color":Feud.COLORS[h.art_id]}
 	for e in enemies:
 		if e.id==h.id:
 			var projected:=camera.unproject_position(xyz(e.pos,1.68*e.scale))
@@ -619,7 +620,9 @@ func reunion():
 		return
 	lodge.tab="reunion"
 	var box=lodge.frame("A familiar face",false)
-	lodge.text(box,a.name+" has found you again. Accept the renewed ring?")
+	var look=Beast.identity(a,a.zone,a.id)
+	var speech=lodge.speaker_row(box,Speaker.BEAST+look.kind,a.name)
+	lodge.text(speech,"Your companion has found you again. Accept the renewed ring?")
 	lodge.btn(box,"Welcome them back",rejoin.bind(a,true),true)
 	lodge.btn(box,"Decline and risk their anger",rejoin.bind(a,false))
 
@@ -773,7 +776,9 @@ func visit(site:Dictionary):
 				say("Salvaged two wood and one ore.")
 		2:
 			d.rescue=true
-			say(survivor_data().name+"   /   Please clear the way to the stairs. I can follow you home.")
+			var person:=survivor_data()
+			rival_intro={"portrait":Speaker.traveler(person),"title":person.name+"   /   Survivor","quote":"Please clear the way to the stairs. I can follow you home.","color":"8ae2c1","low":true}
+			rival_time=4.2
 	checkpoint()
 
 const Camp=preload("res://scripts/encampment.gd")
@@ -1428,6 +1433,7 @@ func offer_bind():
 	if record.find_hunter(target.id).get("betrayed",false):return say("A betrayer can never be bound again.")
 	var chance:=bind_chance(target)
 	var box=lodge.frame("Bind "+target.name+("   •   Death Defiance" if target.get("defiant",false) else ""))
+	Speaker.mount(box,Speaker.BEAST+target.body.kind)
 	lodge.text(box,"%d%% chance   •   One ring is consumed even on failure."%roundi(chance*100))
 	lodge.btn(box,"Attempt domination",bind_pet.bind(target,chance),true)
 
@@ -1546,7 +1552,7 @@ func _physics_process(dt: float):
 		if roll_lock<=0:roll(buffered_direction)
 		roll_buffer=maxf(0.,roll_buffer-dt)
 	banner_time-=dt
-	rival_time=maxf(0,rival_time-dt)
+	if banner_time<=0:rival_time=maxf(0,rival_time-dt)
 	cooldown = maxf(0,cooldown-dt)
 	aim_hold=maxf(0,aim_hold-dt)
 	queue_time-=dt
@@ -1963,7 +1969,7 @@ func report():
 	var killer=record.find_hunter(d.get("last_killer",-1))
 	if killer:
 		var row=lodge.row(box)
-		lodge.beast_icon(row,killer.look,killer.role,96,killer.art_id)
+		Speaker.mount(row,Speaker.BEAST+killer.look.kind,154)
 		var report_box:=VBoxContainer.new()
 		row.add_child(report_box)
 		lodge.text(report_box,d.dispatch,17,Color(Feud.COLORS[killer.art_id]))
@@ -2119,7 +2125,8 @@ func at_altar()->bool:
 
 func bargain():
 	var box=lodge.frame("The violet ledger")
-	lodge.text(box,"A voice from the pages offers a quality 3 "+pact.element+" crystal.",19,GOLD)
+	var speech=lodge.speaker_row(box,Speaker.LEDGER,"Voice of the ledger")
+	lodge.text(speech,"Clear this floor and I’ll give you a quality 3 "+pact.element+" crystal.",17)
 	lodge.text(box,"Every remaining enemy gains 35% health and hits harder. Defeat or bind them all.")
 	lodge.text(box,"A fleeing hunter or leaving by the stairs breaks the pact. Camp extraction preserves it.")
 	lodge.btn(box,"Seal the bargain   /   %d foes"%enemies.size(),seal,true).disabled=enemies.is_empty() or d.snapshot.get("escaped",false)
