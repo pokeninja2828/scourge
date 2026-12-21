@@ -1,12 +1,21 @@
 # SCORGE — Master Game Design & Development Plan
 
-**Revision 0.17 · December 20, 2026 · Creative director Aydin**
+**Revision 0.18 · December 20, 2026 · Creative director Aydin**
 
 Scorge is a playable single-player Godot project. The build notes below describe the current implementation. Sections A–L preserve the broader design, including future goals. Open decisions remain open. When an older design description conflicts with the current build, this revision takes precedence.
 
-## Current build • 0.17
+## Current build • 0.18
 
 Import `Scorge/project.godot` in Godot 4.8 and press F5. Check the version on the character screen. The browser build is an earlier prototype. The GitHub repository is named `pokeninja2828/scourge`. The in-game name remains **Scorge**.
+
+### Expedition feedback and navigation
+
+- A single 0.45-second pulse outlines a depleted bar or the resource that an action needs. Health warns on crossing 25% because zero triggers death. The fill always represents the current amount.
+- Sprint pauses at exhaustion and resumes with 10 stamina. Space uses the current movement keys or aim when stationary. A buffered roll remembers its direction. Opening menus clears pending attacks and rolls.
+- Press T to lock onto a visible enemy. Brackets scale with the camera. The target panel shows health and current binding odds when in reach. Status labels, charge bars and supply cooldown timers give combat feedback.
+- Press M to pause and inspect the floor, exploration percentage and perk progress. A gold route to the stairs appears once no enemies remain. Stair prompts distinguish full clears, partial clears and unfinished floors. A fleeing hunter still costs perk credit even when the route is shown.
+- The Pack filters gear, supplies, crystals and locked items. Hover or select a piece to compare attack, armor and resource caps with the equipped loadout. Comparisons include class and trait effects without changing the character.
+- The 0.17 art direction, save directory and progression rules are retained.
 
 ### Dark fantasy art direction
 
@@ -762,6 +771,7 @@ Weapon combining, equipment rarity tiers, durability, encumbrance, armor-set bon
 
 - Rev 0.15 (2026-12-20) rebuilds Stonehaven and adds shared merchant counters.
 
+- Rev 0.18 adds resource cues, movement fixes, loadout comparisons and a paused floor map.
 - Rev 0.17 adds weathered equipment, class silhouettes, rival regalia and regional lighting.
 - Rev 0.16 refines 3D models across characters, creatures, gear and props.
 - Rev 0.15.1 adds a skippable logo and musical introduction.

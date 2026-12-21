@@ -14,6 +14,22 @@ var model:Figure
 var icons:={}
 var page:=0
 var trying:=false
+var category:=0
+const FILTERS=["All","Gear","Supplies","Crystals","Locked"]
+
+func change_category(index:int,l):
+	category=index
+	page=0
+	selected=""
+	l.open("Pack","",true)
+
+func matches(entry:Dictionary)->bool:
+	match category:
+		1:return entry.type=="item"
+		2:return entry.type=="supply"
+		3:return entry.type=="crystal"
+		4:return entry.type=="item" and entry.data.locked
+	return true
 
 static func studio(parent:Node,res:Vector2i,focus:Vector3,span:float,live:bool)->SubViewport:
 	var v:=SubViewport.new()
@@ -133,7 +149,12 @@ func slot(l,parent,entry:Dictionary,caption:="",size:=60):
 		b.add_theme_font_size_override("font_size",12)
 		return
 	b.tooltip_text=entry.title
-	if entry.type=="item":b.tooltip_text+="\n"+l.info(entry.data)
+	if entry.type=="item":
+		b.tooltip_text+="\n"+l.info(entry.data)
+		if not entry.worn:
+			for change in comparison(l.r,entry.data):b.tooltip_text+="\n"+change[0]
+	elif entry.type=="supply":b.tooltip_text+="\n"+EXPLAIN[entry.data]
+	elif entry.type=="crystal":b.tooltip_text+="\nQuality %d   •   Socket at the forge"%entry.data.quality
 	b.pressed.connect(pick.bind(entry.key,l))
 	var art:Texture2D
 	var count:=""
@@ -210,7 +231,8 @@ func draw(l):
 	for k in 6:
 		for n in ceili(d.items[k]/6.0):
 			bag.append({"key":"s%d.%d"%[k,n],"title":l.SUPPLY[k],"type":"supply","data":k,"count":mini(6,d.items[k]-6*n)})
-	var current:Dictionary=equipped[0]
+	if category:bag=bag.filter(matches)
+	var current:Dictionary=bag.front() if category and bag else equipped[0]
 	for e in equipped+bag:
 		if e and e.key==selected:current=e
 	selected=current.key
@@ -240,10 +262,18 @@ func draw(l):
 	l.text(left,"%d attack    •    %d armor    •    %d HP"%[r.damage(),r.armor(),r.limits()[0]],14,TEAL)
 	var mid:=card(body,410)
 	var top=l.row(mid)
-	l.text(top,"BACKPACK    %d / %d"%[r.used(),r.capacity()],14,GOLD)
+	var filter:=OptionButton.new()
+	filter.focus_mode=Control.FOCUS_NONE
+	filter.add_theme_font_size_override("font_size",14)
+	for title in FILTERS:filter.add_item(title)
+	filter.select(category)
+	filter.item_selected.connect(change_category.bind(l))
+	top.add_child(filter)
+	l.text(top,"%d / %d"%[r.used(),r.capacity()],14,GOLD)
 	if d.get("bones",0)>0:l.text(top,"H • Bone ×%d"%d.bones,13,TEAL)
 	l.gap(top)
-	var pages:=ceili(maxi(r.capacity(),bag.size())/30.0)
+	var cell_count:=maxi(30 if category else r.capacity(),bag.size())
+	var pages:=ceili(cell_count/30.0)
 	page=clampi(page,0,pages-1)
 	if pages>1:
 		l.btn(top,"<",flip.bind(-1,l),false,false,28).disabled=page==0
@@ -253,9 +283,9 @@ func draw(l):
 	var grid:=GridContainer.new()
 	grid.columns=6
 	mid.add_child(grid)
-	for n in range(30*page,mini(maxi(r.capacity(),bag.size()),30*(page+1))):
+	for n in range(30*page,mini(cell_count,30*(page+1))):
 		slot(l,grid,bag[n] if n<bag.size() else {})
-	l.text(mid,l.resources(),14,MUTED)
+	l.text(mid,"No matching items" if category and not bag else l.resources(),14,MUTED)
 	var right:=card(body,262)
 	l.text(right,"ITEM DETAILS",13,MUTED)
 	describe(l,right,current)
@@ -271,21 +301,43 @@ func paragraph(l,p,s:String,color:=Color("e0e1eb"),size:=15):
 	var label=l.text(p,s,size,color)
 	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 
+# Calculate from the same rules as an actual swap without mutating the save.
+func comparison(r,it:Dictionary)->Array:
+	if it.slot>=5 or (it.slot==0 and it.job!=r.d.job) or (it.slot==4 and r.ring_count()>=5):return []
+	var draft:=R.new()
+	draft.d=r.d.duplicate()
+	draft.d.gear=r.d.gear.filter(func(piece):return it.slot==4 or piece.slot!=it.slot)
+	draft.d.gear.append(it)
+	var old:Array=[r.damage(),r.armor()]+r.limits()
+	var updated:=[draft.damage(),draft.armor()]+draft.limits()
+	var changes:=[]
+	for i in old.size():
+		var change:int=updated[i]-old[i]
+		if change:changes.append(["%+d %s"%[change,["attack","armor","max HP","max MP","max stamina"][i]],change>0])
+	if it.name=="Haste ring":changes.append(["+%d%% attack speed"%r.value(it),true])
+	if it.name=="Warding ring" and not r.rings("Warding ring"):changes.append(["Reduces hunter encounters",true])
+	return changes
+
 func describe(l,p,e):
 	var it=e.data
 	paragraph(l,p,e.title,GOLD,20)
 	match e.type:
 		"item":
-			var other:Dictionary=l.r.equipped(it.slot)
 			paragraph(l,p,l.info(it))
-			if it.slot<5 and not e.worn and other:paragraph(l,p,"%+d power vs equipped"%(l.r.value(it)-l.r.value(other)),TEAL)
+			var wrong:bool=it.slot==0 and it.job!=l.d.job
+			var full:bool=it.slot==4 and l.r.ring_count()>=5
+			if not e.worn:
+				if wrong or full:paragraph(l,p,"Requires "+R.CLASSES[it.job] if wrong else "Free a ring slot first",l.RED)
+				else:
+					for change in comparison(l.r,it):
+						paragraph(l,p,change[0],TEAL if change[1] else l.RED)
 			if it.slot==0:paragraph(l,p,"Speed upgrades   %d\nSocket   %s"%[it.speed,it.elem if it.elem else "Empty"],MUTED)
 			if e.worn:
 				l.text(p,"Equipped",15,TEAL)
 				if it.slot:l.btn(p,"Remove",l.swap.bind(it,false),true)
 			else:
 				var actions=l.row(p)
-				l.btn(actions,"Equip",l.swap.bind(it,true),true,true)
+				l.btn(actions,"Equip",l.swap.bind(it,true),true,true).disabled=wrong or full
 				var check=l.btn(actions,"Try on",Callable(),false,true)
 				check.pressed.connect(try_on.bind(l,it,check))
 				l.btn(p,"Unlock" if it.locked else "Lock",l.lock.bind(it))

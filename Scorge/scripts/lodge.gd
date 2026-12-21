@@ -106,6 +106,7 @@ func page():
 func profiles(play_theme:=true):
 	wardrobe.selected=""
 	wardrobe.page=0
+	wardrobe.category=0
 	g.save_path=""
 	if play_theme:g.audio.scene(0)
 	page()
@@ -276,7 +277,7 @@ func guide():
 		"Edge to rotate. Scroll to zoom. Tap Space to break grips.",
 		"1 Health   2 Mana   3 Stamina   4 Smoke   5 Bind   6 Food",
 		"Weaken enemies, then press 5 nearby. Each attempt costs a ring.",
-		"I Pack   C Skills   P Party   Q Quests   Esc Pause",
+		"M Map   I Pack   C Skills   P Party   Q Quests   Esc Pause",
 		"Gold stairs descend. Clear all foes to build your perk meter.",
 		"E extracts at crystals. H consumes a rare Homeward Bone.",
 		"Every tenth floor has a guardian. Defeat or bind it to leave.",
@@ -307,7 +308,12 @@ func frame(heading: String, allow_exit:=true):
 		g.ui.remove_child(overlay)
 		overlay.queue_free()
 	g.frozen=true
+	if g.active and is_instance_valid(g.note):g.note.text=""
 	g.holding=false
+	g.quick_draw=false
+	g.charge=0.
+	g.queued=-1
+	g.roll_buffer=0.
 	overlay=ColorRect.new()
 	overlay.color=Color("060711c5")
 	g.ui.add_child(overlay)

@@ -63,6 +63,8 @@ var queued_hold:=0.
 var release_aim:=Vector2.RIGHT
 
 var hud_portrait:Figure
+var exhausted:=false
+var buffered_direction:=Vector2.ZERO
 var hp_bar: ProgressBar
 var stamina_bar: ProgressBar
 var boss := false
@@ -435,6 +437,11 @@ func enter(index:int,restoring:=false):
 	locked={}
 	roll_lock=0.
 	roll_buffer=0.
+	exhausted=false
+	buffered_direction=Vector2.ZERO
+	travel=Vector2.ZERO
+	queued=-1
+	holding=false
 	camp_alarm=false
 	silence=0.
 	grip=0
@@ -578,7 +585,7 @@ func enter(index:int,restoring:=false):
 	belt.offset_right=333
 	belt.offset_top=-68
 	belt.offset_bottom=-14
-	var quest_box:=panel(Vector2(minimap.position.x-48,199),214)
+	var quest_box:=panel(Vector2(minimap.position.x-48,219),214)
 	objectives=label(quest_box,"",14)
 	ignore_mouse(hud.get_parent())
 	ignore_mouse(quest_box.get_parent())
@@ -864,11 +871,49 @@ func say(message: String):
 	note.text = message
 	notice_time = 3.0
 
+# A single pulse on the empty track stays visible when the fill reaches zero.
+func pulse_bar(bar:ProgressBar):
+	if not is_instance_valid(bar) or bar.has_meta("pulse"):return
+	var track:=bar.get_theme_stylebox("background") as StyleBoxFlat
+	var fill:=bar.get_theme_stylebox("fill") as StyleBoxFlat
+	var tint:=fill.bg_color
+	var base:=track.bg_color
+	var pulse:=bar.create_tween()
+	bar.set_meta("pulse",true)
+	track.bg_color=base.lerp(tint,.29)
+	track.border_color=tint.lightened(.69)
+	track.set_border_width_all(2)
+	track.set_content_margin_all(0.)
+	fill.bg_color=tint.lightened(.62)
+	pulse.set_parallel()
+	pulse.tween_property(track,"bg_color",base,.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	pulse.tween_property(fill,"bg_color",tint,.45)
+	pulse.tween_property(track,"border_color",base,.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	pulse.chain().tween_callback(track.set_border_width_all.bind(0))
+	pulse.chain().tween_callback(bar.remove_meta.bind("pulse"))
+
+func spend(energy:float,mana:float)->bool:
+	var short_sp:=stamina<energy
+	var short_mp:bool=d.mp<mana
+	if short_sp:pulse_bar(stamina_bar)
+	if short_mp:pulse_bar(mana_bar)
+	if short_sp or short_mp:
+		say("Need %d stamina and %d MP"%[energy,mana] if short_sp and short_mp else "Need %d stamina"%energy if short_sp else "Need %d MP"%mana)
+		notice_time=.85
+		return false
+	stamina-=energy
+	d.mp-=mana
+	if energy>0 and stamina<=0:
+		exhausted=true
+		pulse_bar(stamina_bar)
+	if mana>0 and d.mp<=0:pulse_bar(mana_bar)
+	return true
+
 func meter(parent: Node,color: Color,limit: int) -> ProgressBar:
 	var gauge := ProgressBar.new()
 	gauge.max_value = limit
 	gauge.show_percentage = false
-	gauge.custom_minimum_size = Vector2(235,10)
+	gauge.custom_minimum_size = Vector2(235,12)
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = Color("383142")
 	gauge.add_theme_stylebox_override("background",bg)
@@ -917,7 +962,7 @@ func refresh():
 	for i in 3:
 		bars[i].max_value=cap[i]
 		bars[i].value=[hp,d.mp,stamina][i]
-	health.text="HP %d / %d    MP %d    STA %d\nLv %d    XP %d / %d    %d G"%[ceili(hp),cap[0],ceili(d.mp),ceili(stamina),d.level,d.xp,record.need(),d.cash]
+	health.text="HP %d / %d    MP %d    STA %d\nLv %d    XP %d / %d    %d G"%[ceili(hp),cap[0],floori(d.mp),floori(stamina),d.level,d.xp,record.need(),d.cash]
 	floor_label.text="%s   /   F%d   /   %d foes"%[REGIONS[region],depths[region],enemies.size()]
 	floor_label.text+="\n"+Scenery.NAMES[region][scenery_id]
 	for a in d.members:floor_label.text+="\n%s   %d HP"%[a.name,a.hp]
@@ -931,20 +976,25 @@ func refresh():
 	belt.queue_redraw()
 	if player.style=="Yew bow" and (holding or quick_draw):
 		hint.text="Full draw   •   Release to pierce   /   16 stamina + 10 MP" if charge>=Figure.DRAW_TIME else "Drawing   %d%%   •   Release for 6 stamina"%floori(100.*charge/Figure.DRAW_TIME)
+		if charge>=Figure.DRAW_TIME and (stamina<16 or d.mp<10):hint.text="Full draw   •   Need 16 stamina and 10 MP"
 	elif wilds.trail.near():hint.text="[E]  Read the fallen scout’s orders"
+	elif at_altar():hint.text="[E]  Hear the bargain"
 	elif post_nearby():
 		hint.text="[E]  Talk to "+Camp.PEOPLE[post_nearby().index]+"   •   "+Camp.ROLE[post_nearby().index]
 	elif at_crystal():
 		hint.text = "[E]  Observe the warp crystal"
 	elif pos.distance_to(Vector2(Layout.EXIT))<1.8 and not nearby():
-		hint.text = "[E]  Descend" if not boss or enemies.is_empty() else "Defeat the guardian to unseal these stairs"
+		if boss and enemies:hint.text="Defeat the guardian to unseal these stairs"
+		elif enemies:hint.text="[E]  Descend   •   %d remaining   •   No perk credit"%enemies.size()+("   •   Rescue lost" if d.get("rescue",false) else "")
+		elif full_clear():hint.text="[E]  Descend   •   "+("Choose a perk" if d.clears+1>=record.threshold() else "Perk progress   %d / %d"%[d.clears+1,record.threshold()])
+		else:hint.text="[E]  Descend   •   Hunter escaped   •   No perk credit"
 	else:
 		var site:=nearby()
-		hint.text="[E]   Hear the bargain" if at_altar() else "[E]  "+SITE_NAMES[site.kind] if site else "Click / hold   Attack      Space   Dodge      I   Pack      P   Party      Esc   Pause"
+		hint.text="[E]   Hear the bargain" if at_altar() else "[E]  "+SITE_NAMES[site.kind] if site else "Click / hold   Attack      Space   Roll      T   Lock      M   Map      I   Pack      P   Party      Esc   Pause"
 	minimap.queue_redraw()
 
 func update_camera(dt: float):
-	follow = follow.lerp(pos,minf(1,dt*10))
+	follow = follow.lerp(pos,1.-exp(-dt*10.))
 	var mouse := get_viewport().get_mouse_position()
 	var width := get_viewport().get_visible_rect().size.x
 	var delta := clampf((mouse.x/width-.5)*2,-1,1)
@@ -1015,16 +1065,10 @@ func strike(heavy:bool,held:=0.,mercy:=false):
 	var cost:=16 if heavy else 5
 	if w.name=="Yew bow":
 		var effort:=16 if heavy else 6
-		if stamina<effort:return say("Not enough stamina")
-		if heavy and d.mp<10:return say("Need 10 MP to charge")
-		stamina-=effort
-		if heavy:d.mp-=10
+		if not spend(effort,10 if heavy else 0):return
 	elif d.job==2:
-		if d.mp<cost:return say("Not enough mana")
-		d.mp-=cost
-	elif heavy:
-		if stamina<18:return say("Not enough stamina")
-		stamina-=18
+		if not spend(0,cost):return
+	elif heavy and not spend(18,0):return
 	roll_lock=.0 if heavy else .05
 	combo=(combo+1)%3 if chain>0 else 0
 	audio.swing(Figure.Kit.ITEMS.find(w.name),heavy,combo,d)
@@ -1308,7 +1352,11 @@ func remove_enemy(e:Dictionary,bound:bool):
 		elif d.snapshot.get("escaped",false):say("The hunter escaped. Descend without a full clear.")
 		else:say("Floor cleared! Descend to claim progress.")
 
+func bind_chance(target:Dictionary)->float:
+	return clampf(.15+.73*(1.0-float(target.hp)/target.max)+.05*record.skill("Binding")+.12*int(target.stun>0 or target.ice>0)-.17*int(target.guardian or target.id),.03,.98)
+
 func offer_bind():
+	if d.items[4]<=0:return say("No domination rings")
 	if d.members.size()>=2:return say("Two active companions. Visit the farm to make space.")
 	if record.ring_count()>=5:return say("Free a ring slot first.")
 	var target:Dictionary={}
@@ -1317,13 +1365,13 @@ func offer_bind():
 	if locked and enemies.has(locked) and pos.distance_to(locked.pos)<3.5 and clear_path(pos,locked.pos):target=locked
 	if not target:return say("Move closer to a creature.")
 	if record.find_hunter(target.id).get("betrayed",false):return say("A betrayer can never be bound again.")
-	var chance:=clampf(.15+.73*(1.0-float(target.hp)/target.max)+.05*record.skill("Binding")+.12*int(target.stun>0 or target.ice>0)-.17*int(target.guardian or target.id),.03,.98)
+	var chance:=bind_chance(target)
 	var box=lodge.frame("Bind "+target.name+("   •   Death Defiance" if target.get("defiant",false) else ""))
 	lodge.text(box,"%d%% chance   •   One ring is consumed even on failure."%roundi(chance*100))
 	lodge.btn(box,"Attempt domination",bind_pet.bind(target,chance),true)
 
 func bind_pet(e:Dictionary,chance:float):
-	if d.members.size()>=2:return
+	if d.members.size()>=2 or d.items[4]<=0 or not enemies.has(e):return
 	d.items[4]-=1
 	lodge.close()
 	if randf()<chance:
@@ -1434,7 +1482,7 @@ func _physics_process(dt: float):
 	silence=maxf(0,silence-dt)
 	roll_lock=maxf(0,roll_lock-dt)
 	if roll_buffer>0:
-		if roll_lock<=0:roll()
+		if roll_lock<=0:roll(buffered_direction)
 		roll_buffer=maxf(0.,roll_buffer-dt)
 	banner_time-=dt
 	rival_time=maxf(0,rival_time-dt)
@@ -1454,14 +1502,19 @@ func _physics_process(dt: float):
 	warp.position.y = 1.62+sin(clock*3)*.10
 	update_camera(dt)
 	if locked:
-		if not enemies.has(locked) or not clear_path(pos,locked.pos):locked={}
+		if not enemies.has(locked) or not camera.is_position_in_frustum(xyz(locked.pos,.8)) or locked.pos.distance_to(pos)>16 or not clear_path(pos,locked.pos):locked={}
 		else:aim=pos.direction_to(locked.pos)
 	wilds.tick(dt)
 	aftermath.tick(self,dt)
-	var direction := Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W))).normalized().rotated(-yaw)
+	var direction:=move_input()
 	if grip>0:direction=Vector2.ZERO
-	var sprint := Input.is_key_pressed(KEY_SHIFT) and stamina>2 and direction.length()>0
+	if stamina>=10:exhausted=false
+	if stamina<=0:exhausted=true
+	var sprint:=Input.is_key_pressed(KEY_SHIFT) and not exhausted and direction!=Vector2.ZERO and dodge<=0.
 	stamina=clampf(stamina+(-18 if sprint else 3.5+.95*record.perk("Breath"))*dt,0,cap[2])
+	if sprint and stamina<=0:
+		exhausted=true
+		pulse_bar(stamina_bar)
 	hp=minf(cap[0],hp+(.65+.12*record.skill("Mending")+.22*record.perk("Renewal"))*dt)
 	d.mp=minf(cap[1],d.mp+((1.3 if direction==Vector2.ZERO else .55)+.65*record.perk("Clarity"))*dt)
 	drink=maxf(0,drink-dt)
@@ -1790,7 +1843,9 @@ func hurt(amount:int,e:Dictionary):
 	audio.cue("wound",-9.)
 	audio.voice(d,2)
 	player.stumble=.33
+	var before_health:=hp
 	hp-=damage
+	if before_health>cap[0]*.25 and hp<=cap[0]*.25:pulse_bar(hp_bar)
 	aftermath.bleed(self,pos,-1)
 	invulnerable=.54
 	popup(pos,"−"+str(damage),Color("ff8275"))
@@ -2043,6 +2098,34 @@ func interact():
 	elif nearby():visit(nearby())
 	elif pos.distance_to(Vector2(Layout.EXIT))<1.8:finish_floor()
 
+func floor_map():
+	lodge.tab="Floor map"
+	var panel_box=lodge.frame(REGIONS[region]+"   /   Floor "+str(depths[region]))
+	var row=lodge.row(panel_box)
+	row.add_theme_constant_override("separation",25)
+	var chart:=MapView.new()
+	chart.game=self
+	chart.expanded=true
+	chart.custom_minimum_size=Vector2(468,468)
+	row.add_child(chart)
+	var legend:=VBoxContainer.new()
+	legend.add_theme_constant_override("separation",9)
+	row.add_child(legend)
+	lodge.text(legend,Scenery.NAMES[region][scenery_id],23,GOLD)
+	lodge.text(legend,"%d remaining   •   %d%% mapped"%[enemies.size(),chart.explored()],16)
+	lodge.text(legend,"PERK   /   %d of %d full clears"%[d.clears,record.threshold()],16,MINT)
+	var progress:=meter(legend,MINT,record.threshold())
+	progress.value=d.clears
+	if full_clear():
+		lodge.text(legend,"Clear secured. Descend for credit.",16,MINT)
+	elif d.snapshot.get("escaped",false):
+		lodge.text(legend,"Hunter escaped. No perk credit.",16,Color("ffa16e"))
+	else:lodge.text(legend,"Defeat or bind every foe for credit.",16)
+	for entry in [["You   /   facing direction","fff7e5"],["Stairs   /   descend","ffd489"],["Crystal   /   return to Stonehaven","68efcd"],["Companions","63afff"],["Enemies in sight","fa8168"],["Traps","ff994f"],["Points of interest","a1d3ff"],["Dropped items","ffe27e"]]:
+		lodge.text(legend,"   ◆   "+entry[0],15,Color(entry[1]))
+	if enemies.is_empty():lodge.text(legend,"Gold line   •   Route to stairs",15,GOLD)
+	lodge.text(legend,"M or Esc   •   Resume",15,Lodge.MUTED)
+
 func pause_menu():
 	var box=lodge.frame("Expedition paused   /   Scorge "+build_version)
 	lodge.text(box,"Space   Roll    •    T   Lock target    •    Right click   Mercy Hit    •    G   Wayfinder",16)
@@ -2052,6 +2135,7 @@ func pause_menu():
 	d.lean=d.get("lean",false)
 	lodge.btn(toggles,"Particles   "+("Low" if d.lean else "Full"),toggle.bind("lean"),not d.lean,true)
 	lodge.btn(box,"Resume",lodge.close,true)
+	lodge.btn(box,"Floor map   •   M",floor_map)
 	for key in ["Pack","Skills","Party","Quests"]:lodge.btn(box,key,lodge.open.bind(key))
 	lodge.btn(box,"Save and quit"+("   •   Combat costs 5% health" if combat>0 else ""),save_quit)
 
@@ -2073,7 +2157,7 @@ func save_quit():
 func supply(i:int):
 	if not d.items[i]:return say("Out of "+Lodge.SUPPLY[i])
 	if i==4:return offer_bind()
-	if drink>0:return
+	if drink>0:return say("Supplies ready in %.1f s"%drink)
 	if i==3:
 		for e in enemies:
 			if pos.distance_to(e.pos)<5:e.stun=10.0 if e.id else 3.0
@@ -2081,7 +2165,7 @@ func supply(i:int):
 	else:
 		var k:=i if i<3 else 0
 		var key:String=["hp","mp","sp"][k]
-		if d[key]>=cap[k]:return
+		if d[key]>=cap[k]:return say(["Health","Mana","Stamina"][k]+" already full")
 		d[key]=minf(cap[k],d[key]+45)
 	d.items[i]-=1
 	drink=1.2
@@ -2092,7 +2176,7 @@ func _unhandled_input(event: InputEvent):
 		if haven.live and not frozen:return haven.input(event)
 		if lodge.tab and not d.pending and (event.is_action_pressed("ui_cancel") or (lodge.tab=="Pack" and event is InputEventKey and event.pressed and event.keycode==KEY_I and not event.echo)):lodge.close()
 		return
-	if frozen and lodge.tab=="Pack" and event is InputEventKey and event.pressed and event.keycode==KEY_I and not event.echo:
+	if frozen and event is InputEventKey and event.pressed and not event.echo and {"Pack":KEY_I,"Skills":KEY_C,"Party":KEY_P,"Quests":KEY_Q,"Floor map":KEY_M}.get(lodge.tab,-1)==event.keycode:
 		lodge.close()
 		return
 	if event.is_action_pressed("ui_cancel"):
@@ -2122,9 +2206,12 @@ func _unhandled_input(event: InputEvent):
 		match event.keycode:
 			KEY_SPACE:
 				if grip>0:grip-=1
-				elif roll_lock>0:roll_buffer=.065
+				elif roll_lock>0:
+					roll_buffer=.065
+					buffered_direction=roll_direction()
 				else:roll()
 			KEY_T:target_lock()
+			KEY_M:floor_map()
 			KEY_H:extract(true)
 			KEY_G:
 				if not full_clear() or not record.skill("Wayfinder"):return say("Requires Wayfinder and a clear floor")
@@ -2163,14 +2250,21 @@ func atmosphere():
 	vignette.shader = preload("res://art/vignette.gdshader")
 	rect.material = vignette
 
-func roll():
-	if stamina<20 or dodge>0 or grip>0:return
+func move_input()->Vector2:
+	return Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W))).normalized().rotated(-yaw)
+
+func roll_direction()->Vector2:
+	var keys:=move_input()
+	return keys if keys!=Vector2.ZERO else aim
+
+func roll(towards:=Vector2.ZERO):
+	if dodge>0 or grip>0 or not spend(20,0):return
 	audio.cue("tumble",-9.)
-	dash_dir=travel.normalized() if travel.length()>.4 else aim
+	dash_dir=towards if towards!=Vector2.ZERO else roll_direction()
 	dodge=.4
 	invulnerable=maxf(.31,invulnerable)
-	stamina-=20
 	roll_buffer=0.
+	charge=0.
 	melee={}
 	queued=-1
 	player.attack=0.
@@ -2180,15 +2274,19 @@ func roll():
 func target_lock():
 	if locked:
 		locked={}
+		say("Target released")
 		return
 	var best:=INF
 	for e in enemies:
-		if not e.body.visible or e.pos.distance_to(pos)>16:continue
+		if not camera.is_position_in_frustum(xyz(e.pos,.8)) or not e.body.visible or e.pos.distance_to(pos)>16 or not clear_path(pos,e.pos):continue
 		var score:float=absf(aim.angle_to(e.pos-pos))*4+pos.distance_to(e.pos)
 		if score<best:
 			best=score
 			locked=e
-	say("Locked on "+locked.name if locked else "No target in sight")
+	if locked:
+		note.text=""
+		notice_time=0.
+	else:say("No target in sight")
 
 func flash(words:String):
 	banner=words

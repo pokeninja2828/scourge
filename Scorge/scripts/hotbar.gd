@@ -32,4 +32,7 @@ func _draw():
 			draw_line(c+Vector2(-8,-4),c+Vector2(-3,-9),Color("ffe8a4"),2)
 		draw_string(font,px+Vector2(43,22),NAMES[k],HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("e8e2dd"))
 		draw_string(font,px+Vector2(43,42),str(k+1)+"   ×"+str(game.d.items[k]),HORIZONTAL_ALIGNMENT_LEFT,-1,14,gold)
-		if game.drink>0 and k!=4:draw_rect(Rect2(px+Vector2(0,51),Vector2(107*game.drink/1.2,3)),color)
+		if game.drink>0 and k!=4 and game.d.items[k]:
+			draw_circle(c,15,Color("0b0913df"))
+			draw_arc(c,14,-PI*.5,TAU*game.drink/1.2-PI*.5,28,color,2.,true)
+			draw_string(font,c-Vector2(11,-5),"%.1f"%game.drink,HORIZONTAL_ALIGNMENT_CENTER,22,12,Color.WHITE)
