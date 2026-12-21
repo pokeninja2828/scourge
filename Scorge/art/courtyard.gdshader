@@ -1,4 +1,5 @@
 shader_type spatial;
+global uniform float scorge_day;
 render_mode cull_disabled;
 varying vec2 coord;
 void vertex(){
@@ -46,7 +47,8 @@ void fragment(){
 	float spring=exp(-radius*radius*.25);
 	float lamps=length(vec2(abs(p.x)-2.9,min(abs(p.y+1.86),abs(p.y-1.76))));
 	float lamp=exp(-lamps*lamps*.56);
-	ground*=.81+.19*h(floor(p*1.3));
+	ground*=.71+.29*h(floor(p*1.3))+.22*(r-.5)-.42*step(.85,grit)*step(.6,r);
+	ground=mix(ground*vec3(.87,.87,.98),ground*vec3(1.11,1.12,1.04)+vec3(.046,.048,.034),scorge_day);
 	ALBEDO=ground;
 	EMISSION=vec3(.063,.29,.29)*spring+vec3(.255,.112,.03)*lamp+ground*.135;
 	

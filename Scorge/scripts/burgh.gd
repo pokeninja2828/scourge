@@ -29,7 +29,7 @@ func build(i:int):
 			_:
 				house(k,lit,i)
 				fittings(k,lit,i)
-	k.finish(self,key)
+	k.finish(self,key).material_override=K.masonry()
 	lamp=lit.finish(self,key+"lit")
 	for s in [-1,1]:
 		preload("res://scripts/art.gd").halo(lamp,Vector3(s*1.36,1.4,1.68),2.49,Color("ff802e"))

@@ -43,3 +43,11 @@ Original procedural voxel meshes in scripts/beast.gd and scripts/house.gd use th
 ## 0.9
 
 The Form builder adds faceted lofts, ovals and tapered links. Portrait owns the face and hair modules. Figure assembles clothing, hands, armor, proportions and a two-link leg solve. BodyPlan builds the six new species. It calculates foot targets from distance traveled and poses the joints independently from the upper body. Beast keeps persistent seed, mutation and injury layers. Aftermath owns temporary visual effects only.
+
+## Ashgate • 0.20
+
+Use Ashgate as the baseline for new assets. Keep readable, faceted silhouettes, worn steel edges, deep cloth colors and pale bone plates. Use the shared gear material for moving pieces and its masonry variant for static architecture. Grain stays in local coordinates. Keep warning colors and interaction markers separate from surface wear. Menus use the same models as the world. Historical sprite sheets remain in the source archive.
+
+The base humanoid proportions, sword pose and plated spider come from the approved playable study. Face, headwear and helmet meshes inherit the head joint transform. Fit the boots to the contact plane and check weapons in motion. Use the rig's appearance seed for creature variation. Keep visual changes independent of combat radii and world generation.
+
+Check the model in Stonehaven and at zooms 5, 13 and 22 in a dungeon. F4 cycles automatic, daylight and candlelight. Check the Pack, save selection and conversation portraits before publishing.

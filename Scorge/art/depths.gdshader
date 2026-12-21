@@ -1,4 +1,5 @@
 shader_type spatial;
+global uniform float scorge_day;
 render_mode unshaded, cull_disabled;
 uniform int look;
 uniform int zone;
@@ -35,5 +36,5 @@ void fragment(){
 			vec2 dust=coord*23.+vec2(.2,.38)*TIME;
 			col+=mist*step(.83,hash(floor(dust)))*step(length(fract(dust)-.5),.059);
 		}
-		ALBEDO = col;
+		ALBEDO = col*(.82+.47*scorge_day)+vec3(.09,.08,.066)*scorge_day;
 }

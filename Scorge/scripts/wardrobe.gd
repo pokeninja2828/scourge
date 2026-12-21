@@ -42,6 +42,16 @@ static func studio(parent:Node,res:Vector2i,focus:Vector3,span:float,live:bool)-
 	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
 	cam.size=span
 	v.add_child(cam)
+	# Independent subviewports do not inherit the world's key light.
+	cam.environment=Environment.new()
+	cam.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	cam.environment.ambient_light_color=Color("d4d5eb")
+	cam.environment.ambient_light_energy=.58
+	var fill:=DirectionalLight3D.new()
+	fill.rotation_degrees=Vector3(-38,-32,0)
+	fill.light_color=Color("ffe2bf")
+	fill.light_energy=.85
+	v.add_child(fill)
 	cam.position=focus+Vector3(.4,6,40)
 	cam.look_at(focus)
 	cam.current=true
@@ -54,7 +64,7 @@ static func preview(parent:Control,data:Dictionary,w:int,h:int,turn:float,live:=
 	tex.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	tex.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	parent.add_child(tex)
-	var v:=studio(tex,Vector2i(w,h),Vector3(0,1,0),maxf(2.45,2.15*h/w),live)
+	var v:=studio(tex,Vector2i(w,h),Vector3(0,1.22,0),maxf(2.97,2.45*h/w),live)
 	var hero:=Figure.new()
 	v.add_child(hero)
 	hero.dress(data)
@@ -67,8 +77,8 @@ func symbol(parent:Node,it:Dictionary)->Texture2D:
 	var key:=str([it.name,it.get("elem",""),it.get("title",""),it.get("rank",0),it.get("unique",0)])
 	if icons.has(key):return icons[key]
 	var idx:int=Kit.ITEMS.find(it.name) if it.slot<5 else 13+it.slot-5
-	var span:float=[18,27,23,23,28,25,16,13,10,10,10,10,10,17,22,14][idx]
-	var dy:float=[4,6,0,0,3,3,2,0,-1,0,0,0,0,1,2,-1][idx]
+	var span:float=[21,27,23,23,28,25,16,13,10,10,10,10,10,17,22,14][idx]
+	var dy:float=[6,6,0,0,3,3,2,0,-1,0,0,0,0,1,2,-1][idx]
 	var v:=studio(parent,Vector2i(58,58),Vector3.ZERO,span,false)
 	var pivot:=Node3D.new()
 	v.add_child(pivot)
@@ -388,5 +398,5 @@ static func portrait(parent:Control,data:Dictionary):
 	var hero:=preview(parent,data,86,86,-.24,false)
 	var view:=hero.get_viewport()
 	var cam:=view.get_camera_3d()
-	cam.size=1.12
-	cam.position.y+=.46
+	cam.size=1.28
+	cam.position.y+=.57

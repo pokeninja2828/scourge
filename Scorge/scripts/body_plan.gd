@@ -55,6 +55,14 @@ func build(b,rig:Node3D,role:String,ally:bool):
 			head_point=Vector3(0,12,z+.35)
 		SPIDER:
 			b.height=5.2
+			for j in 4:
+				var z0:=2.5-2.72*j
+				k.oval(Vector3(0,2.41,z0),Vector3(5.24+.42*sin(j),4.19-.14*j,3.71),"b0956b" if j%2 else "cbb994",Basis(Vector3.RIGHT,-.24),12)
+				k.oval(Vector3(0,2.04,z0+.23),Vector3(5.37+.42*sin(j),4.19-.14*j,3.64),"423139",Basis(Vector3.RIGHT,-.24),12)
+			k.sweep([Vector3(0,4.51,1),Vector3(0,6.77,4.31),Vector3(0,9.22,6.21),Vector3(0,12.9,6.36)],[2.12,1.42,.91,.015],"cbb994",8)
+			k.bone(Vector3(0,8.2,5.4),Vector3(.03,9.35,8.71),1.12,.02,"ecdcba")
+			for s in [-1,1]:
+				k.bone(Vector3(s*3.22,3.44,2.59),Vector3(s*5.8,7.7 if s==b.side else 5.9,4.21),1.5,.1 if s==b.side else .73,"cba77e")
 			k.oval(Vector3(0,1,-4.04),Vector3(5.2,4.86,6.6),d)
 			k.oval(Vector3(0,0,2),Vector3(4.8,3.12,4),c)
 			for i in 3:
@@ -189,11 +197,12 @@ func add_leg(b,rig:Node3D,s:int,j:int,count:int):
 	var z:float=(j-(count-1)*.5)*(3.13 if insect else 10.)-(1.9 if count>1 else 0.)
 	var start:=Vector3(s*(3.34 if insect else 2.6),-.87 if insect else -2.,z)
 	var end:=Vector3(s*(11.85 if insect else 3.51),.15 if insect else .92,z*(1.84 if insect else 1.))
-	var radius:=.97 if insect else 1.76 if count==2 else 2.08
-	var upper:=segment(b,rig,radius,radius*.7,b.coat)
-	var lower:=segment(b,rig,radius*.73,.09 if insect else radius*.71,b.dark)
+	var radius:=1.41 if b.kind==SPIDER else .97 if insect else 1.76 if count==2 else 2.08
+	var brass:bool=b.kind==SPIDER and s==b.side and j==3 and b.mask%2==0
+	var upper:=segment(b,rig,radius,radius*.7,GOLD if brass else b.coat)
+	var lower:=segment(b,rig,radius*.73,.09 if insect else radius*.71,GOLD if brass else b.dark)
 	var k:=Form.new()
-	k.oval(Vector3.ZERO,Vector3.ONE*radius*.86,b.trim if insect else b.mid)
+	k.oval(Vector3.ZERO,Vector3.ONE*radius*.86,"c58941" if brass else "973826" if b.kind==SPIDER else b.trim if insect else b.mid)
 	var knee=b.piece(k,rig)
 	var foot=null
 	if not insect:

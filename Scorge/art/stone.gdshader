@@ -1,5 +1,7 @@
 shader_type spatial;
+global uniform float scorge_day;
 render_mode cull_disabled;
+uniform sampler2D pools : filter_linear, repeat_disable;
 uniform int zone;
 uniform int look;
 uniform vec3 glint : source_color;
@@ -22,6 +24,8 @@ void fragment(){
 	vec3 c=COLOR.rgb;
 	float r=length(mod(q,10.)-vec2(5.));
 	float grain=floor(cloud*8.)/8.;
+	float pits=step(.78,noise(q*9.))*step(.44,grit);
+	c*=.80+.31*noise(q*3.4)+.19*(grit-.5)-.39*pits;
 	vec3 tint=vec3(.085,.042,.129);
 	if(zone==1)tint=vec3(.55,.263,.089);
 	if(zone==2)tint=vec3(.32,.61,.72);
@@ -29,6 +33,11 @@ void fragment(){
 	if(zone==4)tint=vec3(.147,.043,.078);
 	if(abs(p.y)<.001){
 		c*=.6+.64*grain;
+		vec2 bricks=q*vec2(.97,1.56);
+		bricks.x+=mod(floor(bricks.y),2.)*.5;
+		vec2 bevel=abs(fract(bricks)-.5);
+		float rim=max(bevel.x,bevel.y)+.035*(cloud-.5);
+		c*=1.+.24*(hash(floor(bricks))-.5)-.38*step(.474,rim)+.105*step(.426,rim);
 		c=mix(c,tint,step(.58,cloud)*.5);
 		if(zone==1)c*=.91+.17*step(.6,sin(q.x*6.+q.y*3.+cloud));
 		if(zone==3)c=mix(c,vec3(.12,.24,.051),step(.6,grit)*.34);
@@ -64,6 +73,10 @@ void fragment(){
 	c=mix(c,ash,.17);
 	c*=1.-.54*fracture;
 	c+=.061*step(.91,grit)*smoothstep(.42,.72,cloud);
-	ALBEDO=c;
-	EMISSION=glint*fracture*(.018+.084*smoothstep(.32,.79,cloud))*(.87+.13*sin(TIME*.85+q.y*.38));
+	ALBEDO=mix(c*vec3(.9,.87,.96),c*vec3(1.25,1.19,1.04)+vec3(.101,.085,.058),scorge_day);
+	float pool=texture(pools,(p.xz*4.+.5)/176.).r;
+	vec3 flame=zone==4?vec3(.14,.85,.54):vec3(1.,.42,.105);
+	float flicker=.94+.06*sin(TIME*6.3+floor(p.x*.24));
+	vec3 bounce=c*.17+flame*(.08+.73*c)*pool*flicker;
+	EMISSION=bounce+glint*fracture*(.018+.084*smoothstep(.32,.79,cloud))*(.87+.13*sin(TIME*.85+q.y*.38));
 }

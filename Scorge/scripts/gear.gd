@@ -3,9 +3,9 @@ extends RefCounted
 const R=preload("res://scripts/record.gd")
 const ITEMS=["Shortsword","Greatsword","Yew bow","Crossbow","Ash staff","Sun totem","Helm","Cuirass","Greaves","Life band","Warding ring","Focus band","Haste ring"]
 const INK="211e32"
-const GOLD="cb8c44"
+const GOLD="b47a38"
 const EDGE="f4d393"
-const IRON="435575"
+const IRON="434b54"
 const PALE="98b0bf"
 const WOOD="673d32"
 const JEWELS=["eb575c","52deca","a58bfe","6bbcfa"]
@@ -16,6 +16,13 @@ static func surface()->ShaderMaterial:
 		material=ShaderMaterial.new()
 		material.shader=preload("res://art/relic.gdshader")
 	return material
+
+static var stone:ShaderMaterial
+static func masonry()->ShaderMaterial:
+	if not stone:
+		stone=surface().duplicate()
+		stone.set_shader_parameter("masonry",true)
+	return stone
 
 static var cache:={}
 func _init():
@@ -167,7 +174,7 @@ func equip(it:Dictionary,animated:=false):
 			for j in 4:box(0,j-1.6,0,1.27,.26,1.29,trim)
 			box(0,-2.56,0,1.65,1.65,1.47,jewel,.785)
 			sweep([Vector3(-.4,-2.4,0),Vector3(-2,-1.65,0),Vector3(-2.85,.36,0),Vector3(-2.75,2.62,0),Vector3(0,2.12,0),Vector3(2.22,2.43,0),Vector3(3.4,3.4,0)],[.23,.36,.34,.53,.69,.51,.05],trim)
-			spindle(0,0,[[2.24,1.22,.42],[4,1.08],[8.35,1.6],[10,1.32],[12.7,.01]],blade,4)
+			spindle(0,0,[[2.24,1.22,.42],[4,1.08],[8.35,1.6],[13,1.32],[16.7,.01]],blade,4)
 			spindle(0,0,[[2.5,.74,1.02],[4,.42],[8,.57],[11,.01]],steel,4)
 			for j in 3:box(0,4.4+j*1.35,0,.35,.35,1.19,jewel,.785)
 			box(0,2.5,0,1.94,1.94,2,trim,.785)
@@ -238,10 +245,11 @@ func equip(it:Dictionary,animated:=false):
 					spindle(x,sqrt(31.-x*x)*.95,[[1.08,.13],[1.43,.235],[1.72,.1]],EDGE,6)
 				sweep([Vector3(s*4.53,-2.68,2.6),Vector3(s*4.12,-1.,3.43),Vector3(s*3.72,.85,3.88)],[.21,.63,.72],INK,6,.45)
 			box(0,1.95,5.63,1.53,1.53,.8,jewel,.785)
+			spindle(0,0,[[-4.63,3.86,1.32],[-2.,5.14],[-.42,5.19]],"384053",12)
+			box(0,.14,4.94,8.58,1.38,1.81,"0d0b16")
+			box(0,-1.84,6.37,.62,5.32,1.02,trim)
 			for s in [-1,1]:
-				spindle(s*4.72,0,[[-2.91,.63,2.9],[-1.77,1.27],[1.4,1.32]],steel,8)
-				sweep([Vector3(s*5.3,1,1),Vector3(s*5.89,2.65,0),Vector3(s*6.65,4.57,-2.64)],[.73,1.,.03],PALE,6)
-			sweep([Vector3(0,6,2),Vector3(0,7.54,.76),Vector3(0,7.81,-2),Vector3(0,6.82,-5),Vector3(0,4.35,-6.6)],[.65,1.22,1.43,.97,.05],"b33748",9)
+				for j in 3:box(s*(1.22+.89*j),-2.38,6.48-.37*j,.34,1.67,.74,INK,s*.17)
 		"Cuirass":
 			spindle(0,0,[[-3.3,4.62,.74],[-1.5,4.34],[1.57,5.22],[2.82,4.71],[3.5,3.11]],steel)
 			spindle(0,0,[[-3.5,4.81,.74],[-3.28,4.96],[-2.56,4.66]],trim)

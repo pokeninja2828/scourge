@@ -193,6 +193,9 @@ func brazier(p: Vector3):
 	var flame := Color("ff8036") if zone!=4 else shine
 	prism(p+Vector3.UP*.92,.24,.51,0,flame,6,.2,true,Vector2.ONE,Vector3(.08,0,0))
 	prism(p+Vector3.UP*.94,.19,.30,0,Color("ffdf7e"),6,.4,true,Vector2.ONE,Vector3(-.19,0,.08))
+	for j in 7:
+		var a:=j*TAU/7.
+		prism(p+Vector3(.163*cos(a),.92,.163*sin(a)),.096,.19+.19*absf(sin(a*2.)),0,flame,5,a,true,Vector2.ONE,Vector3(.06*cos(a),0,.06*sin(a)))
 	lamps.append(p+Vector3.UP*1.2)
 
 func build(root: Node3D,tiles: Dictionary,walls: Dictionary,index: int,look:=0):
@@ -224,7 +227,10 @@ func build(root: Node3D,tiles: Dictionary,walls: Dictionary,index: int,look:=0):
 		var p := Vector3(cell.x,0,cell.y)
 		var h := rng.randf_range(.72,.93)
 		slab(p-Vector3.UP*.33,.505,.41,dark,.04)
-		slab(p+Vector3.UP*.08,.47,h-.15,dark.lightened(.065),.04)
+		var course:float=(h-.15)*.5
+		for row in 2:
+			var face:=dark.lightened(.045+.044*float((cell.x+cell.y+row)&1))
+			slab(p+Vector3.UP*(.08+course*row),.47,course-.013,face,.034)
 		slab(p+Vector3.UP*(h-.07),.49,.15,rim.darkened(.17),.095)
 		if count%13==1 and lamps.size()<18:
 			brazier(p+Vector3.UP*(h+.08))
@@ -256,6 +262,16 @@ func build(root: Node3D,tiles: Dictionary,walls: Dictionary,index: int,look:=0):
 		if tool==stone:
 			var patina:=ShaderMaterial.new()
 			patina.shader=preload("res://art/stone.gdshader")
+			# Static light pools stay visible even when a large floor exceeds the light budget.
+			var pools:=Image.create(176,176,false,Image.FORMAT_R8)
+			for source in lamps:
+				var origin:=Vector2i(roundi(source.x*4),roundi(source.z*4))
+				for x in range(maxi(0,origin.x-14),mini(176,origin.x+15)):
+					for y in range(maxi(0,origin.y-14),mini(176,origin.y+15)):
+						var dist:=Vector2i(x,y).distance_squared_to(origin)
+						var energy:=maxf(pools.get_pixel(x,y).r,exp(-dist*.023))
+						pools.set_pixel(x,y,Color(energy,0,0))
+			patina.set_shader_parameter("pools",ImageTexture.create_from_image(pools))
 			patina.set_shader_parameter("zone",zone)
 			patina.set_shader_parameter("look",variant)
 			patina.set_shader_parameter("glint",accent)
@@ -263,8 +279,8 @@ func build(root: Node3D,tiles: Dictionary,walls: Dictionary,index: int,look:=0):
 		root.add_child(model)
 	for point in lamps:
 		var lamp := OmniLight3D.new()
-		lamp.light_color = Color("ffa25e") if zone!=4 else shine
-		lamp.light_energy = 1.84
+		lamp.light_color = Color("ff8a37") if zone!=4 else shine
+		lamp.light_energy = 2.7
 		preload("res://scripts/art.gd").halo(root,point+Vector3.UP*.14,3.28,lamp.light_color)
 		lamp.omni_range = 3.85
 		lamp.position = point

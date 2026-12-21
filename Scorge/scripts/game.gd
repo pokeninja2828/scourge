@@ -80,7 +80,7 @@ var haven:=preload("res://scripts/haven.gd").new()
 var slot:=0
 var save_path:=""
 var build_version:String=ProjectSettings.get_setting("application/config/version","unversioned")
-var save_prefix:="user://scorge15-"
+var save_prefix:="user://scorge20-"
 var floor_seed:int
 var layout_version:=5
 var depths:Array
@@ -157,12 +157,13 @@ func _ready():
 	environment.ambient_light_color = Color("a6b3de")
 	environment.ambient_light_energy = 0.45
 	camera.environment = environment
-	var sun := DirectionalLight3D.new()
+	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-52,32,0)
 	sun.light_energy = 0.57
 	sun.light_color = Color("d3dfff")
 	sun.shadow_enabled = true
 	add_child(sun)
+	load_art()
 	lodge.attach(self)
 	import_worlds()
 	lodge.profiles(not opening)
@@ -176,11 +177,18 @@ func path_for(i:int)->String:
 	return save_prefix+"%d.cfg"%i
 
 func import_worlds():
-	if save_prefix!="user://scorge15-":return
+	if save_prefix!="user://scorge20-":return
 	for i in 3:
 		var target:=path_for(i)
 		if FileAccess.file_exists(target) or FileAccess.file_exists(target+".bak") or FileAccess.file_exists(target+".archived"):continue
 		var old:=R.new()
+		# The last shared prefix covers 0.15 through 0.19. Never write a new run to it.
+		var previous_slot:="user://scorge15-%d.cfg"%i
+		if FileAccess.file_exists(previous_slot+".archived") and not FileAccess.file_exists(previous_slot):continue
+		if old.load_slot(previous_slot):
+			old.store(target)
+			continue
+		if FileAccess.file_exists(previous_slot) or FileAccess.file_exists(previous_slot+".bak"):continue
 		var v14:="user://scorge14-%d.cfg"%i
 		if FileAccess.file_exists(v14+".archived") and not FileAccess.file_exists(v14):continue
 		if old.load_slot(v14):
@@ -295,6 +303,7 @@ func town(message:=""):
 		d.cash=0
 	record.heal()
 	sync_in()
+	apply_art(active)
 	haven.build(self,message if checkpoint() else "Save failed. Check free disk space.")
 
 func clear_scene():
@@ -420,6 +429,7 @@ func enter(index:int,restoring:=false):
 	scenery_id=(depths[index]-1)%3
 	atmosphere()
 	active = true
+	apply_art(true)
 	boss = depths[index] % 10 == 0
 	audio.scene(6 if boss else region+1+(6 if depths[index]%2==0 else 0))
 	layout_version=d.snapshot.get("layout",4) if restoring else 6
@@ -492,9 +502,9 @@ func enter(index:int,restoring:=false):
 	player=make_figure(pos,d)
 	var light := OmniLight3D.new()
 	light.light_color = Color("ffe1af")
-	light.light_energy = 2.3
+	light.light_energy = 1.32
 	light.omni_range = 5
-	light.position.y=1.8
+	light.position=Vector3(-.34,3.12,.72)
 	player.add_child(light)
 	var owner:=record.ruler(region)
 	if owner:preload("res://scripts/standard.gd").occupation(self,owner)
@@ -1004,8 +1014,10 @@ func update_camera(dt: float):
 	angular_speed=lerpf(angular_speed,target,1.-exp(-dt*12))
 	yaw+=angular_speed*dt
 	camera.size=lerpf(camera.size,zoom_target,1.-exp(-dt*14))
-	camera.position = xyz(follow)+Vector3(0,13,13).rotated(Vector3.UP,yaw)
-	camera.look_at(xyz(follow))
+	camera.position = xyz(follow)+Vector3(0,lerpf(8.,13.,smoothstep(5.,11.,camera.size)),13).rotated(Vector3.UP,yaw)
+	var lift:=.8*(1.-smoothstep(5.,11.,camera.size))
+	camera.position.y+=lift
+	camera.look_at(xyz(follow,lift))
 	var hit = Plane(Vector3.UP,0).intersects_ray(camera.project_ray_origin(mouse),camera.project_ray_normal(mouse))
 	if hit != null:
 		var offset:=Vector2(hit.x,hit.z)-pos
@@ -1398,7 +1410,7 @@ func bind_pet(e:Dictionary,chance:float):
 	checkpoint()
 
 func add_pet(a:Dictionary):
-	var body:=pet_model(a,pos,.73)
+	var body:=pet_model(a,pos,1.04 if a.get("look",{}).get("kind",-1)==21 else .82)
 	var mark:=tag(body,Color("46aeff"))
 	mark.position.y=2.2
 	mark.text=""
@@ -1436,7 +1448,7 @@ func companions(dt:float):
 			record.log_event(a.name+" betrayed you and crushed the ring.")
 			say(a.name+" betrayed you!")
 			continue
-		var goal:=pos+Vector2.RIGHT.rotated(TAU*d.members.find(a)/d.members.size())*1.25
+		var goal:=pos+Vector2.RIGHT.rotated(TAU*d.members.find(a)/d.members.size())*(1.8 if a.get("look",{}).get("kind",-1)==21 else 1.25)
 		var reach:float={"Defend":2.6,"Attack":8.0,"Retreat":0.0,"Find":0.0}.get(a.cmd,5.0)
 		var target:Dictionary={}
 		for e in enemies:
@@ -2201,7 +2213,7 @@ func _unhandled_input(event: InputEvent):
 					strike(charge>=(Figure.DRAW_TIME if player.style=="Yew bow" else .32),charge)
 					charge=0.
 		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-			zoom_target = clampf(zoom_target+(-1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1),8,22)
+			zoom_target = clampf(zoom_target+(-1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1),5,22)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_SPACE:
@@ -2355,3 +2367,52 @@ func maneuver(e:Dictionary,sight:bool,k:int,dist:float,dt:float)->bool:
 		popup(e.pos,"Swoop" if flying else "Charge",GOLD)
 		return true
 	return false
+
+# A machine preference shared by the main view, portraits and equipment studios.
+const ART_MODES=["Auto","Daylight","Candlelight"]
+var sun:DirectionalLight3D
+var art_mode:=0
+var art_label:Label
+var art_timer:Tween
+func load_art():
+	var prefs:=ConfigFile.new()
+	if prefs.load("user://illustration.cfg")==OK:
+		art_mode=clampi(int(prefs.get_value("art","mode",0)),0,2)
+	apply_art(active)
+
+func apply_art(dungeon_view:bool):
+	var light:bool=art_mode==1 or (art_mode==0 and not dungeon_view)
+	RenderingServer.global_shader_parameter_set("scorge_day",1. if light else 0.)
+	if camera.environment:
+		camera.environment.ambient_light_color=Color("ffefdb" if light else "8184ae")
+		camera.environment.ambient_light_energy=.49 if light else .27
+	if sun:
+		sun.light_color=Color("ffe4af" if light else "89caff")
+		sun.light_energy=.83 if light else .49
+		sun.rotation_degrees=Vector3(-49,-37,0)
+
+func _input(event:InputEvent):
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_F4 and not event.alt_pressed:
+		get_viewport().set_input_as_handled()
+		art_mode=(art_mode+1)%ART_MODES.size()
+		apply_art(active)
+		var prefs:=ConfigFile.new()
+		prefs.set_value("art","mode",art_mode)
+		var saved:=prefs.save("user://illustration.cfg")==OK
+		if not is_instance_valid(art_label):
+			art_label=Label.new()
+			ui.add_child(art_label)
+			art_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+			art_label.offset_left=-240
+			art_label.offset_right=240
+			art_label.offset_top=54
+			art_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+			art_label.add_theme_font_size_override("font_size",21)
+			art_label.add_theme_constant_override("outline_size",7)
+			art_label.add_theme_color_override("font_outline_color",Color("191427"))
+			art_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		art_label.text="F4    •    "+ART_MODES[art_mode]+("" if saved else "   (session only)")
+		art_label.modulate=Color("ffe3a8")
+		if art_timer:art_timer.kill()
+		art_timer=art_label.create_tween()
+		art_timer.tween_property(art_label,"modulate:a",0.,.36).set_delay(1.35)

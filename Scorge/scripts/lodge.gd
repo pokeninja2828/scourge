@@ -89,27 +89,83 @@ func btn(p: Node, title: String, fn: Callable, highlight:=false, wide:=false, he
 	p.add_child(b)
 	return b
 
-func backdrop():
+func backdrop(show_pair:bool):
 	var art := TextureRect.new()
-	art.texture=preload("res://art/stonehaven.png")
+	art.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	g.ui.add_child(art)
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# One static 3D view per menu page. Keep the world and the main RNG untouched.
+	var stage=Wardrobe.studio(art,Vector2i(640,360),Vector3(-1.04,1.04,-9.35),5.65,false)
+	var cam:=stage.get_camera_3d()
+	cam.look_at_from_position(Vector3(-1.04,9.04,2.65),Vector3(-1.04,1.04,-9.35))
+	cam.environment.ambient_light_energy=.26
+	cam.environment.ambient_light_color=Color("8884ab")
+	var sun=stage.get_child(1)
+	sun.light_color=Color("89caff")
+	sun.light_energy=.48
+	sun.shadow_enabled=true
+	var floor_mesh:=MeshInstance3D.new()
+	floor_mesh.mesh=PlaneMesh.new()
+	floor_mesh.mesh.size=Vector2(46,46)
+	var floor_mat:=ShaderMaterial.new()
+	floor_mat.shader=preload("res://art/courtyard.gdshader")
+	floor_mesh.material_override=floor_mat
+	stage.add_child(floor_mesh)
+	var courtyard:=Node3D.new()
+	stage.add_child(courtyard)
+	preload("res://scripts/masonry.gd").castle(courtyard)
+	for side in [-1,1]:
+		var lamp:=OmniLight3D.new()
+		lamp.position=Vector3(side*2.24,2.26,-11.3)
+		lamp.light_color=Color("ff8537")
+		lamp.light_energy=3.1
+		lamp.omni_range=5.2
+		stage.add_child(lamp)
+		Art.halo(courtyard,lamp.position,3.4,lamp.light_color)
+	if not show_pair:
+		art.texture=stage.get_texture()
+		art.modulate=Color("878392")
+		return
+	var hero:=preload("res://scripts/figure.gd").new()
+	stage.add_child(hero)
+	hero.dress({"job":0,"kind":0,"gear":[{"slot":0,"name":"Shortsword","rank":0,"title":"","elem":"","unique":0},{"slot":1,"name":"Helm","rank":0,"title":"","elem":"","unique":0},{"slot":2,"name":"Cuirass","rank":0,"title":"","elem":"","unique":0},{"slot":3,"name":"Greaves","rank":0,"title":"","elem":"","unique":0}]})
+	hero.position=Vector3(.06,0,-9.04)
+	hero.animate(.21,Vector2.ZERO,Vector2(.34,1))
+	Art.shadow(hero).position.y=.02
+	var bug:=preload("res://scripts/beast.gd").new()
+	stage.add_child(bug)
+	bug.build({"kind":21,"seed":416,"stage":0,"path":-1})
+	bug.animate(.4,Vector2(1.79,-9.19),Vector2(-.52,1))
+	art.texture=stage.get_texture()
 
-func page():
+func region_badge(parent:Control,region:int,pixels:int):
+	var badge:=TextureRect.new()
+	badge.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	badge.custom_minimum_size=Vector2.ONE*pixels
+	badge.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	parent.add_child(badge)
+	var studio=Wardrobe.studio(badge,Vector2i(pixels,pixels),Vector3.UP,2.86,false)
+	var base:=Node3D.new()
+	studio.add_child(base)
+	preload("res://scripts/traces.gd").border(base,Vector3.ZERO,region,0,1.)
+	badge.texture=studio.get_texture()
+
+func page(show_pair:=false):
 	g.active=false
 	g.clear_scene()
-	backdrop()
+	backdrop(show_pair)
 	tab=""
 
 func profiles(play_theme:=true):
+	g.apply_art(false)
 	wardrobe.selected=""
 	wardrobe.page=0
 	wardrobe.category=0
 	g.save_path=""
 	if play_theme:g.audio.scene(0)
-	page()
+	page(true)
 	var menu = g.panel(Vector2(54,66),490)
 	text(menu,"S T O N E H A V E N     /     THE LAST REFUGE",13,GOLD)
 	var title:=row(menu)
@@ -128,7 +184,7 @@ func profiles(play_theme:=true):
 			btn(menu,"Import 0.2 warrior   /   Create a copy",g.select_slot.bind(i),false,true,62)
 		else:
 			btn(menu,"+    New character    /    Slot %d"%(i+1),create.bind(i),false,true,62)
-	text(menu,"Each character has an independent world and history.",14,MUTED)
+	text(menu,"F4    •    Auto   /   Daylight   /   Candlelight",14,MUTED)
 	btn(menu,"Field guide",guide)
 
 func voice_controls(box:Control,settings:Dictionary,save:bool):
@@ -255,7 +311,7 @@ func home(message: String):
 	text(menu,"Where will you descend?",22)
 	for i in 5:
 		var entry := row(menu)
-		icon(entry,Art.sprite(i+1),47)
+		region_badge(entry,i,47)
 		var owner_data:Dictionary=r.ruler(i)
 		var owner: String = "   /   "+owner_data.name if owner_data else ""
 		btn(entry,"%s   ·   Floor %d%s"%[g.REGIONS[i],d.depths[i],owner],g.enter.bind(i),false,true,46)

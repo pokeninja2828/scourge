@@ -65,7 +65,7 @@ static func castle(parent:Node3D):
 	for x in [-2,2]:
 		k.box(x,5,-12.2,1.16,3.5,.1,"952e4c")
 		k.box(x,5,-12.09,.59,.59,.09,"fdd576",PI*.25)
-	k.finish(parent,"citadel15")
+	k.finish(parent,"citadel15").material_override=Form.masonry()
 
 static func crest(parent:Node3D,i:int):
 	var k:=Form.new()

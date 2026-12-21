@@ -30,6 +30,7 @@ func build(g):
 		var k:=F.new()
 		if not K.cache.has(key):garden(k,i)
 		var m=k.finish(g.dungeon,key,g.xyz(p))
+		m.material_override=K.masonry()
 		place(p,Vector2(2.51,1.7),m,3.2)
 	# Individual orchard trees leave the cross streets open.
 	for s in [-1,1]:
@@ -53,7 +54,7 @@ func build(g):
 		drops.append(water)
 	var stone:=K.new()
 	if not K.cache.has("rampart15"):keep(stone)
-	stone.finish(g.dungeon,"rampart15")
+	stone.finish(g.dungeon,"rampart15").material_override=K.masonry()
 	for s in [-1,1]:
 		for x in [4.,13.,21.]:
 			var p:=Vector3(x*s,3.8,-11.8)

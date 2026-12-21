@@ -105,7 +105,7 @@ func start():
 	image.custom_minimum_size=Vector2(134,150)
 	image.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	row.add_child(image)
-	var v=g.lodge.Wardrobe.studio(image,Vector2i(134,150),Vector3(0,1.36,0),2.32,false)
+	var v=g.lodge.Wardrobe.studio(image,Vector2i(134,150),Vector3(0,1.79,0),2.03,false)
 	var model:=Figure.new()
 	v.add_child(model)
 	model.dress(look(),99)

@@ -84,6 +84,11 @@ func build(l:Dictionary,role:="",ally:=false,sigil:=-1):
 	dark=Color(coat).lerp(Color(INK),.53).to_html(false)
 	mid=Color(coat).lerp(Color("c7ac9a"),.31).to_html(false)
 	trim=TRIM[kind]
+	if kind==21:
+		trim="62edff"
+		coat="322530"
+		dark="1f1d2a"
+		mid="84462f"
 	air=kind in [0,2,4]
 	var rig:=Node3D.new()
 	add_child(rig)
@@ -98,6 +103,15 @@ func build(l:Dictionary,role:="",ally:=false,sigil:=-1):
 		plan.variance=rng.randf_range(.72,1.31)
 		plan.build(self,rig,role,ally)
 	else:classic(rig,role,ally)
+	# Give grounded creatures longer silhouettes without changing combat radii.
+	if kind==21:
+		rig.scale*=Vector3(1.16,1.13,1.12)
+	elif kind in [1,8,11,16]:
+		rig.scale.z*=1.14
+		head.scale*=.9
+	elif not air and kind not in [3,5,10,22,24]:
+		rig.scale.y*=1.11
+		head.scale*=.83
 	decorate(l)
 	if role in ["Hunter","Guard","Overlord"]:preload("res://scripts/standard.gd").dress(self,l,role,sigil if sigil>=0 else l.seed%4)
 	if plan:plan.step(self,0.,Vector2.ZERO,0.,0.)

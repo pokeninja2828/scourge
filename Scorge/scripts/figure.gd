@@ -78,21 +78,24 @@ func dress(d:Dictionary,npc:=-1):
 	var body:int=d.get("torso",0)
 	var lower:int=d.get("legs",0)
 	chest_width=[1.,1.17,.91][species]*[1.,.86,1.19,1.12][body]
-	chest_height=[1.,1.03,1.05][species]*[1.,1.06,1.11,.88][body]
-	leg_length=[1.,.92,1.1][species]*[1.,1.19,.97,.82][lower]
-	leg_width=[1.,1.1,.92][species]*[1.,.9,1.18,1.04][lower]
+	chest_height=1.15*[1.,1.03,1.05][species]*[1.,1.06,1.11,.88][body]
+	leg_length=1.56*[1.,.92,1.1][species]*[1.,1.19,.97,.82][lower]
+	leg_width=.89*[1.,1.1,.92][species]*[1.,.9,1.18,1.04][lower]
 	var wear:={}
 	var bands:=[]
 	for it in d.gear:
 		if it.slot==4:bands.append(it)
 		elif it.slot>=5 or not it.slot or not d.get("hide",false):wear[it.slot]=it
 	base=joint(self)
-	base.scale=Vector3.ONE*.074
+	base.scale=Vector3(.063,.083,.067)
 	hip=joint(base,Vector3(0,7.8,0))
 	spine=joint(hip,Vector3(0,3.75,0))
 	cape=joint(spine,Vector3(0,2.9,-2.8))
 	head=joint(spine,Vector3(0,3.89*chest_height+3.87,.52 if species==1 else 0.))
-	if not label_anchor:label_anchor=joint(self,Vector3.UP*2.12)
+	head.scale=Vector3.ONE*.59
+	head.position.y-=1.01
+	if not label_anchor:label_anchor=joint(self)
+	label_anchor.position.y=.54*leg_length+chest_height*.72+.91
 	var k=Form.new()
 	k.loft(Vector3.ZERO,[[-4.18,0,0],[-3.94,4.21,2.8],[-1.7,3.32,2.44],[1.64,4.81,2.84],[2.93,4.1,2.35],[3.92,1.62,1.44]],cloth,10)
 	k.oval(Vector3(0,3.58,0),Vector3(1.93,1.88,1.83),skin)
@@ -123,7 +126,7 @@ func dress(d:Dictionary,npc:=-1):
 	k.box(0,-5,-1,1.77,1.77,.33,cloth,.785)
 	for i in range(-2,3):
 		k.sweep([Vector3(i*1.89,-8.9,0),Vector3(i*2.,-9.82,0),Vector3(i*2.28,-10.63-abs(i%2)*1.48,-.37)],[1.09,1.04,.025],cloth,5,.48)
-	k.finish(cape)
+	k.finish(cape).scale.y=1.37
 	eyes=Portrait.face(head,species,d.get("head",0),skin,hair,cut,wear.has(1))
 	k=Form.new()
 	k.oval(Vector3.ZERO,Vector3(5.,1.1,3.25),cloth)
@@ -151,7 +154,7 @@ func dress(d:Dictionary,npc:=-1):
 	k.finish(spine,"scarf17"+str([cloth,mode,npc<0]),Vector3(0,3.13*chest_height,.14)).scale.x=chest_width
 	if npc>=0:profession(npc,cloth)
 	for s in [-1,1]:
-		var leg:=joint(hip,Vector3(s*2.02*leg_width,0,0))
+		var leg:=joint(hip,Vector3(s*2.48*leg_width,0,0))
 		var knee:=joint(leg,Vector3(0,-4*leg_length,0))
 		var boot:=joint(knee,Vector3(0,-2.46*leg_length,0))
 		legs.append(leg)
@@ -393,7 +396,7 @@ func animate(dt:float,velocity:Vector2,facing:Vector2,charge:=0.0,dash:=0.0):
 		"Shortsword","Greatsword":
 			sword_pose(progress,prep if not attack else 0.,wave)
 			var blade:Transform3D=base.transform*hip.transform*spine.transform*hand.transform*hands[0].transform*weapon.transform
-			trail.update_edge(dt,blade,18.8 if style=="Greatsword" else 12.5,progress>=CUT_START and progress<=CUT_END)
+			trail.update_edge(dt,blade,18.8 if style=="Greatsword" else 16.5,progress>=CUT_START and progress<=CUT_END)
 		"Yew bow","Crossbow":
 			ranged_pose(progress,charge if not attack else 0.)
 		"Ash staff":
@@ -552,7 +555,7 @@ func sword_pose(t:float,prep:float,wave:float):
 	legs[1].rotation.z+=ready*.17
 	arms[0].rotation=Vector3(-.35+wave*.18,0,-.33)
 	grip(0,guard,ready)
-	var idle:=Basis.from_euler(Vector3(.48,0,.81 if broad else .46))
+	var idle:=Basis.from_euler(Vector3(1.66,-.64,1.08))
 	var swing_basis:=Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,pitch)*Basis(Vector3.UP,.48*side)
 	var edge:=idle.slerp(swing_basis,ready)
 	if broad:grip(1,guard-edge.y*2.65+Vector3(.7,0,0),ready)

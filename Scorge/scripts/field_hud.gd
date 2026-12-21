@@ -62,7 +62,7 @@ func _draw():
 		if e.get("prep",0.)>0:
 			draw_line(point(e.pos,.1),point(e.pos+e.line*5.,.1),Color("ff9834bf"),4.)
 	for p in g.pets.values():
-		var pt:=point(p.pos,1.8)
+		var pt:=point(p.pos,1.6 if p.body.kind==21 else 1.8)
 		for radius in [11,8,3]:
 			draw_colored_polygon(PackedVector2Array([pt+Vector2.UP*radius,pt+Vector2.RIGHT*radius*.77,pt+Vector2.DOWN*radius,pt+Vector2.LEFT*radius*.77]),INK if radius==11 else Color("299cff") if radius==8 else Color.WHITE)
 	if zoom>.15:

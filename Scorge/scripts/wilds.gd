@@ -16,7 +16,6 @@ func place(game,walls):
 	trail=Traces.new()
 	trail.build(g)
 	trail.nest()
-	var textures:=[Art.prop(g.region),Art.prop(5 if g.region==0 else g.region),Art.prop(6)]
 	var taken:={}
 	# Deep rows and a brighter near layer give the walls a physical setting.
 	for pass_id in 2:
@@ -35,11 +34,10 @@ func place(game,walls):
 			if pass_id and (tile.x+tile.y)%3!=0:
 				decor.append(Traces.border(g.dungeon,g.xyz(at,.26),g.region,absi(tile.x+tile.y*7)%3,size*.86))
 				continue
-			var prop=g.actor(at,textures[choice],size)
-			prop.position.y=size*.67+(-1.22 if not pass_id else .52)
-			prop.modulate=Color("635879") if not pass_id else Color("cebeda")
-			if g.scenery_id:prop.modulate=prop.modulate.lerp(Color(g.Scenery.palette(g.region,g.scenery_id)[3]),.46)
-			prop.flip_h=bool(random.randi()%2)
+			var variant:=int((absi(tile.x*11+tile.y*7)+choice+g.scenery_id)%3)
+			var prop=Traces.border(g.dungeon,g.xyz(at,.29 if pass_id else -1.13),g.region,variant,size*.88)
+			prop.rotation.y+=PI*float(random.randi()%2)
+			if not pass_id:prop.material_override=preload("res://scripts/gear.gd").masonry()
 			decor.append(prop)
 	for i in 9:
 		var room:=Vector2(5+(i%3)*10,5+floori(i/3.)*10)

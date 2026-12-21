@@ -328,7 +328,7 @@ func map():
 	var frame=g.lodge.frame("The Scorge   /   Select a gate")
 	for i in 5:
 		var line=g.lodge.row(frame)
-		g.lodge.icon(line,Art.prop(i),60)
+		g.lodge.region_badge(line,i,60)
 		var owner:Dictionary=g.record.ruler(i)
 		var desc:String=owner.get("name","Unclaimed")
 		var rival=g.record.find_hunter(g.d.get("quarry",-1))

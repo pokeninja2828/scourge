@@ -2,13 +2,22 @@
 
 A single-player extraction RPG set across five fractured worlds. Rebuild Stonehaven, bind creatures and confront rivals who remember you.
 
-**Current build 0.19** • Open [Scorge/project.godot](Scorge/project.godot) in Godot 4.8 Standard and press F5. See the [field guide](Scorge/START-HERE.md) and [master plan](plan.md).
+**Current build 0.20** • Open [Scorge/project.godot](Scorge/project.godot) in Godot 4.8 Standard and press F5. See the [field guide](Scorge/START-HERE.md) and [master plan](plan.md).
+
+### Ashgate visual standard
+
+- The approved Ashgate study now sets the proportions, materials and lighting for new models. Longer legs, a smaller head, articulated armor, a closed helm and a longer shortsword carry through character creation, town, the courier tour and expeditions. NPCs retain their individual clothing, hats and tools.
+- All 25 creature families use the same lighting and surface treatment. The vault spider has layered shell plates, a forked horn and asymmetric damage. Its appearance seed determines whether it has a brass foreleg. Taming preserves its appearance.
+- All five regions use 3D scenery along their borders, chipped stone surfaces and pools of light below braziers. The region menu, save selection and Pack render models directly. Stonehaven uses weathered masonry and warmer daylight.
+- Automatic lighting uses daylight in town and candlelight on expeditions. F4 selects automatic lighting, daylight or candlelight. The preference persists locally. Scroll closer for an inspection view, down to camera size 5.
+- On first launch, 0.20 copies 0.15–0.19 characters into separate empty slots. Existing 0.20 saves take priority. The old files are left in place. The [0.19 rollback branch](https://github.com/pokeninja2828/scourge/tree/rollback/0.19) opens the earlier saves. Progress made in either version stays with that version after migration.
 
 ## Source builds
 
 Each link opens a complete source snapshot. Use Code → Download ZIP on the selected revision. The browser prototype starts the game history. The first unnumbered Godot archive is indexed as 0.1. Browser plan files that differ only by capitalization are separated for Windows compatibility.
 
-- [Godot 0.19](Scorge/) • Current project
+- [Godot 0.20](Scorge/) • Current project
+- [0.19](https://github.com/pokeninja2828/scourge/tree/fa3698425da864833e8ab5fdd6f55bc9c08ca80f) • [Rollback branch](https://github.com/pokeninja2828/scourge/tree/rollback/0.19)
 - [0.18](https://github.com/pokeninja2828/scourge/tree/558cce4e2d124cb7a9c2296bf0450e06c932595a)
 - [0.17](https://github.com/pokeninja2828/scourge/tree/0cc8841af0414702328d56a0ef919cafc2ab572e)
 - [0.16](https://github.com/pokeninja2828/scourge/tree/fb3e587d469e8e70c2efacf9e5cdbd224dc20fca)

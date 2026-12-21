@@ -1,12 +1,20 @@
 # SCORGE — Master Game Design & Development Plan
 
-**Revision 0.19 · December 20, 2026 · Creative director Aydin**
+**Revision 0.20 · December 20, 2026 · Creative director Aydin**
 
 Scorge is a playable single-player Godot project. The build notes below describe the current implementation. Sections A–L preserve the broader design, including future goals. Open decisions remain open. When an older design description conflicts with the current build, this revision takes precedence.
 
-## Current build • 0.19
+## Current build • 0.20
 
 Import `Scorge/project.godot` in Godot 4.8 and press F5. Check the version on the character screen. The browser build is an earlier prototype. The GitHub repository is named `pokeninja2828/scourge`. The in-game name remains **Scorge**.
+
+### Ashgate visual standard
+
+- The approved Ashgate study now sets the proportions, materials and lighting for new models. Longer legs, a smaller head, articulated armor, a closed helm and a longer shortsword carry through character creation, town, the courier tour and expeditions. NPCs retain their individual clothing, hats and tools.
+- All 25 creature families use the same lighting and surface treatment. The vault spider has layered shell plates, a forked horn and asymmetric damage. Its appearance seed determines whether it has a brass foreleg. Taming preserves its appearance.
+- All five regions use 3D scenery along their borders, chipped stone surfaces and pools of light below braziers. The region menu, save selection and Pack render models directly. Stonehaven uses weathered masonry and warmer daylight.
+- Automatic lighting uses daylight in town and candlelight on expeditions. F4 selects automatic lighting, daylight or candlelight. The preference persists locally. Scroll closer for an inspection view, down to camera size 5.
+- On first launch, 0.20 copies 0.15–0.19 characters into separate empty slots. Existing 0.20 saves take priority. The old files are left in place. The [0.19 rollback branch](https://github.com/pokeninja2828/scourge/tree/rollback/0.19) opens the earlier saves. Progress made in either version stays with that version after migration.
 
 ### Corin’s delivery and the old practice hall
 
@@ -778,6 +786,7 @@ Weapon combining, equipment rarity tiers, durability, encumbrance, armor-set bon
 
 - Rev 0.15 (2026-12-20) rebuilds Stonehaven and adds shared merchant counters.
 
+- Rev 0.20 adopts Ashgate throughout the game and isolates imported saves for rollback.
 - Rev 0.19 adds the courier, guided practice floor, one-time delivery and town architecture.
 - Rev 0.18 adds resource cues, movement fixes, loadout comparisons and a paused floor map.
 - Rev 0.17 adds weathered equipment, class silhouettes, rival regalia and regional lighting.
