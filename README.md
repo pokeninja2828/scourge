@@ -2,13 +2,14 @@
 
 A single-player extraction RPG set across five fractured worlds. Rebuild Stonehaven, bind creatures and confront rivals who remember you.
 
-**Current build 0.18** • Open [Scorge/project.godot](Scorge/project.godot) in Godot 4.8 Standard and press F5. See the [field guide](Scorge/START-HERE.md) and [master plan](plan.md).
+**Current build 0.19** • Open [Scorge/project.godot](Scorge/project.godot) in Godot 4.8 Standard and press F5. See the [field guide](Scorge/START-HERE.md) and [master plan](plan.md).
 
 ## Source builds
 
 Each link opens a complete source snapshot. Use Code → Download ZIP on the selected revision. The browser prototype starts the game history. The first unnumbered Godot archive is indexed as 0.1. Browser plan files that differ only by capitalization are separated for Windows compatibility.
 
-- [Godot 0.18](Scorge/) • Current project
+- [Godot 0.19](Scorge/) • Current project
+- [0.18](https://github.com/pokeninja2828/scourge/tree/558cce4e2d124cb7a9c2296bf0450e06c932595a)
 - [0.17](https://github.com/pokeninja2828/scourge/tree/0cc8841af0414702328d56a0ef919cafc2ab572e)
 - [0.16](https://github.com/pokeninja2828/scourge/tree/fb3e587d469e8e70c2efacf9e5cdbd224dc20fca)
 - [0.15.1](https://github.com/pokeninja2828/scourge/tree/8a6a54113d67d0476d59605b3f68961be146c902)

@@ -1,12 +1,19 @@
 # SCORGE — Master Game Design & Development Plan
 
-**Revision 0.18 · December 20, 2026 · Creative director Aydin**
+**Revision 0.19 · December 20, 2026 · Creative director Aydin**
 
 Scorge is a playable single-player Godot project. The build notes below describe the current implementation. Sections A–L preserve the broader design, including future goals. Open decisions remain open. When an older design description conflicts with the current build, this revision takes precedence.
 
-## Current build • 0.18
+## Current build • 0.19
 
 Import `Scorge/project.godot` in Godot 4.8 and press F5. Check the version on the character screen. The browser build is an earlier prototype. The GitHub repository is named `pokeninja2828/scourge`. The in-game name remains **Scorge**.
+
+### Corin’s delivery and the old practice hall
+
+- New characters meet Corin, the feathered courier, in the square. Advance with E, Enter, Space or the dialogue buttons. Back revisits a stop. Esc postpones the lesson. On existing saves and after the introduction, press E by Corin or the announcement board south of the fountain.
+- The tour visits every service, including buildings that still need repairs. The farm has a working windmill and a fenced pen for stored companions. Look for the open furnace and anvil, clock hall, striped produce counter, bank colonnade, archive book, tavern casks and depot hoist.
+- Corin escorts you through a fixed practice floor. Heal with 1, throw smoke with 4, inspect equipment with I, then follow him east with D. Click to weaken Pip, press 5 to bind the creature and use E twice at the mint crystal to return. The practice kit, creature and floor stay separate from the expedition, including on hardcore.
+- The first completion awards five domination rings per character. If the Pack is full, make space and speak with Corin to claim the parcel. Replaying the tutorial is free and gives no extra rings. Leaving early allows a fresh attempt.
 
 ### Expedition feedback and navigation
 
@@ -771,6 +778,7 @@ Weapon combining, equipment rarity tiers, durability, encumbrance, armor-set bon
 
 - Rev 0.15 (2026-12-20) rebuilds Stonehaven and adds shared merchant counters.
 
+- Rev 0.19 adds the courier, guided practice floor, one-time delivery and town architecture.
 - Rev 0.18 adds resource cues, movement fixes, loadout comparisons and a paused floor map.
 - Rev 0.17 adds weathered equipment, class silhouettes, rival regalia and regional lighting.
 - Rev 0.16 refines 3D models across characters, creatures, gear and props.

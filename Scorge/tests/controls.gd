@@ -41,6 +41,7 @@ func run():
 	await button(g,"Mage")
 	await button(g,"Elf")
 	await button(g,"Enter Stonehaven")
+	await button(g,"Later")
 	assert(g.d.job==2 and g.d.kind==2)
 	var helm=g.record.item(1,1,true)
 	g.d.bag.append(helm)

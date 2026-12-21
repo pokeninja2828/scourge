@@ -23,7 +23,12 @@ func build(i:int):
 	var lit:=K.new()
 	var key:="burgh15-"+str(i)
 	if not K.cache.has(key):
-		house(k,lit,i)
+		match i:
+			0:smithy(k,lit)
+			2:mill(k,lit)
+			_:
+				house(k,lit,i)
+				fittings(k,lit,i)
 	k.finish(self,key)
 	lamp=lit.finish(self,key+"lit")
 	for s in [-1,1]:
@@ -44,9 +49,18 @@ func build(i:int):
 		2:
 			for j in 4:
 				var a:=j*PI*.5
-				m.box(.91*cos(a),.91*sin(a),0,1.66,.13,.12,INK,a)
-				m.box(1.06*cos(a),1.06*sin(a),.08,1.29,.36,.08,CREAM,a)
-			moving=m.finish(self,"mill15",Vector3(0,3.89,1.78))
+				var u:=Vector2.from_angle(a)
+				var v:=u.orthogonal()
+				m.box(u.x*1.37,u.y*1.37,0,2.78,.117,.14,WOOD,a)
+				var mid:=u*1.77+v*.29
+				m.box(mid.x,mid.y,.08,1.91,.54,.06,CREAM,a)
+				for b in 6:
+					var at:=mid+u*(b-2.5)*.372
+					m.box(at.x,at.y,.14,.047,.67,.06,"ac6a39",a)
+				m.box(u.x*1.78+v.x*.56,u.y*1.78+v.y*.56,.13,2,.064,.07,WOOD,a)
+			m.box(0,0,.17,.48,.48,.31,INK,.785)
+			m.box(0,0,.35,.26,.26,.12,GOLD)
+			moving=m.finish(self,"mill19",Vector3(.86,4.06,1.92))
 		6:
 			m.box(0,-.48,0,.78,.74,.11,INK)
 			m.box(0,-.48,.07,.38,.44,.09,GOLD)
@@ -61,6 +75,7 @@ func build(i:int):
 		label.modulate=Color(CREAM)
 		label.outline_size=4
 		label.position=Vector3(0,2.31,1.64)
+		if i==0:label.position=Vector3(.73,3.39,1.46)
 		label.rotation.x=-.32
 
 func restore(open:bool):
@@ -177,15 +192,118 @@ func house(k,lit,i:int):
 		for s in [-1,1]:
 			k.box(s*2.13,2.41,1.51,.39,2.5,.16,dye)
 			k.box(s*2.13,2.39,1.61,.25,.25,.06,GOLD,.785)
-	if i==0:
-		k.box(-1.3,.26,1.96,1.03,.53,.71,"524250")
-		k.box(-1.3,.52,1.96,1.15,.12,.8,"c3562d")
 	if i in [5,6]:
 		var s:=1 if i==5 else -1
 		k.box(s*1.98,2.,.15,1.43,4.1,1.73,plaster)
 		for y0 in [.31,1.95,3.87]:k.box(s*1.98,y0,.15,1.56,.19,1.92,WOOD)
 		roof(k,s*1.98,3.98,.15,.99,2.44,TILE[i])
 	if i==6:k.box(1.96,2.89,1.63,.12,.13,1.12,INK)
-	if i in [3,7]:
+	if i==3:
 		for j in 13:k.box((j-6)*.36,2.26,2.01,.36,.15,1.24,dye if j%2 else CREAM,0,.34)
 		for s in [-1,1]:k.box(s*2.13,1.,2.51,.09,2,.09,WOOD)
+
+func mill(k,lit):
+	var x:=.86
+	k.spindle(x,0,[[0,1.55],[.53,1.54],[.56,1.42],[4.76,1.04]],"e5bd88",12)
+	for h in [.5,2.39,4.69]:
+		var r:float=1.6-.093*h
+		k.spindle(x,0,[[h-.1,r],[h+.11,r]],WOOD)
+	for j in 12:
+		var a:=j*TAU/12
+		k.sweep([Vector3(x+1.44*cos(a),.51,1.44*sin(a)),Vector3(x+1.06*cos(a),4.7,1.06*sin(a))],[.081,.07],WOOD,5)
+	for j in 5:
+		k.spindle(x,0,[[4.78+.34*j,1.5-.28*j],[5.15+.34*j,1.15-.28*j]],shade("385464",.04*j),12)
+	k.spindle(x,0,[[6.44,.16],[6.99,.01]],GOLD)
+	k.box(x,1,1.32,1.02,2,.23,INK)
+	for j in 5:k.box(x+.17*(j-2),.94,1.46,.16,1.8,.09,"96543b")
+	for h in [.38,1.41]:k.box(x,h,1.53,.91,.1,.09,WOOD)
+	window(k,lit,x,3.15,1.14,"558057")
+	k.box(x,4.06,1.23,.33,.33,1.28,INK)
+	k.box(-1.62,.04,0,2.03,.11,2.99,"a37a46")
+	for s in [-1,1]:
+		for j in 3:
+			k.box(-1.62+s,.51,(j-1)*1.48,.15,1.02,.15,WOOD)
+			k.box(-1.62+s,1.,(j-1)*1.48,.18,.13,.18,"ddad63")
+		for h in [.28,.69]:
+			k.box(-1.62,h,s*1.48,2,.14,.12,"cf8d54")
+			k.box(-1.62+s,h,0,.12,.14,2.91,"cf8d54")
+	for j in 3:k.box(-2.22,.18+j*.28,-.86,.59,.27,.72,["d59139","ffd16a","efb852"][j])
+	k.box(-1.21,.13,-.94,.83,.26,.51,WOOD)
+	k.box(-1.21,.27,-.94,.74,.04,.42,"52bacc")
+
+func smithy(k,lit):
+	k.box(0,.12,0,4.64,.24,3.37,"4f4854")
+	k.box(0,1.48,-1.17,4.43,2.94,.27,"51424a")
+	roof(k,.69,2.94,0,1.94,3.44,"80323a")
+	for x in [-.88,2.19]:
+		k.box(x,1.57,1.28,.25,3.14,.25,WOOD)
+		for y in [.38,2.78]:k.box(x,y,1.28,.36,.29,.34,INK)
+	k.box(.73,2.86,1.39,3.25,.28,.27,WOOD)
+	k.box(.73,3.39,1.34,1.97,.61,.17,INK)
+	for j in 12:
+		var width:float=2.04-.14*maxi(0,j-3)
+		k.box(-1.42,1.77+.32*j,-.46,width,.315,width,STONE[j%5])
+	for y in [3.87,5.56]:k.box(-1.42,y,-.46,1.06,.24,1.06,INK)
+	k.box(-1.35,1.,.13,2,2,1.97,INK)
+	for s in [-1,1]:
+		for j in 7:k.box(-1.35+s*.81,.154+.31*j,1.24,.44,.295,.71,STONE[(j+1)%5])
+		k.box(-1.35+s*.33,1.81,1.27,.95,.39,.68,"99847b",-s*.55)
+	k.box(-1.35,.31,1.53,1.32,.62,1.34,"53444c")
+	lit.box(-1.35,.72,1.55,1.21,.21,1.15,"ff6324")
+	for j in 8:lit.box(-1.85+j*.145,.96,1.17,.155,.76+.46*sin(j*.48),.25,"ffae36" if j%2 else "f34119")
+	k.spindle(1.53,.72,[[.22,.47],[.82,.37]],WOOD)
+	k.box(1.53,.89,.72,.63,.22,.53,"5b606c")
+	k.box(1.53,1.09,.72,.96,.24,.52,"9597a4")
+	k.sweep([Vector3(1.09,1.09,.72),Vector3(.62,1.18,.72)],[.18,.01],"aaaaba")
+	for j in 4:
+		k.box(.26+j*.42,1.65,-.95,.1,1.49,.14,"ccced2")
+		k.box(.26+j*.42,2.01,-.87,.38,.08,.14,GOLD)
+
+func fittings(k,lit,i):
+	match i:
+		1:
+			for s in [-1,1]:
+				k.spindle(s*2.17,.76,[[0,.54],[4.31,.49],[4.5,.65]],"837886",8)
+				k.spindle(s*2.17,.76,[[4.5,.74],[6.53,.03]],"365274",8)
+				k.box(s*2.17,6.47,.76,.16,.25,.16,GOLD)
+		3:
+			for s in [-1,1]:
+				k.box(s*1.48,.41,2.04,1.4,.82,.76,WOOD)
+				for j in 6:
+					k.box(s*1.48+(j-2.5)*.22,.46,2.44,.2,.69,.09,"ae673c")
+					for row in 3:k.spindle(s*1.48+(j-2.5)*.21,1.84+.21*row,[[.8,.08],[.93,.12],[1.03,.06]],["e74634","ffc653","8fb74a","9166a6"][int(j/3)+int(s+1)],6)
+		4:
+			for x in [-2.,-1.,1.,2.]:
+				k.spindle(x,1.66,[[0,.3],[.37,.3],[.43,.19],[2.6,.16],[2.72,.3],[2.91,.3]],"e0c7a0",8)
+				for h in [.36,2.67]:k.box(x,h,1.66,.51,.1,.51,GOLD)
+			k.box(0,2.94,1.65,4.91,.28,.86,"a78c72")
+			for j in 16:k.box(.54*cos(j*PI/8),3.81+.54*sin(j*PI/8),1.7,.23,.13,.18,GOLD,j*PI/8)
+			k.box(0,3.81,1.74,.44,.44,.19,GOLD,.785)
+		5:
+			k.spindle(-1.92,.41,[[0,.84],[4.64,.78],[4.8,.96]],"766679",8)
+			k.spindle(-1.92,.41,[[4.8,1.05],[7.11,.04]],"394e69",8)
+			window(k,lit,-1.92,3.44,1.2,"3d6763")
+			for s in [-1,1]:
+				k.box(s*.38,3.42,1.64,.84,1.05,.14,INK,s*.21)
+				k.box(s*.37,3.45,1.75,.71,.91,.1,CREAM,s*.21)
+				for j in 4:k.box(s*.37,3.23+j*.14,1.82,.51,.036,.05,WOOD,s*.21)
+		6:
+			for j in 3:
+				var x:=1.08+.66*(j%2)
+				var z:=1.85-.66*int(j/2)
+				k.spindle(x,z,[[0,.28],[.53,.36],[1,.28]],"98532f")
+				for h in [.16,.82]:k.spindle(x,z,[[h,.33],[h+.091,.33]],INK)
+			roof(k,0,2.57,1.91,1.06,1.1,"973337")
+		7:
+			k.box(-1.86,2.,1.57,.26,4,.26,WOOD)
+			k.box(-1.86,3.95,1.96,.23,.23,2.71,WOOD)
+			k.box(-1.86,3.36,2.45,.16,.16,1.44,WOOD,0,-.76)
+			k.box(-1.86,3.12,3.14,.051,1.67,.051,INK)
+			for j in 3:
+				var x:float=-1.86 if j==0 else .45+j*.68
+				var y:=1.96 if j==0 else .44
+				var z:=3.14 if j==0 else 2.03
+				k.box(x,y,z,.76,.8,.76,"a66943")
+				for s in [-1,1]:
+					k.box(x+s*.31,y,z,.094,.86,.81,WOOD)
+					k.box(x,y,z+.39,.94,.085,.07,"df985a",s*.79)

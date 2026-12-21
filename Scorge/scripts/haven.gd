@@ -11,6 +11,7 @@ const KEYS=["","","Farm","Merchant","Bank","Library","Tavern","",""]
 const NAMES=["Ansel","Edda","Fen","Mara","Bram","Iris","Perrin","Thom","Vale"]
 const LINES=["Bring a crystal and I'll set it in your blade.","We laid the first stone after the sky split.","The beasts are quieter here. So am I.","Herbs for the road? It's a long walk back.","What you leave with me, the dead can't take.","There's a name in the margins. Yours.","A warm hearth does wonders for old scars.","A spare sword has saved more than one life.","Five worlds. One way home. Choose your gate."]
 var square
+var courier
 var panels:=[]
 var show_ui:=true
 var g
@@ -25,7 +26,7 @@ var cursor:Label
 var banner:Label
 var time:=0.0
 var near:=-1
-const OFFSET=[Vector2(.7,2.17),Vector2(1.6,2.18),Vector2(-1.0,2.13),Vector2(-.7,2.8),Vector2(1,2.11),Vector2(1.35,2.13),Vector2(-1.31,2.12),Vector2(1.33,2.8),Vector2(1.58,.76)]
+const OFFSET=[Vector2(.7,2.17),Vector2(1.6,2.18),Vector2(.91,2.13),Vector2(-.7,2.8),Vector2(1,2.11),Vector2(1.35,2.13),Vector2(-1.31,2.12),Vector2(1.33,2.8),Vector2(1.58,.76)]
 var facing:=Vector2.DOWN
 var center:=Vector2(0,1.35)
 var view:=Vector2.ZERO
@@ -40,6 +41,7 @@ func clear():
 		saved_pos=g.pos
 		g.camera.size=old_zoom
 	live=false
+	courier=null
 	panels.clear()
 	square=null
 	houses.clear()
@@ -128,7 +130,7 @@ func build(game,message):
 		label.text=person.name+("  ✦" if person.has("gift") else "")
 		walkers.append({"npc":npc,"tag":label,"person":person,"at":point,"to":point,"node":start,"recent":[],"stops":2+person.seed%3,"wait":randf(),"face":Vector2.DOWN})
 	for a in g.d.farm.slice(0,3):
-		var yard:=Vector2(18+pets.size(),-5)
+		var yard:=Vector2(16.86+.51*pets.size(),-7.88)
 		pets.append({"body":g.pet_model(a,yard,.61),"at":yard,"goal":yard,"wait":randf_range(.4,2.)})
 	for i in 52:
 		var spark=g.block(Vector3.ZERO,Vector3.ONE*.031,Color("ffd276") if i%3 else g.MINT,true)
@@ -170,6 +172,8 @@ func build(game,message):
 	help.offset_bottom=-16
 	panels=[info.get_parent(),shortcuts.get_parent(),cursor,help]
 	for p in panels:p.visible=show_ui
+	courier=preload("res://scripts/courier.gd").new()
+	courier.build(g)
 	refresh()
 	tick(0)
 	if message:
@@ -210,6 +214,10 @@ func town_motion(dt:float):
 func tick(dt:float):
 	time+=dt
 	town_motion(dt)
+	tend_pen(dt)
+	if courier.running:
+		courier.tick(dt)
+		return
 	var dir:=Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W))).normalized()
 	if dir.length()>0:facing=dir
 	var before:Vector2=g.pos
@@ -255,15 +263,6 @@ func tick(dt:float):
 		if gap<minf(distance,1.85):
 			neighbor=w.person
 			distance=gap
-	for pet in pets:
-		if pet.at==pet.goal:
-			pet.wait-=dt
-			if pet.wait<=0.:
-				pet.goal=Vector2(randf_range(17.3,21.),randf_range(-5.7,-3.4))
-				pet.wait=randf_range(1.,4.)
-		var toward:Vector2=pet.goal-pet.at
-		pet.at=pet.at.move_toward(pet.goal,dt*1.23)
-		pet.body.animate(dt,pet.at,toward)
 	for token in tokens:
 		var seed_pos:Vector3=token[1]
 		token[0].position=seed_pos+Vector3(.3*sin(seed_pos.y+time),fmod(time*.45+seed_pos.y,3)-seed_pos.y,0)
@@ -271,6 +270,9 @@ func tick(dt:float):
 
 	if square.counter>=0 and not neighbor and near!=8 and time>message_until:cursor.text="[E]   Market stall   /   "+("Browse wares" if g.d.town.has("Merchant") else "Restore the merchant")
 	if neighbor and time>message_until:cursor.text="[E]   Talk to "+neighbor.name+"   •   Rescued in "+neighbor.origin
+
+	courier.idle(dt)
+	if courier.near() and time>message_until:cursor.text="[E]   Corin   /   Courier and announcements"
 
 func junction(cell:Vector2i,person:Dictionary)->Vector2:
 	return Vector2(LANES[cell.x],ROADS[cell.y])+Vector2((person.seed%11-5)*.18,(person.seed%13-6)*.13)
@@ -334,6 +336,7 @@ func map():
 		g.lodge.btn(line,"%s     /     Floor %d     •     %s"%[g.REGIONS[i],g.depths[i],desc],g.enter.bind(i),false,true,55)
 
 func talk():
+	if courier.near():return courier.board_menu()
 	if neighbor:
 		var box=g.lodge.frame(neighbor.name+"   /   "+neighbor.origin)
 		g.lodge.Wardrobe.portrait(box,neighbor.look)
@@ -360,6 +363,7 @@ func talk():
 	g.lodge.open(page,NAMES[near]+"   /   "+("Restore the "+KEYS[near]+" at Town Hall." if locked else LINES[near]))
 
 func input(event):
+	if courier.running:return courier.input(event)
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index==MOUSE_BUTTON_WHEEL_UP:zoom=maxf(7,zoom-1)
 		if event.button_index==MOUSE_BUTTON_WHEEL_DOWN:zoom=minf(36,zoom+1)
@@ -377,3 +381,14 @@ func input(event):
 			KEY_C:g.lodge.open("Skills")
 			KEY_P:g.lodge.open("Party")
 			KEY_Q:g.lodge.open("Quests")
+
+func tend_pen(dt:float):
+	for pet in pets:
+		if pet.at==pet.goal:
+			pet.wait-=dt
+			if pet.wait<=0.:
+				pet.goal=Vector2(randf_range(16.8,17.99),randf_range(-8.41,-6.97))
+				pet.wait=randf_range(1.,4.)
+		var toward:Vector2=pet.goal-pet.at
+		pet.at=pet.at.move_toward(pet.goal,dt*1.23)
+		pet.body.animate(dt,pet.at,toward)

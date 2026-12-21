@@ -71,7 +71,7 @@ func dress(d:Dictionary,npc:=-1):
 	role=npc
 	time=0.0 if npc<0 else npc*.73
 	var species:int=d.kind
-	var cloth:String=NPC[npc%9] if npc>=0 else CLOTH[mode if not d.get("tint",0) else 2+d.tint]
+	var cloth:String="286660" if npc==99 else NPC[npc%9] if npc>=0 else CLOTH[mode if not d.get("tint",0) else 2+d.tint]
 	var skin:String=SKIN[species if not d.get("tone",0) else 2+d.tone]
 	var hair:String=HAIR[d.get("hair",species)]
 	var cut:int=d.get("cut",species)
@@ -198,7 +198,11 @@ func dress(d:Dictionary,npc:=-1):
 	style=""
 	if npc>=0:
 		k=Kit.new()
-		match npc%9:
+		match -1 if npc==99 else npc%9:
+			-1:
+				k.spindle(0,0,[[-2.7,.61],[2.7,.61]],LINEN)
+				k.spindle(0,0,[[-.57,.69],[.57,.69]],"a93235")
+				k.box(0,0,.73,.7,.7,.18,BRASS,.785)
 			0:
 				k.box(0,1,0,1,8,1,"733e2a")
 				k.box(0,5,0,4.6,2.6,2.8,Kit.IRON)
@@ -253,6 +257,23 @@ func dress(d:Dictionary,npc:=-1):
 
 func profession(i:int,cloth:String):
 	var k:=Form.new()
+	if i==99:
+		k.spindle(0,0,[[3.2,5.82,.9],[3.65,7.21],[4.11,6.76],[4.54,5.32],[6.54,4.85],[7.33,2.68]],cloth,16)
+		k.spindle(0,0,[[4.26,5.66,.92],[5.3,5.32]],"613433",16)
+		k.box(3.96,4.94,3.46,1.78,1.78,.86,BRASS,.785)
+		for j in 9:
+			var p:=Vector3(4.2+j*.49,5.19+j*.97-j*j*.036,2.88-j*.37)
+			var w:=.42+1.56*sin(PI*j/9.)
+			k.bone(p-Vector3(.48,.83,-.32),p,.22,.12,BRASS)
+			k.bone(p,p+Vector3(-w,w*.77,.05),.65,.02,"f89437" if j<5 else "ffda74",5)
+			k.bone(p,p+Vector3(w,.12,0),.59,.02,"cc452c" if j<5 else "ffa543",5)
+		k.finish(head)
+		k=Form.new()
+		k.box(3.1,-2.26,2.8,4.7,4.43,2.43,"79462b")
+		k.box(3.1,-1.46,4.07,4.86,2.25,.29,"ad6540")
+		k.box(3.1,-2.39,4.36,1.26,1.26,.32,BRASS,.785)
+		k.finish(spine)
+		return
 	match i%9:
 		0:
 			for j in range(-3,4):

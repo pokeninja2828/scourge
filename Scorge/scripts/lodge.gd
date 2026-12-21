@@ -235,7 +235,9 @@ func begin(index: int):
 	d.merge(voice_draft,true)
 	d.merge({"cut":cut,"hair":hair,"tone":tone,"torso":torso,"legs":legs,"head":head},true)
 	g.sync_in()
-	g.town("Welcome to Stonehaven. Walk with WASD and press E near a resident.")
+	g.haven.slot=-1
+	g.town()
+	g.haven.courier.start()
 
 func home(message: String):
 	if g.active or d.snapshot:return
