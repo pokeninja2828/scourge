@@ -76,7 +76,7 @@ func board_menu():
 			g.lodge.text(speech,"I’m holding your five rings. Make room in your Pack and try again.",17)
 			return
 		g.audio.cue("gain")
-	g.lodge.text(speech,"Your five rings have been delivered. Fancy another drill?" if done else "Walk the town and finish my drill for five domination rings.",17)
+	g.lodge.text(speech,g.Conversation.next_line(g.d,"corin",["Your five rings have been delivered. Fancy another drill?","I keep pinning these notices higher. Something keeps eating the corners.","You know the route. Want to run it again with loaner gear?","I still check the gate every time I hear boots. Good to see yours."]) if done else "Walk the town and finish my drill for five domination rings.",17)
 	g.lodge.btn(box,"Replay the tour   •   Practice only" if done else "Take the courier’s tour",start,true)
 	g.lodge.btn(box,"Quest board",g.lodge.open.bind("Quests"))
 	g.lodge.btn(box,"Rival reports",g.lodge.open.bind("Chronicle"))

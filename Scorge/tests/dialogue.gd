@@ -19,6 +19,7 @@ func run():
 	g.set_physics_process(false)
 	g.lodge.create(0)
 	g.lodge.begin(0)
+	rotation(g)
 	await check(g,S.CORIN,"Courier")
 	g.haven.courier.leave()
 	g.haven.courier.board_menu()
@@ -62,3 +63,31 @@ func run():
 	g.queue_free()
 	await create_timer(.5).timeout
 	quit()
+
+func rotation(g):
+	var c=g.Conversation
+	for i in 9:
+		var seen=[]
+		for j in 4:
+			var line=c.town(g,i,g.haven.LINES[i])
+			assert(line not in seen)
+			seen.append(line)
+	for z in 5:
+		var person=g.haven.survivor(14+z,z,3,g.REGIONS[z])
+		assert(c.resident(g,person)==person.line)
+		assert(c.resident(g,person)!=person.line)
+	assert(g.record.store("user://conversation-test.cfg"))
+	var saved=load("res://scripts/record.gd").new()
+	assert(saved.load_slot("user://conversation-test.cfg"))
+	assert(saved.d.conversation==g.d.conversation)
+	var rival=g.record.hunter(0,1)
+	g.Feud.prepare(rival)
+	for event in g.Feud.REPLIES:
+		rival.last=event
+		var seen=[]
+		for j in 3:
+			rival.meetings=j
+			var line=g.Feud.greeting(rival)
+			assert(line not in seen)
+			seen.append(line)
+	print("PASS rotating town voices, five regional stories, save continuity and eight rival memories")

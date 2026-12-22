@@ -328,7 +328,7 @@ func map(greeting:=false):
 	var frame=g.lodge.frame("The Scorge   /   Select a gate")
 	if greeting:
 		var host=g.lodge.speaker_row(frame,8,NAMES[8]+"   •   Gatekeeper",100)
-		g.lodge.text(host,LINES[8],17)
+		g.lodge.text(host,g.Conversation.town(g,8,LINES[8]),17)
 	for i in 5:
 		var line=g.lodge.row(frame)
 		g.lodge.region_badge(line,i,60)
@@ -343,7 +343,7 @@ func talk():
 	if neighbor:
 		var box=g.lodge.frame(neighbor.name+"   /   "+neighbor.origin)
 		var speech=g.lodge.speaker_row(box,g.lodge.Speaker.traveler(neighbor),neighbor.name)
-		g.lodge.text(speech,neighbor.line)
+		g.lodge.text(speech,g.Conversation.resident(g,neighbor))
 		var quarry=g.record.find_hunter(g.d.get("quarry",-1))
 		if quarry:
 			g.lodge.text(box,"I saw the colors of "+quarry.name+" on the "+g.REGIONS[quarry.region]+" road. "+("They still carry your "+quarry.stolen.back().name+"." if quarry.stolen else g.Feud.tell(quarry)+"."),16,g.GOLD)
@@ -358,12 +358,12 @@ func talk():
 		return
 	if near==8:return map(true)
 	if square.counter>=0:
-		if g.d.town.has("Merchant"):return g.lodge.open("Trade","The best of this morning’s trade.",false,3)
+		if g.d.town.has("Merchant"):return g.lodge.open("Trade",g.Conversation.town(g,3,LINES[3]),false,3)
 		return g.lodge.open("Town Hall","Restore the merchant to reopen the market stalls.")
 	if near<0:return
 	var locked:bool=KEYS[near]!="" and not g.d.town.has(KEYS[near])
 	var page:String="Town Hall" if locked or near in [4,6] else PLACES[near]
-	g.lodge.open(page,"Restore the "+KEYS[near]+" at Town Hall." if locked else LINES[near],false,near)
+	g.lodge.open(page,"Restore the "+KEYS[near]+" at Town Hall." if locked else g.Conversation.town(g,near,LINES[near]),false,near)
 
 func input(event):
 	if courier.running:return courier.input(event)

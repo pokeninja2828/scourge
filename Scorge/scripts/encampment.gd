@@ -70,7 +70,9 @@ static func talk(g,post:Dictionary):
 	g.lodge.tab="Camp"
 	var box=g.lodge.frame("Expedition camp")
 	var speech=g.lodge.speaker_row(box,g.lodge.Speaker.CAMP+i,PEOPLE[i]+"   •   "+ROLE[i],154)
-	var line=g.lodge.text(speech,TALK[i],18)
+	var options=[TALK[i]]+g.Conversation.CAMP[i]
+	if i==4:options.insert(1,g.Conversation.WATCH[g.region])
+	var line=g.lodge.text(speech,g.Conversation.next_line(g.d,"camp"+str(i),options),18)
 	line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	if TARGET[i]:g.lodge.btn(box,"Open "+TARGET[i],g.lodge.open.bind(TARGET[i]),true)
 	if i==3:

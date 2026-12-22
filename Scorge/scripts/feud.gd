@@ -29,22 +29,33 @@ static func tell(h:Dictionary)->String:
 	if h.counter<0:return TACTICS[h.art_id]
 	return READS[h.counter]+"   •   "+["Use heavy attacks","Break line of sight","Dodge the echo"][h.counter]
 
+const REPLIES={
+	"refused":["I brought the ring back. You sent me away.","I waited by those stairs until the torches died.","You had your chance to call me home."],
+	"revenant":["Did you count the bodies before you left?","I woke with your footprints in the ash.","Next time, check for a pulse."],
+	"escaped":["You let me reach the stairs. See what grew back.","You were one step short. I counted.","You'll have to catch me before you can kill me."],
+	"fled":["I watched you run. Which way this time?","You've already looked at the stairs twice.","Save your breath for the climb."],
+	"bone":["How many bones do you have left to burn?","I smelled the ashes of those bones for days.","Rattle your pockets. Any bones left?"],
+	"crystal":["No crystal between us this time.","That light took you just before my teeth closed.","Go on. Ask the stone to save you again."],
+	"victory":["How many lives did the shard promise you?","I remember how quiet you went.","Your heart beats faster the second time."],
+	"ring":["Bring another ring. I like the sound they make.","Still wearing the mark where your ring broke.","Hold out that hand again. I dare you."]}
+const TEMPER={
+	"Mad":["I hear the bells again. Hit harder!","There's a drum in your chest. Let me at it."],
+	"Coward":["Keep back. I know every way out.","Don't stand between me and the stairs."],
+	"Brave":["I'll meet you in the open.","Let them watch. I won't blink."],
+	"Cunning":["You've left your flank open again.","I know which hand reaches for the flask."]}
+
 static func greeting(h:Dictionary)->String:
 	prepare(h)
+	var n:int=h.meetings
 	if h.get("betrayed",false) and h.last in ["parted",""]:return "I carried you once. I choose my own path now."
-	if h.stolen:return "Remember this "+h.stolen.back().name+"? I kept it sharp."
-	match h.last:
-		"refused":return "I brought the ring back. You sent me away."
-		"revenant":return "Did you count the bodies before you left?"
-		"escaped":return "You let me reach the stairs. See what grew back."
-		"fled":return "I watched you run. Which way this time?"
-		"bone":return "How many bones do you have left to burn?"
-		"crystal":return "No crystal between us this time."
-		"victory":return "How many lives did the shard promise you?"
-		"ring":return "Bring another ring. I like the sound they make."
-	if h.feud:return "For "+h.feud+". I was there when you struck."
+	if h.stolen:
+		var item:String=h.stolen.back().name
+		return ["Remember this %s? I kept it sharp.","Your %s fits me well enough.","Want your %s back? Come closer."][n%3]%item
+	if REPLIES.has(h.last):return REPLIES[h.last][n%3]
+	if h.feud:return ["For %s. I was there when you struck.","I swore an oath over the bones of %s."][n%2]%h.feud
 	if h.counter>=0:return ANSWERS[h.counter]
-	return TAUNTS[h.art_id][int(h.meetings>0)]
+	if n>=2 and TEMPER.has(h.get("title","")) and n%2==0:return TEMPER[h.title][(n/2-1)%2]
+	return TAUNTS[h.art_id][int(n>0)]
 
 static func remember(r,h:Dictionary,kind:String,where:String):
 	if not h:return

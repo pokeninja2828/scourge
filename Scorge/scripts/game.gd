@@ -118,6 +118,7 @@ var silence:=0.
 var grip:=0
 const Feud=preload("res://scripts/feud.gd")
 const Speaker=preload("res://scripts/speaker.gd")
+const Conversation=preload("res://scripts/conversation.gd")
 var rival_intro:={}
 var rival_time:=0.
 var banner:=""
@@ -777,7 +778,7 @@ func visit(site:Dictionary):
 		2:
 			d.rescue=true
 			var person:=survivor_data()
-			rival_intro={"portrait":Speaker.traveler(person),"title":person.name+"   /   Survivor","quote":"Please clear the way to the stairs. I can follow you home.","color":"8ae2c1","low":true}
+			rival_intro={"portrait":Speaker.traveler(person),"title":person.name+"   /   Survivor","quote":Conversation.next_line(d,"rescue"+str(region),[Conversation.RESCUE[region],"Please clear the way to the stairs. I can follow you home.","I can follow your tracks. Clear the way to the stairs for me."]),"color":"8ae2c1","low":true}
 			rival_time=4.2
 	checkpoint()
 
