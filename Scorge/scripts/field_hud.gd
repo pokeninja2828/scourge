@@ -25,12 +25,8 @@ func lock_panel(e:Dictionary):
 	caption(center-Vector2(0,13),"%s   /   %d of %d HP"%[e.name,e.hp,e.max],16,c)
 	draw_rect(Rect2(center-Vector2(158,3),Vector2(316,6)),Color("492635"))
 	draw_rect(Rect2(center-Vector2(158,3),Vector2(316*clampf(float(e.hp)/e.max,0.,1.),6)),Color("ed755d"))
-	var msg:="5   Bind   •   %d%%"%roundi(100.*g.bind_chance(e))
-	if g.record.find_hunter(e.id).get("betrayed",false):msg="Betrayer   •   Cannot bind"
-	elif g.d.members.size()>=2:msg="Party full"
-	elif g.record.ring_count()>=5:msg="No free accessory slots"
-	elif g.d.items[4]<=0:msg="No domination rings"
-	elif g.pos.distance_to(e.pos)>=3.5:msg="Move closer to bind"
+	var msg:String=g.bind_block(e)
+	if msg.is_empty():msg="5   Bind   •   %d%%"%roundi(100.*g.bind_chance(e))
 	caption(center+Vector2(0,27),msg+"     /     T   Release",14,Color("91e5dc"))
 
 func _draw():
@@ -58,7 +54,7 @@ func _draw():
 				var start:=PI*.5*j+.48
 				draw_arc(target,radius,start,start+.61,10,INK,5.,true)
 				draw_arc(target,radius,start,start+.61,10,Color("fff593"),2.,true)
-			if g.rival_time<=0 and g.banner_time<=0 and g.note.text.is_empty():lock_panel(e)
+
 		var condition:="STUN" if e.stun>0 else "FROST" if e.ice>0 else "BURN" if e.fire>0 else ""
 		if condition:caption(p+Vector2(0,-39 if boss else -21),condition,12,Color("ff984d") if e.fire>0 and not e.ice and not e.stun else Color("a3e8ff"))
 		if e.get("prep",0.)>0:
@@ -83,9 +79,12 @@ func _draw():
 		draw_rect(Rect2(at,Vector2(64*amount,5)),Color("ffcf6e") if amount>=1. else Color("76dcca"))
 	if g.grip>0:caption(point(g.pos,2.4),"Tap SPACE × %d"%g.grip,21,Color("ffdc68"))
 	elif g.silence>0:caption(point(g.pos,2.4),"Silenced  %.1f"%g.silence,18,Color("ed9aff"))
+	if g.locked and g.locked.body.visible and g.banner_time<=0 and g.note.text.is_empty() and (g.rival_time<=0 or g.rival_intro.get("low",false)):
+		lock_panel(g.locked)
 	if g.rival_time>0 and g.banner_time<=0:
 		var mid:=Vector2(size.x*.5,105)
 		if g.rival_intro.get("low",false):mid.y=size.y-183
+		elif not g.note.text.is_empty():mid.y=123
 		var tint:=Color(g.rival_intro.color)
 		var half:=minf(size.x*.24,300.)*smoothstep(0.,.26,4.21-g.rival_time)
 		draw_rect(Rect2(mid.x-half,mid.y-25,half*2,65),Color("0c0c17eb"))
@@ -99,9 +98,12 @@ func _draw():
 			Speaker.paint(self,g.rival_intro.portrait,mid-Vector2(half,37),88,tint)
 			caption(p,g.rival_intro.title,18,tint)
 			var font:=ThemeDB.fallback_font
-			var px:=16
-			while px>11 and font.get_string_size(g.rival_intro.quote,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>half*2-114:px-=1
-			caption(p+Vector2(0,24),g.rival_intro.quote,px,Color("fff0cf"))
+			var words:String=g.rival_intro.quote
+			var available:=half*2-114
+			if font.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x<=available:
+				caption(p+Vector2(0,24),words,16,Color("fff0cf"))
+			else:
+				draw_multiline_string(font,p+Vector2(-available*.5,17),words,HORIZONTAL_ALIGNMENT_CENTER,available,14,2,Color("fff0cf"))
 	if g.banner_time>0:
 		var pulse:=.74+.26*sin(g.clock*9.)
 		var mid:=Vector2(size.x*.5,99)

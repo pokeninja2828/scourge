@@ -931,6 +931,11 @@ func inspect_beast(a:Dictionary):
 	text(stats,g.Beast.NAMES[look.kind],25,GOLD)
 	text(stats,a.get("role","Companion")+"   •   "+g.Beast.MARKS[look.seed%8],18,MINT)
 	text(stats,model.build_name+" build   •   %d%% size"%roundi(model.frame_scale*100),16,MUTED)
+	var speaker:Dictionary=a.get("former",a)
+	if speaker.get("last_words",""):
+		var quote=speaker_row(stats,Speaker.BEAST+look.kind,speaker.get("spoke_at","Last encounter"),106)
+		var words=text(quote,"“"+speaker.last_words+"”",15)
+		words.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	if look.stage:
 		text(stats,g.Beast.PATHS[look.path]+"   /   Stage %d of 4"%look.stage,18)
 		text(stats,g.Beast.ability(look),15,MINT)

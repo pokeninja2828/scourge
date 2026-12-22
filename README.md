@@ -2,7 +2,13 @@
 
 A single-player extraction RPG set across five fractured worlds. Rebuild Stonehaven, bind creatures and confront rivals who remember you.
 
-**Current build 0.24** • Open [Scorge/project.godot](Scorge/project.godot) in Godot 4.8 Standard and press F5. See the [field guide](Scorge/START-HERE.md) and [master plan](plan.md).
+**Current build 0.25** • Open [Scorge/project.godot](Scorge/project.godot) in Godot 4.8 Standard and press F5. See the [field guide](Scorge/START-HERE.md) and [master plan](plan.md).
+
+### Rival memories and binding • 0.25
+
+Press T to lock a target. With a lock, 5 always checks that creature, even when another is closer. Release the lock with T to return to nearest-target binding. Review the odds, ring supply and party space before committing. Cancel for free.
+
+Field dialogue waits for the previous speaker and floor alerts. Open a rival’s details to see their latest words and where they spoke. Former rivals carry the memory into your party. Existing saves gain this detail on the next encounter.
 
 ### Voices of Stonehaven • 0.24
 
@@ -27,7 +33,7 @@ Town workers, camp staff, Corin and rescued travelers rotate their greetings. So
 ### The gate at dusk • 0.21
 
 - Launch the project or run Stonehaven directly to see the knight at the ruined gate. The intro waits for the first rendered frame, plays the opening chord and fades into character selection. After the opening beat, click or press Space, Enter or Escape to skip.
-- Click an occupied slot for Load or Delete. Dead hardcore characters offer their memorial instead of Load. Confirm permanent deletion on a second screen or cancel to keep the character. Versions 0.20 through 0.24 share saves. Deleting removes the selected world and its local backup in these builds. Older imports stay separate.
+- Click an occupied slot for Load or Delete. Dead hardcore characters offer their memorial instead of Load. Confirm permanent deletion on a second screen or cancel to keep the character. Versions 0.20 through 0.25 share saves. Deleting removes the selected world and its local backup in these builds. Older imports stay separate.
 - Newly generated ordinary floors roll independently for a shrine (42%), abandoned camp (28%) and pact ledger (34%). Supply piles vary by room. Raised crystal platforms appear only at active camps and guardian arenas.
 - Plates favor traveled passages. Fire jets and lances fire across routes from straight walls with two clear tiles ahead. Trap mounts stay at least seven tiles apart. Previously saved floors retain their original generation rules.
 
@@ -37,13 +43,13 @@ Town workers, camp staff, Corin and rescued travelers rotate their greetings. So
 - All 25 creature families use the same lighting and surface treatment. The vault spider has layered shell plates, a forked horn and asymmetric damage. Its appearance seed determines whether it has a brass foreleg. Taming preserves its appearance.
 - All five regions use 3D scenery along their borders, chipped stone surfaces and pools of light below braziers. The region menu, save selection and Pack render models directly. Stonehaven uses weathered masonry and warmer daylight.
 - Automatic lighting uses daylight in town and candlelight on expeditions. F4 selects automatic lighting, daylight or candlelight. The preference persists locally. Scroll closer for an inspection view, down to camera size 5.
-- On first launch, 0.24 copies 0.15–0.19 characters into separate empty slots. Existing 0.20 through 0.24 saves take priority. The old files are left in place. The [0.19 rollback branch](https://github.com/pokeninja2828/scourge/tree/rollback/0.19) opens the earlier saves. Progress made in either version stays with that version after migration.
+- On first launch, 0.25 copies 0.15–0.19 characters into separate empty slots. Existing 0.20 through 0.25 saves take priority. The old files are left in place. The [0.19 rollback branch](https://github.com/pokeninja2828/scourge/tree/rollback/0.19) opens the earlier saves. Progress made in either version stays with that version after migration.
 
 ## Source builds
 
 Each link opens a complete source snapshot. Use Code → Download ZIP on the selected revision. The browser prototype starts the game history. The first unnumbered Godot archive is indexed as 0.1. Browser plan files that differ only by capitalization are separated for Windows compatibility.
 
-- [Godot 0.24](Scorge/) • Current project
+- [Godot 0.25](Scorge/) • Current project
 - [0.22](https://github.com/pokeninja2828/scourge/tree/8cf3c5116fd7d9218bc79cfb1426083ca8c615f0)
 - [0.21](https://github.com/pokeninja2828/scourge/tree/92fdc78dda93daff4e322a47de99de2984b52a62)
 - [0.20](https://github.com/pokeninja2828/scourge/tree/142a919946a91a7c84884de6a3623ff26c3097cf)

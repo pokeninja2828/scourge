@@ -120,6 +120,20 @@ const Feud=preload("res://scripts/feud.gd")
 const Speaker=preload("res://scripts/speaker.gd")
 const Conversation=preload("res://scripts/conversation.gd")
 var rival_intro:={}
+var pending_speech:Array[Dictionary]=[]
+
+func show_speech(line:Dictionary):
+	if rival_time>0:
+		pending_speech.append(line)
+		return
+	rival_intro=line
+	rival_time=4.2
+
+func advance_speech(dt:float):
+	if banner_time>0:return
+	rival_time=maxf(0,rival_time-dt)
+	if rival_time<=0 and pending_speech:show_speech(pending_speech.pop_front())
+
 var rival_time:=0.
 var banner:=""
 func location()->String:
@@ -133,13 +147,15 @@ func leave_rivals(how:String):
 		if how in ["crystal","bone"]:e.met=false
 
 func announce_rival(h:Dictionary,quote:String):
-	rival_intro={"portrait":Speaker.BEAST+h.look.kind,"title":h.name+"  /  "+h.role,"quote":quote,"color":Feud.COLORS[h.art_id]}
+	h.last_words=quote
+	h.spoke_at=location()
+	var line={"portrait":Speaker.BEAST+h.look.kind,"title":h.name+"  /  "+h.role,"quote":quote,"color":Feud.COLORS[h.art_id]}
 	for e in enemies:
 		if e.id==h.id:
 			var projected:=camera.unproject_position(xyz(e.pos,1.68*e.scale))
-			rival_intro.low=projected.y<209.
+			line.low=projected.y<209.
 			break
-	rival_time=4.2
+	show_speech(line)
 	audio.cue("alert",-15.,.84)
 
 var banner_time:=0.
@@ -315,6 +331,8 @@ func clear_scene():
 		banner=""
 		banner_time=0.
 	rival_time=0.
+	pending_speech.clear()
+	rival_intro={}
 	haven.clear()
 	aftermath.clear()
 	lodge.overlay=null
@@ -778,8 +796,7 @@ func visit(site:Dictionary):
 		2:
 			d.rescue=true
 			var person:=survivor_data()
-			rival_intro={"portrait":Speaker.traveler(person),"title":person.name+"   /   Survivor","quote":Conversation.next_line(d,"rescue"+str(region),[Conversation.RESCUE[region],"Please clear the way to the stairs. I can follow you home.","I can follow your tracks. Clear the way to the stairs for me."]),"color":"8ae2c1","low":true}
-			rival_time=4.2
+			show_speech({"portrait":Speaker.traveler(person),"title":person.name+"   /   Survivor","quote":Conversation.next_line(d,"rescue"+str(region),[Conversation.RESCUE[region],"Please clear the way to the stairs. I can follow you home.","I can follow your tracks. Clear the way to the stairs for me."]),"color":"8ae2c1","low":true})
 	checkpoint()
 
 const Camp=preload("res://scripts/encampment.gd")
@@ -913,8 +930,8 @@ func inherit_beast(h:Dictionary,source:Dictionary):
 	if source.has("loyalty"):
 		if source.has("former"):
 			var previous:Dictionary=source.former
-			for key in ["title","origin","memory","art_id","resist","reads","counter","meetings","escapes","wins","retreats","feud"]:
-				h[key]=previous[key]
+			for key in ["title","origin","memory","last_words","spoke_at","art_id","resist","reads","counter","meetings","escapes","wins","retreats","feud"]:
+				if previous.has(key):h[key]=previous[key]
 			h.strength=maxi(h.strength,previous.strength)
 			h.last="parted"
 		else:h.origin="Once fought beside "+d.name
@@ -1422,21 +1439,42 @@ func remove_enemy(e:Dictionary,bound:bool):
 func bind_chance(target:Dictionary)->float:
 	return clampf(.15+.73*(1.0-float(target.hp)/target.max)+.05*record.skill("Binding")+.12*int(target.stun>0 or target.ice>0)-.17*int(target.guardian or target.id),.03,.98)
 
+func bind_block(target:Dictionary)->String:
+	if d.items[4]<=0:return "No domination rings"
+	if d.members.size()>=2:return "Party full • Visit the farm"
+	if record.ring_count()>=5:return "Free an accessory slot first"
+	if not target or not enemies.has(target):return "Move closer to a creature"
+	if record.find_hunter(target.id).get("betrayed",false):return "Betrayer • Cannot bind"
+	if pos.distance_to(target.pos)>=3.5:return "Move closer to bind"
+	if not clear_path(pos,target.pos):return "Line of sight blocked"
+	return ""
+
 func offer_bind():
-	if d.items[4]<=0:return say("No domination rings")
-	if d.members.size()>=2:return say("Two active companions. Visit the farm to make space.")
-	if record.ring_count()>=5:return say("Free an accessory slot first.")
-	var target:Dictionary={}
-	for e in enemies:
-		if e.pos.distance_to(pos)<3.5 and clear_path(pos,e.pos) and (not target or e.pos.distance_to(pos)<target.pos.distance_to(pos)):target=e
-	if locked and enemies.has(locked) and pos.distance_to(locked.pos)<3.5 and clear_path(pos,locked.pos):target=locked
-	if not target:return say("Move closer to a creature.")
-	if record.find_hunter(target.id).get("betrayed",false):return say("A betrayer can never be bound again.")
+	var target:Dictionary=locked
+	if not target:
+		var distance:=3.5
+		for e in enemies:
+			var gap:float=e.pos.distance_to(pos)
+			if gap<distance and clear_path(pos,e.pos):
+				target=e
+				distance=gap
+	var reason:=bind_block(target)
+	if reason:return say(reason)
 	var chance:=bind_chance(target)
-	var box=lodge.frame("Bind "+target.name+("   •   Death Defiance" if target.get("defiant",false) else ""))
-	Speaker.mount(box,Speaker.BEAST+target.body.kind)
-	lodge.text(box,"%d%% chance   •   One ring is consumed even on failure."%roundi(chance*100))
-	lodge.btn(box,"Attempt domination",bind_pet.bind(target,chance),true)
+	var box=lodge.frame("Domination")
+	var info=lodge.speaker_row(box,Speaker.BEAST+target.body.kind,target.name+"   /   Lv %d"%target.rank)
+	var line=lodge.row(info)
+	lodge.text(line,"%d%% chance"%roundi(chance*100),24,MINT)
+	lodge.text(line,"   %d / %d HP"%[ceili(target.hp),target.max],18)
+	var effects=["Binding +%d%%"%(record.skill("Binding")*5),"Wounds +%d%%"%roundi(73*(1.-float(target.hp)/target.max))]
+	if target.stun>0 or target.ice>0:effects.append("Disabled +12%")
+	if target.guardian or target.id:effects.append("Boss −17%")
+	lodge.text(info,"Base 15%   •   "+"   •   ".join(effects),15)
+	if target.get("defiant",false):lodge.text(info,"Death Defiance   •   Retained when bound",15,GOLD)
+	lodge.text(info,"%d rings left   /   %d of 2 companions   /   %d of 5 slots used"%[d.items[4],d.members.size(),record.ring_count()],15)
+	lodge.text(box,"Each attempt costs one ring, even on failure. Chance is limited to 3–98%.",16,GOLD)
+	lodge.btn(box,"Spend 1 ring   /   Attempt domination",bind_pet.bind(target,chance),true)
+	lodge.btn(box,"Keep the ring",lodge.close)
 
 func bind_pet(e:Dictionary,chance:float):
 	if d.members.size()>=2 or d.items[4]<=0 or not enemies.has(e):return
@@ -1553,7 +1591,7 @@ func _physics_process(dt: float):
 		if roll_lock<=0:roll(buffered_direction)
 		roll_buffer=maxf(0.,roll_buffer-dt)
 	banner_time-=dt
-	if banner_time<=0:rival_time=maxf(0,rival_time-dt)
+	advance_speech(dt)
 	cooldown = maxf(0,cooldown-dt)
 	aim_hold=maxf(0,aim_hold-dt)
 	queue_time-=dt
